@@ -1,0 +1,360 @@
+{
+  "version": "0.6.46.23",
+  "baseline": "0.6.46.22 / main7aef25e665f55905f8fd9e249fe572c099779b12",
+  "recordedAt": "2026-11-28T22:17:13.885678+00:00",
+  "feature": "Tracked accepted distant waypoint destination pointers on existing circular minimap",
+  "resourceBudget": {
+    "newWebGLObjects": 0,
+    "newMeshes": 0,
+    "newMaterials": 0,
+    "newTextures": 0,
+    "newPasses": 0,
+    "newCanvasOrDOM": 0,
+    "newAnimationLoop": 0,
+    "extraWork": "Bounded 2D placement and raster strokes for at most3 tracked destinations on existing minimap redraw. CPU/Canvas cost real."
+  },
+  "scope": {
+    "legacyAreasTargetsLandmarksExact": true,
+    "nearbyWaypointExact": true,
+    "questStateRulesNetworkSavesUnchanged": true,
+    "stockCameraSpherePhysicsUnchanged": true,
+    "ringRadiusAt240": 79.2,
+    "conservativeGlyphBound": 11,
+    "compassGapPixels": 2,
+    "categoricalHandoff": "Switch at full oldglyph visibility radius110.4px. Fixed inner ring; no bearing-dependent projection jump.",
+    "layer": "Only newedge destinations painted afterplaces/house, before player/compass; legacy map order unchanged."
+  },
+  "localWebGL": {
+    "comparison": "before-after",
+    "scenes": [
+      {
+        "place": "forest-return",
+        "quality": "balanced",
+        "screenPixelsChanged": 40,
+        "protectedScreenPixelsChanged": 0,
+        "protectedMaxRGBDelta": 0,
+        "protectedPixelsAboveOneRGB": 0,
+        "minimapPixelsChanged": 180,
+        "minimapExact": false,
+        "questOverlayCount": 3,
+        "calls": 241,
+        "triangles": 1183403,
+        "textures": 17,
+        "geometries": 99,
+        "materials": 627,
+        "geometryNodes": 3147
+      },
+      {
+        "place": "north-compass",
+        "quality": "economy",
+        "screenPixelsChanged": 295,
+        "protectedScreenPixelsChanged": 254,
+        "protectedMaxRGBDelta": 1,
+        "protectedPixelsAboveOneRGB": 0,
+        "minimapPixelsChanged": 181,
+        "minimapExact": false,
+        "questOverlayCount": 1,
+        "calls": 1046,
+        "triangles": 1042739,
+        "textures": 25,
+        "geometries": 353,
+        "materials": 622,
+        "geometryNodes": 3142
+      },
+      {
+        "place": "house-occlusion",
+        "quality": "economy",
+        "screenPixelsChanged": 306,
+        "protectedScreenPixelsChanged": 265,
+        "protectedMaxRGBDelta": 1,
+        "protectedPixelsAboveOneRGB": 0,
+        "minimapPixelsChanged": 181,
+        "minimapExact": false,
+        "questOverlayCount": 1,
+        "calls": 1665,
+        "triangles": 1073674,
+        "textures": 35,
+        "geometries": 631,
+        "materials": 622,
+        "geometryNodes": 3142
+      },
+      {
+        "place": "near-control",
+        "quality": "balanced",
+        "screenPixelsChanged": 245,
+        "protectedScreenPixelsChanged": 245,
+        "protectedMaxRGBDelta": 1,
+        "protectedPixelsAboveOneRGB": 0,
+        "minimapPixelsChanged": 0,
+        "minimapExact": true,
+        "questOverlayCount": 1,
+        "calls": 1019,
+        "triangles": 1292117,
+        "textures": 34,
+        "geometries": 386,
+        "materials": 627,
+        "geometryNodes": 3147
+      }
+    ],
+    "allSceneGeometryWorldInstancesExact": true,
+    "gameCameraAndLightsExact": true,
+    "shadowAndResourcesExact": true,
+    "questStateAndMapExact": true,
+    "onlyMinimapChangesExceedOneRGB": true,
+    "protectedScreenRGBDeltaAtMostOne": true,
+    "nearControlMinimapExact": true,
+    "errors": 0,
+    "overflow": false
+  },
+  "pixelAcceptance": {
+    "allRawFields": "exact",
+    "nearAndLiveNativeMinimapRGBA": "exact",
+    "protectedScreenshotMaxRGBDelta": 1,
+    "repeatControl": {
+      "generatedAt": "2026-11-28T22:16:34.950687+00:00",
+      "reviewer": "fog_scout23",
+      "scope": "Independent originalAFTER vs same-code AFTER repeat control; no source/comparator/capture changes or browser start by reviewer",
+      "cases": [
+        {
+          "place": "north-compass",
+          "allReportFieldsExact": true,
+          "minimapHashExact": true,
+          "minimapRGBAExact": true,
+          "screenshotChangedPixels": 0,
+          "maxRGBDelta": 0,
+          "changedBBox": null,
+          "signedRGBDeltas": {},
+          "frames": 6,
+          "assetInstallCounts": {
+            "birds": 10,
+            "raiders": 4,
+            "chest": true
+          }
+        },
+        {
+          "place": "near-control",
+          "allReportFieldsExact": true,
+          "minimapHashExact": true,
+          "minimapRGBAExact": true,
+          "screenshotChangedPixels": 1,
+          "maxRGBDelta": 1,
+          "changedBBox": [
+            185,
+            1055,
+            185,
+            1055
+          ],
+          "signedRGBDeltas": {
+            "(0, 0, -1)": 1
+          },
+          "frames": 6,
+          "assetInstallCounts": {
+            "birds": 10,
+            "raiders": 4,
+            "chest": true
+          }
+        }
+      ],
+      "anyScreenshotNoiseObserved": true,
+      "allObservedNoiseAtMostOneRGB": true,
+      "allReportsAndMinimapsExact": true,
+      "runtimeOverlaySHA256": "02ed26cfc40e1dd049eabddb8477b3911ba9310e79cb1d5271e3a3f331e34ad9"
+    },
+    "causeLimit": "Samecode repeat shows1pixel/1RGB; it does not identifycauseofallbaseline1LSBdifferences. Whole screenshot RGBA identity not claimed."
+  },
+  "independentCanvasReview": {
+    "generatedAt": "2026-11-28T22:06:12.268Z",
+    "reviewer": "fog_scout23",
+    "scope": "Independent read-only source review plus actual @napi-rs/canvas compound minimap (equivalent native clip/transforms/places/house/player/compass order), not a full DOM/WebGL capture.",
+    "baselineSourceSHA256": "6e740684c29eabb12e55832f0321f82a1d0903e46e9e7f7990329a6e5c065f1c",
+    "runtimeSourceSHA256": "02ed26cfc40e1dd049eabddb8477b3911ba9310e79cb1d5271e3a3f331e34ad9",
+    "actualCanvasOldPixelsExactCases": 30,
+    "houseCompoundNewEdgePixels": 185,
+    "houseSuppressedEqualsOld": true,
+    "projectedInsideHouse": true,
+    "geometrySafetyBearings": 10000,
+    "minCompassGap": 1.9999999999999964,
+    "pinOrder": "oldest,older,newest",
+    "pins": [
+      [
+        -79.2,
+        0
+      ],
+      [
+        0,
+        79.2
+      ],
+      [
+        79.2,
+        0
+      ]
+    ],
+    "mapUnmodified": true,
+    "completeGlyphBoundaryCases": 9,
+    "rotatedBearings": 7000,
+    "blockers": []
+  },
+  "serverAndSyntax": {
+    "generatedAt": "2026-11-28T22:04:54.832735+00:00",
+    "scope": "Independent server, ops audit, release consistency and full JavaScript/MJS syntax; no full client tests, source edits, git mutations or workflow dispatches",
+    "node": "v24.22.3",
+    "server": {
+      "commands": [
+        {
+          "name": "server-check",
+          "command": [
+            "npm",
+            "run",
+            "check"
+          ],
+          "exitCode": 0,
+          "durationSeconds": 2.603,
+          "log": "/tmp/ngw-64623-server-check.log",
+          "summary": []
+        },
+        {
+          "name": "server-test",
+          "command": [
+            "npm",
+            "test"
+          ],
+          "exitCode": 0,
+          "durationSeconds": 35.991,
+          "log": "/tmp/ngw-64623-server-test.log",
+          "summary": []
+        }
+      ],
+      "perCommandTotals": {
+        "tests": [
+          112,
+          17,
+          2,
+          2,
+          25
+        ],
+        "pass": [
+          112,
+          17,
+          2,
+          2,
+          24
+        ],
+        "fail": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "totals": {
+        "tests": 158,
+        "pass": 157,
+        "fail": 0,
+        "skipped": 1
+      },
+      "databaseSkip": "One player-trade PostgreSQL test requires NGW_TEST_DATABASE_URL; separate PostgreSQL CI remains required"
+    },
+    "opsAudit": {
+      "name": "ops-audit",
+      "command": [
+        "node",
+        "--test",
+        "--test-isolation=none",
+        "--test-reporter=tap",
+        "ops/audit-production.test.mjs"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/ngw-64623-ops-audit.log",
+      "totals": {
+        "tests": [
+          10
+        ],
+        "pass": [
+          10
+        ],
+        "fail": [
+          0
+        ],
+        "skipped": [
+          0
+        ]
+      }
+    },
+    "fullSyntax": {
+      "name": "full-syntax",
+      "filesChecked": 520,
+      "failures": [],
+      "exitCode": 0,
+      "durationSeconds": 47.823,
+      "log": "/tmp/ngw-64623-full-syntax.log",
+      "exclusions": [
+        "node_modules",
+        "server/node_modules",
+        "vendor",
+        "planet-test/vendor",
+        "archive"
+      ]
+    },
+    "releaseConsistency": {
+      "includedIn": "npm --prefix server test > npm run test:release",
+      "pass": 2,
+      "fail": 0,
+      "metadata": {
+        "clientVersion": "0.6.46.23",
+        "htmlDataBuild": "0.6.46.23",
+        "serverBuild": "0.6.46.23"
+      }
+    },
+    "checkedSourceSha256": {
+      "server/index.js": "f512978ae597eb722103387f985e5b7c679eb32fb8237c7d2573a224b258774a",
+      "planet-test/version.json": "f55da3a8d0c82277263e7d942e4fcf9868e35bdf86fc3d1f2355e2e6311dc54f",
+      "planet-test/index.html": "3cd15da2557a431ada026652c3f3a788fc3bb7cd8b6e042affc79f757ec65bde",
+      "planet-test/planet.js": "58fa1c499586e4ddb15af99409bebb8a83f7d7a5faf0e63fe71dd4be959e801b",
+      "planet-test/quest-map-overlay.js": "761ffc3fe12435474e59007e948c285e4cd9f15d6a8b972a75940bf55179f345"
+    },
+    "status": "PASS"
+  },
+  "clientTests": {
+    "expectedNamedNode22": {
+      "graphics": 35,
+      "main": 843,
+      "total": 878
+    },
+    "localNode24FileResults": {
+      "graphics": 8,
+      "main": 171,
+      "failures": 0,
+      "skips": 0
+    },
+    "newNamedTestsDirectPass": 7
+  },
+  "fixture": {
+    "viewport": [
+      390,
+      844
+    ],
+    "DPR": 1.3,
+    "frames": 6,
+    "dt": 0.05,
+    "installedModelsBeforeTick": {
+      "birds": 10,
+      "raiders": 4,
+      "chest": true
+    },
+    "profile": "Isolated HTTP/fakeWebSocket; no production account or writes. Three actual accepted hand-ins + due-northcompass + houseocclusion + nearbycontrol.",
+    "camera": "Stock gamecamera; only explicit test heading seeds.",
+    "noPhysicalIPhoneFPSClaim": true
+  },
+  "limitations": [
+    "2D minimap indicator for trackedwaypoints only; static habitats/areas/landmarks unchanged, no live entity detection or navigation/autowalk.",
+    "Physical iPhone FPS/P95, R1/fullG37 acceptance unmeasured. FullG27 open."
+  ]
+}
