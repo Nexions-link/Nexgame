@@ -1,5 +1,66 @@
 // Draw only the player's explicitly tracked active objective. All positions
 // are known spawn territories, not real-time enemy/resource detections.
+const CLIP_INSET=3,WAYPOINT_BOUND=6.6,EDGE_BOUND=11,EDGE_CLIP_GAP=1;
+const COMPASS_INSET=17,COMPASS_BOUND=10.8,COMPASS_GAP=2;
+
+// Coordinates remain in the existing scaled world-map space. Rotation and the
+// north (+z) reflection belong to the caller, exactly as for ordinary markers.
+export function waypointEdgePlacement(point,scale,viewport){
+ if(!Number.isFinite(point?.x)||!Number.isFinite(point?.z)||
+  !Number.isFinite(scale)||scale<=0||!Number.isFinite(viewport?.size)||
+  !Number.isFinite(viewport?.center?.x)||!Number.isFinite(viewport?.center?.z))return null;
+ const size=viewport.size,cx=viewport.center.x*scale,cz=viewport.center.z*scale,
+  x=point.x*scale,z=point.z*scale;
+ if(!Number.isFinite(cx)||!Number.isFinite(cz)||!Number.isFinite(x)||!Number.isFinite(z))return null;
+ const dx=x-cx,dz=z-cz,distance=Math.hypot(dx,dz),clip=size/2-CLIP_INSET;
+ if(!Number.isFinite(distance)||distance<=clip-WAYPOINT_BOUND)return null;
+ // A uniform inner ring keeps the whole glyph clear of the rotating compass
+ // badge at every bearing, without an angular switch or a sideways detour.
+ const radius=Math.min(clip-EDGE_BOUND-EDGE_CLIP_GAP,
+  size/2-COMPASS_INSET-COMPASS_BOUND-COMPASS_GAP-EDGE_BOUND);
+ if(!(radius>0)||distance===0)return null;
+ return {x:cx+dx/distance*radius,z:cz+dz/distance*radius,angle:Math.atan2(dz,dx)};
+}
+
+function paintDestinationEdge(ctx,point){
+ ctx.save();
+ try{
+  ctx.translate(point.x,point.z);
+  ctx.setLineDash([]);
+  ctx.save();
+  try{
+   ctx.rotate(point.angle);ctx.beginPath();
+   ctx.moveTo(10,0);ctx.lineTo(5,-5);ctx.lineTo(7,0);ctx.lineTo(5,5);ctx.closePath();
+   ctx.fillStyle='#ffe0a0';ctx.strokeStyle='#30291c';ctx.lineWidth=1.6;ctx.lineJoin='round';
+   ctx.fill();ctx.stroke();
+  }finally{ctx.restore();}
+  ctx.beginPath();ctx.arc(0,0,6,0,2*Math.PI);
+  ctx.fillStyle='rgba(71,64,38,.87)';ctx.fill();
+  ctx.lineWidth=1.2;ctx.strokeStyle='#f0dc9a';ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(3,0);ctx.lineTo(0,3);ctx.lineTo(-3,0);ctx.closePath();
+  ctx.fillStyle='#ffe0a0';ctx.fill();
+ }finally{ctx.restore();}
+}
+
+// Call after roads, places and the house footprint, in the same map transform.
+// Only the new destination edges use this final layer; all old map art keeps
+// its draw order. Older tracked overlays remain underneath the newest one.
+function paintWaypointMapEdges(ctx,map,scale,viewport){
+ if(map?.kind!=='waypoint')return;
+ for(const point of map.points||[]){
+  const placement=waypointEdgePlacement(point,scale,viewport);
+  if(placement)paintDestinationEdge(ctx,placement);
+ }
+}
+export function paintTrackedQuestDestinationEdges(ctx,map,scale,viewport){
+ if(!ctx||!map||!Number.isFinite(scale)||scale<=0)return;
+ const overlays=map.overlays||[];
+ // Match the ordinary painter's one-level overlay contract without copying
+ // or reordering the quest map. Nested overlays are not additional pins.
+ for(let i=overlays.length-1;i>=0;i--)paintWaypointMapEdges(ctx,overlays[i],scale,viewport);
+ paintWaypointMapEdges(ctx,map,scale,viewport);
+}
+
 export function paintTrackedQuestOnMinimap(ctx,map,scale,viewport=null){
  if(!ctx||!map||!Number.isFinite(scale)||scale<=0)return;
  // Older pinned quests render underneath the newest so sword targets stay
@@ -26,6 +87,12 @@ export function paintTrackedQuestOnMinimap(ctx,map,scale,viewport=null){
    for(const point of map.points||[]){
     if(!Number.isFinite(point?.x)||!Number.isFinite(point?.z))continue;
     let x=point.x*scale,z=point.z*scale;
+    if(map.kind==='waypoint'){
+     if(!Number.isFinite(x)||!Number.isFinite(z))continue;
+     // The final destination layer owns this marker once its complete normal
+     // disk would leave the content circle. Share the exact hand-off predicate.
+     if(waypointEdgePlacement(point,scale,viewport))continue;
+    }
     const landmark=map.kind==='landmarks';
     if(landmark&&Number.isFinite(viewport?.center?.x)&&Number.isFinite(viewport?.center?.z)&&Number.isFinite(viewport?.size)){
      const cx=viewport.center.x*scale,cz=viewport.center.z*scale;

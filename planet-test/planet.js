@@ -8,7 +8,7 @@ import {createFrameProfiler,selectFrameScene} from './frame-performance.js?v=1';
 import {createShadowRefreshBudget} from './render-budget.js?v=2';
 import {createStableShadowProjection} from './stable-shadow-projection.js?v=1';
 import {createR2AdaptiveRenderBudget,createR2SceneSnapshot,compareR2SceneSnapshots} from './r2-performance.js?v=1';
-import {paintTrackedQuestOnMinimap,paintMinimapPlaces} from './quest-map-overlay.js?v=5';
+import {paintTrackedQuestOnMinimap,paintMinimapPlaces,paintTrackedQuestDestinationEdges} from './quest-map-overlay.js?v=6';
 import {QUEST_GIVERS,trackedQuestMap} from './starter-quest-guidance.js?v=64609';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,readExpedition} from './expedition-quest.js?v=1';
 import {sphericalSlideStep} from './sphere-slide.js?v=1';
@@ -1055,6 +1055,8 @@ try {
       {kind:'camp',...EXPEDITION_SCOUT}
     ]);
     ctx.fillStyle='#8d6541';ctx.fillRect(-37*scale,-12*scale,20*scale,21*scale);
+    // Destination pointers stay above static places and the house footprint.
+    paintTrackedQuestDestinationEdges(ctx,trackedMap,scale,{center,size,rotation:minimapRotation});
     ctx.restore();
     ctx.save();ctx.translate(size/2,size/2);
     ctx.fillStyle='#fff0bd';ctx.strokeStyle='#342916';ctx.lineWidth=1.6;
