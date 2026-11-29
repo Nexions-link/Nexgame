@@ -10,6 +10,12 @@ const TAU=Math.PI*2;
 const smooth=(a,b,t)=>{const v=Math.max(0,Math.min(1,(t-a)/(b-a)));return v*v*(3-2*v)};
 export const FOREST_ATMOSPHERE_LIMITS=Object.freeze({haze:72,beams:22,motes:264});
 
+// The existing visibility gate stays at .13; enter it with zero mist opacity
+// and regain the original breathing opacity by .65, without an opacity jump.
+export function forestMistEnvelope(mood){
+ return smooth(.13,.65,Number.isFinite(mood)?mood:0);
+}
+
 export function forestAtmosphereBudget(preset='balanced',preview=false){
  if(preview)return {haze:0,beams:0,motes:0};
  if(preset==='economy')return {haze:14,beams:0,motes:0};
@@ -165,7 +171,7 @@ export function createForestAtmosphere(THREE,{scene,radius,heightAt,r2Lighting=f
   rays.visible=current.beams>0&&strength>.23;
   dust.visible=current.motes>0&&strength>.31;
   if(!strength)return;
-  hazeMaterial.opacity=r2Lighting?.35+.05*Math.sin(time*.2):.47+.08*Math.sin(time*.2);
+  hazeMaterial.opacity=(r2Lighting?.35+.05*Math.sin(time*.2):.47+.08*Math.sin(time*.2))*forestMistEnvelope(strength);
   rays.material.opacity=r2Lighting?.46+.04*Math.sin(time*.19):.35+.06*Math.sin(time*.19);
   if(!dust.visible||++animationTick%3!==0)return;
   for(let i=0;i<current.motes;i++){

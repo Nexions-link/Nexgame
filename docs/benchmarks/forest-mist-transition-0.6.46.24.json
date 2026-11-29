@@ -1,0 +1,1859 @@
+{
+  "version": "0.6.46.24",
+  "baseline": "main4df58264d26d5a0c67d4381db65ddb21d09bfea4 / 0.6.46.23",
+  "recordedAt": "2026-11-29T08:02:59.878609+00:00",
+  "feature": "Continuous existing groundmist strength at biome entry/exit",
+  "resourceBudget": {
+    "newMeshes": 0,
+    "newGeometry": 0,
+    "newMaterials": 0,
+    "newTextures": 0,
+    "newPasses": 0,
+    "newLights": 0,
+    "newLoops": 0,
+    "ownPerFrameAllocations": 0,
+    "extraWork": "Finite input check and smoothstep scalar arithmetic per existing atmosphere animation. Real CPUwork, no free-cost claim."
+  },
+  "invariants": {
+    "visibilityGates": {
+      "haze": 0.13,
+      "rays": 0.23,
+      "dust": 0.31
+    },
+    "fullDensityFromMood": 0.65,
+    "legacyAndR2BaseOpacityExact": true,
+    "zeroMoodEarlyReturnPreserved": true,
+    "cameraSpherePhysicsNetworkSavesUnchanged": true,
+    "raysDustCadenceResourcesUnchanged": true
+  },
+  "localWebGL": {
+    "comparison": "before-after",
+    "scenes": [
+      {
+        "place": "camp-economy",
+        "quality": "economy",
+        "mood": 0,
+        "oldHazeOpacity": 0.38,
+        "newHazeOpacity": 0.38,
+        "pixelsChangedAbove1RGB": 0,
+        "maxRGBdelta": 1,
+        "calls": 1052,
+        "triangles": 1006881,
+        "textures": 21,
+        "geometries": 463,
+        "materials": 622,
+        "programs": 43
+      },
+      {
+        "place": "entry-balanced",
+        "quality": "balanced",
+        "mood": 0.181793491401455,
+        "oldHazeOpacity": 0.3529982003239722,
+        "newHazeOpacity": 0.009808382367007266,
+        "pixelsChangedAbove1RGB": 206,
+        "maxRGBdelta": 9,
+        "calls": 519,
+        "triangles": 1229633,
+        "textures": 20,
+        "geometries": 185,
+        "materials": 627,
+        "programs": 50
+      },
+      {
+        "place": "interior-high",
+        "quality": "high",
+        "mood": 1,
+        "oldHazeOpacity": 0.3529982003239722,
+        "newHazeOpacity": 0.3529982003239722,
+        "pixelsChangedAbove1RGB": 0,
+        "maxRGBdelta": 1,
+        "calls": 525,
+        "triangles": 1446000,
+        "textures": 23,
+        "geometries": 185,
+        "materials": 627,
+        "programs": 49
+      },
+      {
+        "place": "legacy-entry",
+        "quality": "balanced",
+        "mood": 0.181793491401455,
+        "oldHazeOpacity": 0.47479712051835554,
+        "newHazeOpacity": 0.013192678321090591,
+        "pixelsChangedAbove1RGB": 6983,
+        "maxRGBdelta": 12,
+        "calls": 519,
+        "triangles": 1229825,
+        "textures": 20,
+        "geometries": 185,
+        "materials": 627,
+        "programs": 50
+      }
+    ],
+    "allRawSceneGeometryWorldInstancesExact": true,
+    "cameraLightShadowFogQuestExact": true,
+    "raysDustCadenceExact": true,
+    "visibilityCountsResourcesExact": true,
+    "onlyExpectedHazeOpacityChanged": true,
+    "fullDensityAndCampControlAtMost1RGB": true,
+    "errors": 0,
+    "overflow": false
+  },
+  "actualGPUProof": {
+    "method": "Actual frozen scene/camera/time; existing atmosphere.animate(.3,mood); same-frame haze-off ablation only. Other effects follow unchanged old code, no production flags changed.",
+    "rows": [
+      {
+        "index": 0,
+        "mood": 0.129,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 0,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 0
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 0
+        }
+      },
+      {
+        "index": 1,
+        "mood": 0.13,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 0,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 0
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 0
+        }
+      },
+      {
+        "index": 2,
+        "mood": 0.131,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 3.91137912568808e-06,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 209,
+          "maxRGBdelta": 10
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 209,
+          "maxRGBdelta": 10
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 0
+        }
+      },
+      {
+        "index": 3,
+        "mood": 0.2,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 0.01746814888096125,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 209,
+          "maxRGBdelta": 10
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 209,
+          "maxRGBdelta": 10
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        }
+      },
+      {
+        "index": 4,
+        "mood": 0.4,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 0.18667671953011158,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 39,
+          "maxRGBdelta": 5
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 201,
+          "maxRGBdelta": 10
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 31,
+          "maxRGBdelta": 5
+        }
+      },
+      {
+        "index": 5,
+        "mood": 0.65,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 0.3529982003239722,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 201,
+          "maxRGBdelta": 10
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 201,
+          "maxRGBdelta": 10
+        }
+      },
+      {
+        "index": 6,
+        "mood": 1,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 0.3529982003239722,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 201,
+          "maxRGBdelta": 10
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 201,
+          "maxRGBdelta": 10
+        }
+      },
+      {
+        "index": 7,
+        "mood": 0.65,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 0.3529982003239722,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 201,
+          "maxRGBdelta": 10
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 201,
+          "maxRGBdelta": 10
+        }
+      },
+      {
+        "index": 8,
+        "mood": 0.4,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 0.18667671953011158,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 39,
+          "maxRGBdelta": 5
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 201,
+          "maxRGBdelta": 10
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 31,
+          "maxRGBdelta": 5
+        }
+      },
+      {
+        "index": 9,
+        "mood": 0.2,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 0.01746814888096125,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 209,
+          "maxRGBdelta": 10
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 209,
+          "maxRGBdelta": 10
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        }
+      },
+      {
+        "index": 10,
+        "mood": 0.131,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 3.91137912568808e-06,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 209,
+          "maxRGBdelta": 10
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 209,
+          "maxRGBdelta": 10
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 0
+        }
+      },
+      {
+        "index": 11,
+        "mood": 0.13,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 0,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 0
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 0
+        }
+      },
+      {
+        "index": 12,
+        "mood": 0.129,
+        "beforeOpacity": 0.3529982003239722,
+        "afterOpacity": 0,
+        "beforeAfter": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "backgroundControl": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 1
+        },
+        "beforeHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 0
+        },
+        "afterHazeAblation": {
+          "pixelsChangedAbove1RGB": 0,
+          "maxRGBdelta": 0
+        }
+      }
+    ],
+    "physicalIPhoneFPSMeasured": false,
+    "entrance": {
+      "before": {
+        "pixelsChangedAbove1RGB": 209,
+        "maxRGBdelta": 10
+      },
+      "after": {
+        "pixelsChangedAbove1RGB": 0,
+        "maxRGBdelta": 0
+      }
+    },
+    "exit": {
+      "before": {
+        "pixelsChangedAbove1RGB": 209,
+        "maxRGBdelta": 10
+      },
+      "after": {
+        "pixelsChangedAbove1RGB": 0,
+        "maxRGBdelta": 0
+      }
+    },
+    "genuineVisibleMistProven": true,
+    "fullDensityPreservedAtMost1RGB": true
+  },
+  "independentFactoryReview": {
+    "status": "PASS",
+    "generatedAt": "2026-11-29T03:07:18.653Z",
+    "reviewer": "mechanics_scout23",
+    "scope": "Independent read-only actual THREE factory/source/resource/cadence comparison; no WebGL timing or production writes",
+    "threeRevision": "160",
+    "baseSHA": "4df58264d26d5a0c67d4381db65ddb21d09bfea4",
+    "beforeSHA256": "4cd46d4040e4409abe44c5b23e2128fcb18ff26d453ed689adc9fe6d770bcf42",
+    "afterSHA256": "eccfb3e30fa8729b765da3beb01389d2783dea8e446ec01018971cc514e37666",
+    "exactSourceDelta": "Only pure forestMistEnvelope export plus old haze opacity multiplication; removing them restores complete baseline module byte-for-byte",
+    "baselineImport": "Baseline dataURL rewrites relative imports to exact current main module fileURLs; uses real THREE160",
+    "heightAt": "Exact main23 biomeWeights/baseHeightAt/heightAt function bodies with actual normalToLocal/startHeightAt and R170/261/510",
+    "factoryCases": 48,
+    "animateFramePairs": 48000,
+    "fullMoodExactFrames": 10416,
+    "zeroOrInvalidFrames": 16416,
+    "totalDustUploads": 2976,
+    "hiddenDustNoUploadChecks": 39072,
+    "allowedDifference": "Only existing haze material opacity after positive strength; at strength0/invalid the existing early return is preserved",
+    "allGeometryPositionsNormalsIndicesColorsInstancesWorldExact": true,
+    "allOtherMaterialsTexturesPixelsFlagsExact": true,
+    "allResourcesIdentityStable": true,
+    "dustPositionsVersionsAndEveryThirdVisibleCadenceExact": true,
+    "forestCollidersExact": true,
+    "planetCameraGameplayOnlyCacheVersionChanged": true,
+    "serverOnlyBUILDChanged": true,
+    "runtimeChanged": [
+      "planet-test/forest-atmosphere.js",
+      "planet-test/index.html",
+      "planet-test/planet.js",
+      "planet-test/version.json",
+      "server/index.js"
+    ],
+    "cases": [
+      {
+        "radius": 170,
+        "r2Lighting": false,
+        "preset": "economy",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 14,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "07397edfad10a19d499a95b3a05a20f1814c9c0074bf1b35ee8560a75c779d75",
+        "endSceneExcludingHazeOpacitySHA256": "34d903f9373a1b42983232a901026ec2abd1f13328cab9f199cd8bc4c2cd1c8a"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": false,
+        "preset": "economy",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "847a0e2f915fbc13648a4d6c67eaec105853b3554433fd6c0792153d11c0172d",
+        "endSceneExcludingHazeOpacitySHA256": "34d903f9373a1b42983232a901026ec2abd1f13328cab9f199cd8bc4c2cd1c8a"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": false,
+        "preset": "balanced",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 38,
+          "rays": 10,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "95e93245c91a9fcc2713159a09d6ec0f02a48f0803073555cb9506be21787c1f",
+        "endSceneExcludingHazeOpacitySHA256": "1df87cda2f010577e9c924d868f8c3c6724f8928f7a230940ec57996366ce14e"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": false,
+        "preset": "balanced",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "847a0e2f915fbc13648a4d6c67eaec105853b3554433fd6c0792153d11c0172d",
+        "endSceneExcludingHazeOpacitySHA256": "34d903f9373a1b42983232a901026ec2abd1f13328cab9f199cd8bc4c2cd1c8a"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": false,
+        "preset": "high",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 72,
+          "rays": 19,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "9c5e5c1ce59dd5bea52390b82b9df319252489e3a82d24186d6c12f8e00a22cf",
+        "endSceneExcludingHazeOpacitySHA256": "4dd99ae68f807dd62f0bf7d15cb138443dc88298b0405eed7b24f12afc1fda3a"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": false,
+        "preset": "high",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "847a0e2f915fbc13648a4d6c67eaec105853b3554433fd6c0792153d11c0172d",
+        "endSceneExcludingHazeOpacitySHA256": "34d903f9373a1b42983232a901026ec2abd1f13328cab9f199cd8bc4c2cd1c8a"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": false,
+        "preset": "default",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 38,
+          "rays": 10,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "95e93245c91a9fcc2713159a09d6ec0f02a48f0803073555cb9506be21787c1f",
+        "endSceneExcludingHazeOpacitySHA256": "1df87cda2f010577e9c924d868f8c3c6724f8928f7a230940ec57996366ce14e"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": false,
+        "preset": "unknown-fallback",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 38,
+          "rays": 10,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "95e93245c91a9fcc2713159a09d6ec0f02a48f0803073555cb9506be21787c1f",
+        "endSceneExcludingHazeOpacitySHA256": "1df87cda2f010577e9c924d868f8c3c6724f8928f7a230940ec57996366ce14e"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": true,
+        "preset": "economy",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 9,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "c565ad3e82c64c6bdb162ddc4acaadc10c5c568d755e48d139d62ea5d50dd54b",
+        "endSceneExcludingHazeOpacitySHA256": "0685f1f09bd0a52187db84a37073edbe55c8773edff0479957a87988882cda59"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": true,
+        "preset": "economy",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "065e7b15bbf58f67bdb3a678d90ec53eae8937cf15a9162b20e4e8e7d7c11543",
+        "endSceneExcludingHazeOpacitySHA256": "0685f1f09bd0a52187db84a37073edbe55c8773edff0479957a87988882cda59"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": true,
+        "preset": "balanced",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 30,
+          "rays": 9,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "942c3dce87a6882abcc38232e54efd3ce2ca1e80085961e55da87d7cf5257788",
+        "endSceneExcludingHazeOpacitySHA256": "f0af4ab485e9c5ffb0191536520a736521a11bd050170760fc44e333aae90335"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": true,
+        "preset": "balanced",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "065e7b15bbf58f67bdb3a678d90ec53eae8937cf15a9162b20e4e8e7d7c11543",
+        "endSceneExcludingHazeOpacitySHA256": "0685f1f09bd0a52187db84a37073edbe55c8773edff0479957a87988882cda59"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": true,
+        "preset": "high",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 56,
+          "rays": 18,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "fe4a6c905205b84e79633eb79b78e805f9810c890154051c1d5810a4f89563ef",
+        "endSceneExcludingHazeOpacitySHA256": "3ce4bbe1083c6059b681d8b1f4c1c9bd7e3d16732ee1c748c027bf00e99187da"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": true,
+        "preset": "high",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "065e7b15bbf58f67bdb3a678d90ec53eae8937cf15a9162b20e4e8e7d7c11543",
+        "endSceneExcludingHazeOpacitySHA256": "0685f1f09bd0a52187db84a37073edbe55c8773edff0479957a87988882cda59"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": true,
+        "preset": "default",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 30,
+          "rays": 9,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "942c3dce87a6882abcc38232e54efd3ce2ca1e80085961e55da87d7cf5257788",
+        "endSceneExcludingHazeOpacitySHA256": "f0af4ab485e9c5ffb0191536520a736521a11bd050170760fc44e333aae90335"
+      },
+      {
+        "radius": 170,
+        "r2Lighting": true,
+        "preset": "unknown-fallback",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 30,
+          "rays": 9,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "942c3dce87a6882abcc38232e54efd3ce2ca1e80085961e55da87d7cf5257788",
+        "endSceneExcludingHazeOpacitySHA256": "f0af4ab485e9c5ffb0191536520a736521a11bd050170760fc44e333aae90335"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": false,
+        "preset": "economy",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 14,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "09cce0712253b9f9431806af1bf294107845ecdc1ee933e027d91b910d2cc8d9",
+        "endSceneExcludingHazeOpacitySHA256": "ef2a46886640070fe6d3fd266f6aa12bdcafc0cd72881ce9399c0ab2a1159dea"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": false,
+        "preset": "economy",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "b6c4251f386ff754743020cca14d56c0245ca87e221e159be803f1b5e199680f",
+        "endSceneExcludingHazeOpacitySHA256": "ef2a46886640070fe6d3fd266f6aa12bdcafc0cd72881ce9399c0ab2a1159dea"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": false,
+        "preset": "balanced",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 38,
+          "rays": 10,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "a09a627484f295bdeb29e9672e3e08388a5791c457029f94ab2b2ea1334bd0ad",
+        "endSceneExcludingHazeOpacitySHA256": "f3c7c808de94f6d043185969bcb42cbb13d7e1e345ccf0411c15f38c5959a849"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": false,
+        "preset": "balanced",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "b6c4251f386ff754743020cca14d56c0245ca87e221e159be803f1b5e199680f",
+        "endSceneExcludingHazeOpacitySHA256": "ef2a46886640070fe6d3fd266f6aa12bdcafc0cd72881ce9399c0ab2a1159dea"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": false,
+        "preset": "high",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 72,
+          "rays": 19,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "ece8df9dd026b105b4a28af9ef8998c20299857a4a0e6bec688f938546b0d274",
+        "endSceneExcludingHazeOpacitySHA256": "2cad4a765e452f45bfa70f7cfa2151e0d1fc66183ae4d09c32f199b4c30d2d78"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": false,
+        "preset": "high",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "b6c4251f386ff754743020cca14d56c0245ca87e221e159be803f1b5e199680f",
+        "endSceneExcludingHazeOpacitySHA256": "ef2a46886640070fe6d3fd266f6aa12bdcafc0cd72881ce9399c0ab2a1159dea"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": false,
+        "preset": "default",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 38,
+          "rays": 10,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "a09a627484f295bdeb29e9672e3e08388a5791c457029f94ab2b2ea1334bd0ad",
+        "endSceneExcludingHazeOpacitySHA256": "f3c7c808de94f6d043185969bcb42cbb13d7e1e345ccf0411c15f38c5959a849"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": false,
+        "preset": "unknown-fallback",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 38,
+          "rays": 10,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "a09a627484f295bdeb29e9672e3e08388a5791c457029f94ab2b2ea1334bd0ad",
+        "endSceneExcludingHazeOpacitySHA256": "f3c7c808de94f6d043185969bcb42cbb13d7e1e345ccf0411c15f38c5959a849"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": true,
+        "preset": "economy",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 9,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "166e15d3fde0e281083286d355eb58247a91c6889209bc15a4f7490357d3ebcb",
+        "endSceneExcludingHazeOpacitySHA256": "dd350042b3bd5b4c3b163900b372aadc9107a9e2a1420c62059c2e6e37f631c1"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": true,
+        "preset": "economy",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "271c4a1a7558e325bee3b03e598cf85cd582661a17d3565bcf521c36cfb125de",
+        "endSceneExcludingHazeOpacitySHA256": "dd350042b3bd5b4c3b163900b372aadc9107a9e2a1420c62059c2e6e37f631c1"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": true,
+        "preset": "balanced",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 30,
+          "rays": 9,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "aaceae226e867694d556c12dd674cf84310351073d31437a2d47b30677338cd9",
+        "endSceneExcludingHazeOpacitySHA256": "a71dcdd35960740d2954973e99bd6366a7d3d1e20f228edab354bd7611a46125"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": true,
+        "preset": "balanced",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "271c4a1a7558e325bee3b03e598cf85cd582661a17d3565bcf521c36cfb125de",
+        "endSceneExcludingHazeOpacitySHA256": "dd350042b3bd5b4c3b163900b372aadc9107a9e2a1420c62059c2e6e37f631c1"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": true,
+        "preset": "high",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 56,
+          "rays": 18,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "d9e5cd567c2b4ed3334c193937f6a766d43f8fb6bb527f5ce98439d37553e714",
+        "endSceneExcludingHazeOpacitySHA256": "81688f6d9fa348642a6f4f0db3f77156bbf138745da0033d7e9cedd3ab02df23"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": true,
+        "preset": "high",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "271c4a1a7558e325bee3b03e598cf85cd582661a17d3565bcf521c36cfb125de",
+        "endSceneExcludingHazeOpacitySHA256": "dd350042b3bd5b4c3b163900b372aadc9107a9e2a1420c62059c2e6e37f631c1"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": true,
+        "preset": "default",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 30,
+          "rays": 9,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "aaceae226e867694d556c12dd674cf84310351073d31437a2d47b30677338cd9",
+        "endSceneExcludingHazeOpacitySHA256": "a71dcdd35960740d2954973e99bd6366a7d3d1e20f228edab354bd7611a46125"
+      },
+      {
+        "radius": 261,
+        "r2Lighting": true,
+        "preset": "unknown-fallback",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 30,
+          "rays": 9,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "aaceae226e867694d556c12dd674cf84310351073d31437a2d47b30677338cd9",
+        "endSceneExcludingHazeOpacitySHA256": "a71dcdd35960740d2954973e99bd6366a7d3d1e20f228edab354bd7611a46125"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": false,
+        "preset": "economy",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 14,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "9ab0558ac42742784096f921b09ed55e2615685a5af074235b0d427933642366",
+        "endSceneExcludingHazeOpacitySHA256": "d7f7ec0b13534cc677c0313510ebe9bf007d54336c53b68ae9154e83653c170d"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": false,
+        "preset": "economy",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "9dfdb29dcb138cd63fd0f845767464f269b0c9e495927524f1ff3122237dd36b",
+        "endSceneExcludingHazeOpacitySHA256": "d7f7ec0b13534cc677c0313510ebe9bf007d54336c53b68ae9154e83653c170d"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": false,
+        "preset": "balanced",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 38,
+          "rays": 10,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "4e100f6b78d540213ffc01239f61b6b0e4899e6564f8175a3abb12e4ed17832f",
+        "endSceneExcludingHazeOpacitySHA256": "8526c7df07e4c868105c809e903f8fe9fd7a0913f030086ef240b9a83b555ccc"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": false,
+        "preset": "balanced",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "9dfdb29dcb138cd63fd0f845767464f269b0c9e495927524f1ff3122237dd36b",
+        "endSceneExcludingHazeOpacitySHA256": "d7f7ec0b13534cc677c0313510ebe9bf007d54336c53b68ae9154e83653c170d"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": false,
+        "preset": "high",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 72,
+          "rays": 19,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "834a9ff0c4c34441538d7c5650c6d5b26b32551e6049cb42a79746aeed01f6b7",
+        "endSceneExcludingHazeOpacitySHA256": "3c90be8585a094830acbc10d0c1badeaf990163b54bd4d36753b578de7218c81"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": false,
+        "preset": "high",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "9dfdb29dcb138cd63fd0f845767464f269b0c9e495927524f1ff3122237dd36b",
+        "endSceneExcludingHazeOpacitySHA256": "d7f7ec0b13534cc677c0313510ebe9bf007d54336c53b68ae9154e83653c170d"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": false,
+        "preset": "default",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 38,
+          "rays": 10,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "4e100f6b78d540213ffc01239f61b6b0e4899e6564f8175a3abb12e4ed17832f",
+        "endSceneExcludingHazeOpacitySHA256": "8526c7df07e4c868105c809e903f8fe9fd7a0913f030086ef240b9a83b555ccc"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": false,
+        "preset": "unknown-fallback",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 38,
+          "rays": 10,
+          "motes": 120
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "4e100f6b78d540213ffc01239f61b6b0e4899e6564f8175a3abb12e4ed17832f",
+        "endSceneExcludingHazeOpacitySHA256": "8526c7df07e4c868105c809e903f8fe9fd7a0913f030086ef240b9a83b555ccc"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": true,
+        "preset": "economy",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 9,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "b6d875999d47731661fc61f0c4a242729bba7ea4df6432c4333ae37799db1187",
+        "endSceneExcludingHazeOpacitySHA256": "ed9d85024eaaee42215fa1d8c342b205f669cfdff5d15a12032727d0d5526aaf"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": true,
+        "preset": "economy",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "be0468ef58967fefa49a7c24e0440066e836fd95b444a07df8d2ece00c0dd7da",
+        "endSceneExcludingHazeOpacitySHA256": "ed9d85024eaaee42215fa1d8c342b205f669cfdff5d15a12032727d0d5526aaf"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": true,
+        "preset": "balanced",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 30,
+          "rays": 9,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "0f1f75ed76c7c8c44e41a44009334240337d4d6f15576466b2a0a3f7d039569c",
+        "endSceneExcludingHazeOpacitySHA256": "b0161808bab9bc52011fbaaa9200fe5dbf7504b21086e68aa404672546ac3d26"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": true,
+        "preset": "balanced",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "be0468ef58967fefa49a7c24e0440066e836fd95b444a07df8d2ece00c0dd7da",
+        "endSceneExcludingHazeOpacitySHA256": "ed9d85024eaaee42215fa1d8c342b205f669cfdff5d15a12032727d0d5526aaf"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": true,
+        "preset": "high",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 56,
+          "rays": 18,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "3acc537bd09a0263cbb5e84456c8efc84ce6c8cf69b62633953a1142276bc5db",
+        "endSceneExcludingHazeOpacitySHA256": "b908c136118763f4a650eadd22f02c2cb3521698ccdf26fdf03edfedf1a5422b"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": true,
+        "preset": "high",
+        "preview": true,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 0,
+          "rays": 0,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 0,
+        "initialSceneSHA256": "be0468ef58967fefa49a7c24e0440066e836fd95b444a07df8d2ece00c0dd7da",
+        "endSceneExcludingHazeOpacitySHA256": "ed9d85024eaaee42215fa1d8c342b205f669cfdff5d15a12032727d0d5526aaf"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": true,
+        "preset": "default",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 30,
+          "rays": 9,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "0f1f75ed76c7c8c44e41a44009334240337d4d6f15576466b2a0a3f7d039569c",
+        "endSceneExcludingHazeOpacitySHA256": "b0161808bab9bc52011fbaaa9200fe5dbf7504b21086e68aa404672546ac3d26"
+      },
+      {
+        "radius": 510,
+        "r2Lighting": true,
+        "preset": "unknown-fallback",
+        "preview": false,
+        "frames": 1000,
+        "counts": {
+          "renderables": 3,
+          "geometries": 3,
+          "materials": 3,
+          "textures": 1
+        },
+        "qualityCounts": {
+          "haze": 30,
+          "rays": 9,
+          "motes": 90
+        },
+        "geometryWorldInstancesMaterialTextureFlagsExact": true,
+        "resourceIdentityStable": true,
+        "fullMoodExactFrames": 217,
+        "zeroOrInvalidFrames": 342,
+        "dustUploads": 124,
+        "initialSceneSHA256": "0f1f75ed76c7c8c44e41a44009334240337d4d6f15576466b2a0a3f7d039569c",
+        "endSceneExcludingHazeOpacitySHA256": "b0161808bab9bc52011fbaaa9200fe5dbf7504b21086e68aa404672546ac3d26"
+      }
+    ],
+    "limits": [
+      "Factory/matrix/resource tests do not measure physical iPhone FPS/P95.",
+      "Actual GPU before/after/temporal rendering is owned by root.",
+      "Global fog, rays and dust gates are deliberately unchanged; this is only the existing ground-mist opacity envelope."
+    ],
+    "baselineSourceFile": "baseline23-forest-atmosphere.js",
+    "reproScript": "independent-atmosphere-review.mjs",
+    "reproScriptSHA256": "090f507563325e60988bc31ddb1c0de01ae6b1f075298123ebb4e22ca5c9cfa5",
+    "rerunNote": "node independent-atmosphere-review.mjs; sandbox may require elevated permission for read-only child git show/diff"
+  },
+  "clientTests": {
+    "generatedAt": "2026-11-29T03:08:08.796140+00:00",
+    "owner": "mist_tests24",
+    "baseline": "4df58264d26d5a0c67d4381db65ddb21d09bfea4",
+    "baselineSHA256": "4cd46d4040e4409abe44c5b23e2128fcb18ff26d453ed689adc9fe6d770bcf42",
+    "runtimeSHA256": "eccfb3e30fa8729b765da3beb01389d2783dea8e446ec01018971cc514e37666",
+    "focused": {
+      "namedTests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skip": 0,
+      "log": "/tmp/ngw-64624-focused.log",
+      "rerunAfterDustOpacityAssertionStrengthening": true
+    },
+    "goldenStaticModesAndRadii": 6,
+    "goldenDustCheckpoints": 18,
+    "animationResourceUpdatesPerLightingMode": 1200,
+    "radii": [
+      170,
+      261,
+      510
+    ],
+    "fullClient": {
+      "status": "PASS",
+      "Node": "v24.22.3",
+      "command": "npm run check && node --check planet-test/forest-atmosphere.js && npm test",
+      "exitCode": 0,
+      "graphicsPass": 35,
+      "mainPass": 850,
+      "totalNamedPass": 885,
+      "fail": 0,
+      "skip": 0,
+      "mainDurationMs": 304239.019888,
+      "log": "/tmp/ngw-64624-client.log",
+      "testOnlyStrengthening": "After full runner had executed this file, added fixed dust.opacity assertions to existing tests only; focused7 rerunpassed on final file. Runtime and other files unchanged; no redundant fullsuite rerun."
+    },
+    "expectedNode22Named": {
+      "graphics": 35,
+      "main": 850,
+      "total": 885
+    },
+    "noRuntimeMetadataGitOrWorkflowEditsByThisAgent": true,
+    "updatedAt": "2026-11-29T03:11:34.039002+00:00",
+    "testSHA256": "937ab892bf87373c3610182207e30839aff91ab2331b26ba1519e9f737485da2"
+  },
+  "serverChecks": {
+    "generatedAt": "2026-11-29T03:07:39.775628+00:00",
+    "scope": "Independent server, ops audit, release consistency and full JS/MJS syntax; no full client tests, tracked edits, git mutations or workflow dispatches",
+    "node": "v24.22.3",
+    "server": {
+      "commands": [
+        {
+          "name": "server-check",
+          "command": [
+            "npm",
+            "run",
+            "check"
+          ],
+          "exitCode": 0,
+          "durationSeconds": 3.239,
+          "log": "/tmp/ngw-64624-server-check.log"
+        },
+        {
+          "name": "server-test",
+          "command": [
+            "npm",
+            "test"
+          ],
+          "exitCode": 0,
+          "durationSeconds": 45.953,
+          "log": "/tmp/ngw-64624-server-test.log"
+        }
+      ],
+      "perCommandTotals": {
+        "tests": [
+          112,
+          17,
+          2,
+          2,
+          25
+        ],
+        "pass": [
+          112,
+          17,
+          2,
+          2,
+          24
+        ],
+        "fail": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "totals": {
+        "tests": 158,
+        "pass": 157,
+        "fail": 0,
+        "skipped": 1
+      },
+      "databaseSkip": "One player-trade PostgreSQL test requires NGW_TEST_DATABASE_URL; dedicated PostgreSQL CI remains required",
+      "serverDiffOnlyBuild": true,
+      "serverChangedFiles": [
+        "server/index.js"
+      ]
+    },
+    "opsAudit": {
+      "name": "ops-audit",
+      "command": [
+        "node",
+        "--test",
+        "--test-isolation=none",
+        "--test-reporter=tap",
+        "ops/audit-production.test.mjs"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.37,
+      "log": "/tmp/ngw-64624-ops-audit.log",
+      "totals": {
+        "tests": [
+          10
+        ],
+        "pass": [
+          10
+        ],
+        "fail": [
+          0
+        ],
+        "skipped": [
+          0
+        ]
+      }
+    },
+    "fullSyntax": {
+      "name": "full-syntax",
+      "filesChecked": 522,
+      "failures": [],
+      "exitCode": 0,
+      "durationSeconds": 63.715,
+      "log": "/tmp/ngw-64624-full-syntax.log",
+      "exclusions": [
+        "node_modules",
+        "server/node_modules",
+        "vendor",
+        "planet-test/vendor",
+        "archive"
+      ]
+    },
+    "releaseConsistency": {
+      "includedIn": "npm --prefix server test > npm run test:release",
+      "pass": 2,
+      "fail": 0,
+      "metadata": {
+        "clientVersion": "0.6.46.24",
+        "htmlDataBuild": "0.6.46.24",
+        "serverBuild": "0.6.46.24"
+      }
+    },
+    "checkedSourceSha256": {
+      "server/index.js": "00acf30c64c0c890d1a0688ca0b8dc3490b5607b29e7c46429bd8246b2550b3f",
+      "planet-test/version.json": "d47de1f9c47ef752e9a3420f25966e35d4950ace1bbc6b834de6d1ea88b6855d",
+      "planet-test/index.html": "81492ecbfb0afdd661b93677f1ec4b6c1720c6ece16652fe56b5007947ce39f8",
+      "planet-test/planet.js": "65c3f6a9be7a9338aec74e758d0ffa178a946134d748de8026f5b5f651921583",
+      "planet-test/forest-atmosphere.js": "eccfb3e30fa8729b765da3beb01389d2783dea8e446ec01018971cc514e37666"
+    },
+    "status": "PASS"
+  },
+  "fixture": {
+    "viewport": [
+      390,
+      844
+    ],
+    "DPR": 1.3,
+    "frames": 6,
+    "dt": 0.05,
+    "assetsInstalledBeforeTick": {
+      "birds": 10,
+      "raiders": 4,
+      "chest": true
+    },
+    "normalScenes": "Camp0control, entrybalancedlon.4, interiorhighlon.7 withinitialMood1, legacyentrybalancedlon.4. Same stockcamera, onlyfixtureheading/moodseeds.",
+    "temporal": "Frozenactualscene/camera/time .3, actual atmosphere.animate withcontrolledmoods; existinghazehiddenonlyforpairedsameframeablation. Renders areQA-only, productionloop/cadenceunchanged.",
+    "noProductionAccountsOrWrites": true
+  },
+  "limits": [
+    "Real GPU component ablation proves visible mist and boundary effect; it is not a physical iPhone FPS/P95 measurement.",
+    "All raw nonhaze fields exact; full-density/control renders allow at most1RGB quantization. Whole screenshot bitidentity not claimed.",
+    "FullG30/R1/G27/G37 andphysicaldevice acceptance remainopen."
+  ]
+}
