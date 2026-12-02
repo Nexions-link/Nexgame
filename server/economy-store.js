@@ -4,6 +4,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {acceptExpedition,arriveExpedition,discoverExpedition,finishExpedition} from './expedition-quest.js';
 import {acceptForestHunt,reportForestHunt,inspectForestDen,finishForestHunt} from './forest-hunt-quest.js';
+import {learnFishing,startFishingCast,reelFishingCast,finishFishingQuest} from './fishing-rules.js';
 import {acceptMountQuest,inspectMountTracks,finishMountQuest} from './mount-quest.js';
 import {createResilientPgPool} from './postgres-pool.js';
 import {createProgressStore} from './progress-store.js';
@@ -272,6 +273,44 @@ export function createEconomyStore({pool:externalPool,
     nextStage:getGatherQuest(saved).stage};
   });
  }
+ // Fishing is not wired to public packets yet. Caller must hold a cast
+ // privately against the authenticated character/session, never decode one
+ // from a packet. Keep the receipt and awarded progress in one transaction.
+ async function learnLakeFishing(args){
+  return transaction(args,async({state,save})=>{
+   revision(state,args.expectedRevision);
+   return {progress:await save(learnFishing(state,args.context))};
+  });
+ }
+ async function startLakeFishing(args,{spotId,now}){
+  return transaction(args,async({state})=>{
+   revision(state,args.expectedRevision);
+   const cast=startFishingCast(state,args.context,spotId,now);
+   return Object.freeze({...cast,accountId:args.accountId,characterId:args.characterId});
+  });
+ }
+ async function landLakeFish(args,{cast,now}){
+  if(!cast)fail('fishing_no_cast');
+  if(cast.accountId!==args.accountId||cast.characterId!==args.characterId)fail('fishing_cast_owner_mismatch',403);
+  return executeReceipt({...args,requestId:cast.id},'fishing_reel',{spotId:cast.spotId},
+   async({state})=>{
+    const {next,item,skill}=reelFishingCast(state,args.context,cast,now);
+    return {next,result:{item,skill}};
+   });
+ }
+ async function turnInLakeFishing(args){
+  return transaction(args,async({client,state,save})=>{
+   revision(state,args.expectedRevision);
+   const {next,event}=finishFishingQuest(state,args.context);
+   const recorded=await client.query(
+    ["INSERT INTO ngw_progress_events",
+     "(character_id,event_key,event_kind,xp_granted,gold_granted,loot)",
+     "VALUES($1,$2,$3,$4,$5,'[]'::jsonb) ON CONFLICT DO NOTHING"].join(' '),
+    [args.characterId,event.eventKey,event.eventKind,event.xp,event.gold]);
+   if(!recorded.rowCount)fail('fishing_quest_already_rewarded');
+   return {progress:await save(next),reward:{xp:event.xp,gold:event.gold}};
+  });
+ }
  async function startBanditQuest(args){
   return transaction(args,async({state,save})=>{
    revision(state,args.expectedRevision);
@@ -534,6 +573,7 @@ export function createEconomyStore({pool:externalPool,
  return {
   ping,schemaReady:ready,buy,sell,discard,exchangePlayers,readCorpseLoot,takeCorpseLoot,readChest,readChestStatus,moveChest,
   acceptGather,startGather,finishGather,turnInGather,
+  learnLakeFishing,startLakeFishing,landLakeFish,turnInLakeFishing,
   startMentor,mentorInteract,recordMentorKill,turnInMentor,
   expeditionAccept,expeditionArrive,expeditionDiscover,expeditionTurnIn,
   forestHuntAccept,forestHuntReport,forestHuntInspect,forestHuntTurnIn,
