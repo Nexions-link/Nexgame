@@ -1,7 +1,7 @@
 import {createOrc,equipHunterVisual} from './orc-avatar.js?v=64609';
 import {getActorOutfitMaps} from './actor-outfit-materials.js?v=1';
 import {createSmoothActorForm,getSmoothActorPrimitives} from './smooth-actor-geometry.js?v=1';
-import {createLandscapeMap} from '../landscape.js?v=0.6.45.68';
+import {createLandscapeMap} from '../landscape.js?v=0.6.46.30';
 import {forestEntranceTilePixel} from './forest-ground-texture.js?v=9';
 import {createR2MaterialMaps} from './r2-materials.js?v=1';
 import {forestLocalPoint,forestTrailLatitude} from './whispering-forest.js?v=21';
@@ -20,7 +20,8 @@ import {createRoofTransparency,createSurfaceTransparency} from './roof-transpare
 import {createHouseRat} from './house-rat.js?v=9';
 import {VALLEY_MESAS,VALLEY_ROCKS} from './planet-landmarks.js?v=1';
 import {createValleyStoneGeometry} from './valley-stone-sculpt.js?v=1';
-import {lakeSurfaceColor,paintLakeRipples} from './lake-surface-paint.js?v=1';
+import {lakeSurfaceColor,paintLakeRipples,paintLakeBankPixel} from './lake-surface-paint.js?v=2';
+import {createLakeReedArt} from './lake-reed-art.js?v=1';
 import {createBanditCampVisuals} from './bandit-camp-visuals.js?v=3';
 import {BANDIT_CAMP,BANDIT_CHIEF_PATH} from './bandit-camp-data.js?v=2';
 
@@ -136,7 +137,8 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  const wood=m('#694528'),wood2=m('#987046'),hide=m('#e0c899',{map:hideTexture}),hideDark=m('#e0c899',{map:hideTexture}),red=m('#9d5236'),teal=m('#3c7a70'),bone=m('#ded0a5'),leaf=m('#6f8d4c'),leaf2=m('#93a75a'),rock=m('#8c785e'),rockLight=m('#aa926c'),rockDark=m('#6e593c');
  // Only offset thin fabric decorations, not the house's wall materials.
  const detailRed=m('#9d5236',{polygonOffset:true,polygonOffsetFactor:-1.5,polygonOffsetUnits:-1.5});
- const waterMat=new THREE.MeshPhongMaterial({color:'#64b1b6',vertexColors:true,transparent:true,opacity:.90,shininess:65,specular:0x9acbd0,depthWrite:false,side:THREE.DoubleSide});
+ const lakeArt={art:artRemaster};
+ const waterMat=new THREE.MeshPhongMaterial({color:'#64b1b6',vertexColors:true,transparent:true,opacity:.90,shininess:65,specular:artRemaster?0xbcced3:0x9acbd0,depthWrite:false,side:THREE.DoubleSide});
  const waterTint=new THREE.Color('#64b1b6');
  const shoreMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:THREE.DoubleSide});
  const objects=[],meshGroups=[],longhouseRoofs=[],shadowCasters=[];
@@ -334,6 +336,10 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  // entrance rim (68–84 m), where its pixels match the globe's meadow apron.
  const paintedMap=createLandscapeMap(THREE,routeSegments,1280,{
   r2:r2Materials,art:artRemaster,
+  surfacePaint:artRemaster?(x,z,pixel)=>{
+   if(Math.abs(x-LAKE.x)>LAKE.radiusX*1.35||Math.abs(z-LAKE.z)>LAKE.radiusZ*1.35)return pixel;
+   return paintLakeBankPixel(x,z,lakeRadius(x,z),pixel);
+  }:null,
   edgePaint:(x,z,pixel)=>forestEntranceTilePixel(x,z,pixel,{
    radius:getRadius(),r2:r2Materials,art:artRemaster})
  });
@@ -367,7 +373,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
    const colors=[];
    for(let j=0;j<=steps;j++){
     const radius=radiusInner+(radiusOuter-radiusInner)*j/steps;
-    for(let i=0;i<=segments;i++)colors.push(...lakeSurfaceColor(offsetMode,radius,i/segments*TAU));
+    for(let i=0;i<=segments;i++)colors.push(...lakeSurfaceColor(offsetMode,radius,i/segments*TAU,lakeArt));
    }
    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   }
@@ -377,11 +383,15 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  const shore=radialGeometry(.97,1.22,5,90,'shore'),water=radialGeometry(0,.992,12,90,'water');
  // The native lake uses a scrolling glint texture. This overlay receives
  // its own radial geometry; a world-Y offset would clip into the globe.
- const rippleTexture=texture(paintLakeRipples,256);
+ const rippleTexture=texture((context,size)=>paintLakeRipples(context,size,lakeArt),256);
  rippleTexture.wrapS=rippleTexture.wrapT=THREE.RepeatWrapping;
- rippleTexture.repeat.set(5,3);
+ rippleTexture.repeat.set(artRemaster?4:5,3);
+ if(artRemaster){
+  rippleTexture.center.set(.5,.5);
+  rippleTexture.rotation=Math.PI*.43;
+ }
  const shimmerGeometry=water.clone();shimmerGeometry.userData.offsetMode='shimmer';
- const shoreMesh=new THREE.Mesh(shore,shoreMat);shoreMesh.frustumCulled=false;scene.add(shoreMesh);
+ const shoreMesh=new THREE.Mesh(shore,shoreMat);shoreMesh.frustumCulled=false;shoreMesh.visible=!artRemaster;scene.add(shoreMesh);
  const lakeMesh=new THREE.Mesh(water,waterMat);lakeMesh.frustumCulled=false;lakeMesh.renderOrder=3;scene.add(lakeMesh);
  const shimmer=new THREE.Mesh(shimmerGeometry,new THREE.MeshBasicMaterial({
   map:rippleTexture,color:0xffffff,transparent:true,opacity:.34,depthWrite:false,
@@ -389,18 +399,25 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  }));
  shimmer.frustumCulled=false;shimmer.renderOrder=4;scene.add(shimmer);
  // Lake edge reeds use ONE instanced batch, recreated on radius change.
- const reeds=new THREE.InstancedMesh(new THREE.CylinderGeometry(.027,.052,1,5),
-  new THREE.MeshStandardMaterial({color:0x91ab70,roughness:1}),205);
+ const reeds=new THREE.InstancedMesh(artRemaster?createLakeReedArt(THREE):new THREE.CylinderGeometry(.027,.052,1,5),
+  new THREE.MeshStandardMaterial(artRemaster?
+   {color:0xffffff,roughness:1,vertexColors:true,side:THREE.DoubleSide}:
+   {color:0x91ab70,roughness:1}),artRemaster?75:205);
  reeds.frustumCulled=false;scene.add(reeds);
  const reedPoints=[];
  for(let i=0;i<75;i++){
-  const a=i/75*TAU,rad=1.035+.045*Math.sin(i*8.7);
-  for(let j=0;j<3;j++){
+  // Permute the active instance prefix at lower quality, so reductions
+  // thin all shores instead of stripping a whole side of the lake.
+  const site=artRemaster?i*29%75:i;
+  const a=site/75*TAU,rad=1.035+.045*Math.sin(site*8.7);
+  // Leave natural breaks between clumps instead of a solid ring.
+  if(artRemaster&&Math.sin(a*7+.6)+.52*Math.cos(a*11-.8)<-.63)continue;
+  for(let j=artRemaster?1:0;j<(artRemaster?2:3);j++){
    const angle=a+(j-1)*.005,rr=rad+(j-1)*.013;
    const x=LAKE.x+Math.cos(angle)*LAKE.radiusX*rr*shoreVariation(angle);
    const z=LAKE.z+Math.sin(angle)*LAKE.radiusZ*rr*shoreVariation(angle);
    if(reedPoints.length>=205||pathWear(x,z)>.2)continue;
-   reedPoints.push({x,z,h:.7+((i*7+j*13)%9)*.11,spin:angle+(j-1)*.13});
+   reedPoints.push({x,z,h:.7+((site*7+j*13)%9)*.11,spin:angle+(j-1)*.13+(artRemaster?Math.sin(site*12.61)*2.2:0)});
   }
  }
  const reedDummy=new THREE.Object3D(),reedQ=new THREE.Quaternion(),reedSpin=new THREE.Quaternion();
@@ -410,7 +427,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
    reedDummy.position.copy(normal).multiplyScalar(getRadius()+heightAt(normal)+reed.h/2);
    reedQ.setFromUnitVectors(UP,normal);
    reedDummy.quaternion.copy(reedQ).multiply(reedSpin.setFromAxisAngle(UP,reed.spin));
-   reedDummy.scale.set(.8,reed.h,.8);reedDummy.updateMatrix();
+   reedDummy.scale.set(artRemaster?1.26:.8,reed.h,artRemaster?1.26:.8);reedDummy.updateMatrix();
    reeds.setMatrixAt(i,reedDummy.matrix);
   }
   reeds.count=reedPoints.length;reeds.instanceMatrix.needsUpdate=true;
@@ -456,7 +473,10 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   shimmerStrength=Math.max(0,Math.min(.45,preset.shimmer??.30));
   shimmer.material.opacity=shimmerStrength;
   shimmer.visible=shimmerStrength>0;
-  if(Number.isInteger(preset.waterColor))waterTint.setHex(preset.waterColor);
+  if(Number.isInteger(preset.waterColor)){
+   waterTint.setHex(preset.waterColor);
+   if(artRemaster)waterMat.color.copy(waterTint);
+  }
   shadowsEnabled=!!preset.shadows;
   // Shadows are independent of whether the roof is translucent.
   for(const caster of shadowCasters)caster.castShadow=shadowsEnabled;
@@ -494,7 +514,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   animate(t){houseRat.animate(t);banditCampVisuals.animate(t);
    flame.scale.y=1+Math.sin(t*9)*.12;
    rippleTexture.offset.set(t*.006,t*.003);
-   waterMat.color.copy(waterTint).multiplyScalar(1+.018*Math.sin(t*1.3));}};
+   if(!artRemaster)waterMat.color.copy(waterTint).multiplyScalar(1+.018*Math.sin(t*1.3));}};
 }
 
 
