@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {createTauren} from './start-zone.js?v=64631';
+import {createTauren} from './start-zone.js?v=64632';
 import {animateSphericalTauren} from './tauren-animation.js?v=64609';
 export function mountCharacterCreation(form){
  const host=form.querySelector('.creation-stage'),race=form.elements.raceId,klass=form.elements.classId;
@@ -12,7 +12,7 @@ export function mountCharacterCreation(form){
  const build=()=>{
   describe();if(!scene)return;
   if(actor){actor.root.removeFromParent();actor.root.traverse(o=>{if(o.geometry&&!o.geometry.userData?.actorShared)o.geometry.dispose();if(o.material)for(const m of [o.material].flat())m.dispose();});}
-  actor=createTauren(THREE,scene,{raceId:race.value,classId:klass.value,player:true});
+  actor=createTauren(THREE,scene,{raceId:race.value,classId:klass.value,player:true,artStyle:'windswept'});
   // Creation previews the hunter's starting equipment before a profile exists.
   if(actor.root.userData.hunterBow)actor.root.userData.hunterBow.visible=true;
   actor.root.rotation.y=angle;
