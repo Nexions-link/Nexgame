@@ -359,7 +359,7 @@
 #fishingHud button{box-sizing:border-box;pointer-events:auto;touch-action:manipulation;font:inherit;color:inherit}
 #fishingHudAction{width:100%;min-height:44px;background:#284e46;border:1px solid #7cc9b8;border-radius:8px;font-weight:700!important}
 #fishingHudAction:disabled{opacity:.55}
-#fishingHudCancel{position:absolute;top:3px;right:3px;width:40px;height:40px;border:0;background:transparent;color:#a6e2d5!important}
+#fishingHudCancel{width:100%;min-height:44px;margin-top:3px;border:0;background:transparent;color:#a6e2d5!important}
 #fishingHud[data-phase="bite"]{border-color:#f5cd79;box-shadow:0 0 22px #ebbd5688}
 #fishingHud[data-phase="bite"] #fishingHudAction{background:#e2af55;color:#1c2119;border-color:#ffe8a4}
 @media(min-width:850px){#fishingHud{bottom:calc(264px + env(safe-area-inset-bottom,0px));width:270px}}
@@ -634,7 +634,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </nav>
 
 
-<aside id="planetBuildWidget" data-build="0.6.46.27" aria-label="Версия сферической NexGameWorld">
+<aside id="planetBuildWidget" data-build="0.6.46.28" aria-label="Версия сферической NexGameWorld">
   <button id="planetVersionBadge" type="button" aria-expanded="false" aria-controls="planetBuildPanel" title="Версия и изменения NexGameWorld">
     <span>Alpha —</span>
     <span id="planetBuildNew" hidden></span>
@@ -661,7 +661,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <section id="fishingHud" hidden aria-label="Рыбалка">
  <strong id="fishingHudTitle">Рыбалка</strong><p id="fishingHudDetail" role="status"></p>
  <button id="fishingHudAction" type="button" hidden>Забросить</button>
- <button id="fishingHudCancel" type="button" aria-label="Смотать леску" hidden>×</button>
+ <button id="fishingHudCancel" type="button" hidden>Встать</button>
 </section>
 <div id="gatherCast" class="wow-cast-bar" role="progressbar" aria-label="Сбор ресурса" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
  <span id="gatherCastIcon" class="wow-cast-icon" aria-hidden="true"></span>
@@ -767,7 +767,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <script src="./build-status.js?v=3" defer></script>
 <script type="module">
   // If a dependency fails to load, show a useful error instead of an endless sky.
-  import('./planet.js?v=64627').catch(error=>{
+  import('./planet.js?v=64628').catch(error=>{
     const loading=document.getElementById('loading');
     const failure=document.getElementById('failure');
     if(loading)loading.classList.add('is-done');

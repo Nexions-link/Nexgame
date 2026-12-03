@@ -411,7 +411,11 @@ test('PostgreSQL: first fishing catch is atomic, owner-bound and grants once eve
   assert.equal(learned.progress.quests.fishing.skill,1);
   const spot=FISHING_SPOTS[0];
   const claim={...base,expectedRevision:learned.progress.revision,context:ctx(spot)};
-  const cast=await store.startLakeFishing(claim,{spotId:spot.id,now:20000});
+  await assert.rejects(()=>store.inspectLakeShore({...claim,context:ctx(FISHING_GUIDE)}),
+   e=>e.code==='fishing_requires_shore');
+  const shore=await store.inspectLakeShore(claim);
+  const cast=await store.startLakeFishing(claim,{now:20000});
+  assert.deepEqual(cast.spot,shore);
   await assert.rejects(()=>store.landLakeFish({...claim,characterId:other},{cast,now:cast.biteAt}),
    e=>e.code==='fishing_cast_owner_mismatch');
   await assert.rejects(()=>store.landLakeFish(claim,{cast,now:cast.biteAt-1}),e=>e.code==='fishing_too_early');
