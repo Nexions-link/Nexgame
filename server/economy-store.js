@@ -273,9 +273,15 @@ export function createEconomyStore({pool:externalPool,
     nextStage:getGatherQuest(saved).stage};
   });
  }
- // Fishing is not wired to public packets yet. Caller must hold a cast
- // privately against the authenticated character/session, never decode one
- // from a packet. Keep the receipt and awarded progress in one transaction.
+ // The authenticated session retains its server-generated cast privately.
+ // The locked character row is the durable, monotonic receipt: no schema update.
+ function fishingReceipt(state){
+  const receipt=state.quests?.fishingCatch;
+  if(receipt===undefined)return {serial:0,id:null};
+  if(!receipt||!Number.isSafeInteger(receipt.serial)||receipt.serial<1||
+     typeof receipt.id!=='string'||!UUID.test(receipt.id))fail('corrupt_fishing_receipt');
+  return receipt;
+ }
  async function learnLakeFishing(args){
   return transaction(args,async({state,save})=>{
    revision(state,args.expectedRevision);
@@ -286,17 +292,23 @@ export function createEconomyStore({pool:externalPool,
   return transaction(args,async({state})=>{
    revision(state,args.expectedRevision);
    const cast=startFishingCast(state,args.context,spotId,now);
-   return Object.freeze({...cast,accountId:args.accountId,characterId:args.characterId});
+   const serial=fishingReceipt(state).serial+1;
+   if(!Number.isSafeInteger(serial))fail('fishing_sequence_exhausted');
+   return Object.freeze({...cast,serial,accountId:args.accountId,characterId:args.characterId});
   });
  }
  async function landLakeFish(args,{cast,now}){
   if(!cast)fail('fishing_no_cast');
   if(cast.accountId!==args.accountId||cast.characterId!==args.characterId)fail('fishing_cast_owner_mismatch',403);
-  return executeReceipt({...args,requestId:cast.id},'fishing_reel',{spotId:cast.spotId},
-   async({state})=>{
-    const {next,item,skill}=reelFishingCast(state,args.context,cast,now);
-    return {next,result:{item,skill}};
-   });
+  return transaction(args,async({state,save})=>{
+   const prior=fishingReceipt(state);
+   if(prior.id===cast.id&&prior.serial===cast.serial)return {applied:false,progress:state};
+   if(cast.serial!==prior.serial+1)fail('fishing_cast_stale');
+   revision(state,args.expectedRevision);
+   const {next,item,skill}=reelFishingCast(state,args.context,cast,now);
+   const progress=await save({...next,quests:{...next.quests,fishingCatch:{id:cast.id,serial:cast.serial}}});
+   return {applied:true,progress,item,skill};
+  });
  }
  async function turnInLakeFishing(args){
   return transaction(args,async({client,state,save})=>{

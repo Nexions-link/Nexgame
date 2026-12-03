@@ -357,7 +357,18 @@
    document.documentElement.classList.add('portal-preview');
 </script>
 <style id="portal-preview-only">
-html.portal-preview,html.portal-preview body{margin:0;width:100%;height:100%;overflow:hidden;background:#101c32}
+html.portal-preview,#fishingHud{position:fixed;z-index:5;left:50%;bottom:max(148px,calc(env(safe-area-inset-bottom) + 145px));transform:translateX(-50%);width:min(270px,calc(100% - 112px));box-sizing:border-box;padding:9px 10px 10px;background:linear-gradient(145deg,#172e2cf5,#101d20f7);border:1px solid #6caa9d;border-radius:13px;color:#f8edcf;box-shadow:0 6px 22px #0009;text-align:center;pointer-events:none}
+#fishingHud[hidden],#fishingHud [hidden]{display:none!important}
+#fishingHud strong{display:block;color:#a6e2d5;font-size:12px;line-height:1.2;padding:0 18px}
+#fishingHud p{margin:4px 0 7px;font-size:11px;line-height:1.25;color:#faf0d7}
+#fishingHud button{box-sizing:border-box;pointer-events:auto;touch-action:manipulation;font:inherit;color:inherit}
+#fishingHudAction{width:100%;min-height:44px;background:#284e46;border:1px solid #7cc9b8;border-radius:8px;font-weight:700!important}
+#fishingHudAction:disabled{opacity:.55}
+#fishingHudCancel{position:absolute;top:3px;right:3px;width:40px;height:40px;border:0;background:transparent;color:#a6e2d5!important}
+#fishingHud[data-phase="bite"]{border-color:#f5cd79;box-shadow:0 0 22px #ebbd5688}
+#fishingHud[data-phase="bite"] #fishingHudAction{background:#e2af55;color:#1c2119;border-color:#ffe8a4}
+@media(min-width:650px){#fishingHud{bottom:132px;width:270px}}
+html.portal-preview body{margin:0;width:100%;height:100%;overflow:hidden;background:#101c32}
 html.portal-preview body > :not(#viewport):not(#loading):not(#failure):not(script){display:none!important}
 html.portal-preview #viewport,html.portal-preview #viewport canvas{position:fixed;inset:0;width:100%!important;height:100%!important;touch-action:none!important}
 html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
@@ -619,7 +630,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </nav>
 
 
-<aside id="planetBuildWidget" data-build="0.6.46.23" aria-label="Версия сферической NexGameWorld">
+<aside id="planetBuildWidget" data-build="0.6.46.25" aria-label="Версия сферической NexGameWorld">
   <button id="planetVersionBadge" type="button" aria-expanded="false" aria-controls="planetBuildPanel" title="Версия и изменения NexGameWorld">
     <span>Alpha —</span>
     <span id="planetBuildNew" hidden></span>
@@ -643,6 +654,11 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </aside>
 <div id="stick" aria-label="Джойстик: вверх и вниз — движение вперёд и назад, влево и вправо — непрерывный поворот"><div id="nub"></div></div>
 <button id="interact" hidden>Поговорить <kbd>E</kbd></button>
+<section id="fishingHud" hidden aria-label="Рыбалка">
+ <strong id="fishingHudTitle">Рыбалка</strong><p id="fishingHudDetail" role="status"></p>
+ <button id="fishingHudAction" type="button" hidden>Забросить</button>
+ <button id="fishingHudCancel" type="button" aria-label="Смотать леску" hidden>×</button>
+</section>
 <div id="gatherCast" class="wow-cast-bar" role="progressbar" aria-label="Сбор ресурса" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
  <span id="gatherCastIcon" class="wow-cast-icon" aria-hidden="true"></span>
  <div class="gather-cast-header"><span id="gatherCastLabel">Сбор...</span><strong id="gatherCastTime">1,5 с</strong></div>
@@ -747,7 +763,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <script src="./build-status.js?v=3" defer></script>
 <script type="module">
   // If a dependency fails to load, show a useful error instead of an endless sky.
-  import('./planet.js?v=64623').catch(error=>{
+  import('./planet.js?v=64625').catch(error=>{
     const loading=document.getElementById('loading');
     const failure=document.getElementById('failure');
     if(loading)loading.classList.add('is-done');

@@ -9,7 +9,7 @@ import {createShadowRefreshBudget} from './render-budget.js?v=2';
 import {createStableShadowProjection} from './stable-shadow-projection.js?v=1';
 import {createR2AdaptiveRenderBudget,createR2SceneSnapshot,compareR2SceneSnapshots} from './r2-performance.js?v=1';
 import {paintTrackedQuestOnMinimap,paintMinimapPlaces,paintTrackedQuestDestinationEdges} from './quest-map-overlay.js?v=6';
-import {QUEST_GIVERS,trackedQuestMap} from './starter-quest-guidance.js?v=64609';
+import {QUEST_GIVERS,trackedQuestMap} from './starter-quest-guidance.js?v=64625';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,readExpedition} from './expedition-quest.js?v=1';
 import {sphericalSlideStep} from './sphere-slide.js?v=1';
 import {forestTrailLatitude,forestLocalPoint,FOREST_ENTRANCE_LONGITUDE,FOREST_TRAIL_END} from './whispering-forest.js?v=31';
@@ -33,7 +33,9 @@ import {createForestLightPools,forestCanopyShadeAt,forestLightResponse} from './
 import {installTouchButtons,installSurfaceZoomGuard,createPointerJoystick} from './touch-input.js?v=2';
 import {installDraggableHudButton,SPELLBOOK_POSITION_KEY,MOUNT_POSITION_KEY} from './target-button-drag.js?v=3';
 import {createKeyboardMovement,isEditableTarget} from './keyboard-movement.js?v=1';
-import {createOfflineRpg} from './offline-rpg.js?v=64617';
+import {createOfflineRpg} from './offline-rpg.js?v=64625';
+import {createFishingHud} from './fishing-hud.js?v=1';
+import {createFishingScene} from './fishing-scene.js?v=1';
 import {createSphericalPresence} from './sphere-online.js?v=64612';
 import {createConnectionIndicator} from './connection-indicator.js?v=1';
 import {syncForestWolfMount} from './mount-visual.js?v=64609';
@@ -666,6 +668,16 @@ try {
   // The mount button begins hidden on iPhone: restore with its visible size.
   if(!document.getElementById('mountButton')?.hidden)mountButtonDrag?.restore();
   rpg.setMountControls(mountControls);
+  let fishingSpot=null,fishingPhase='idle',fishingUiClock=0;
+  const fishingVisual=accountMode&&!isPortalPreview?createFishingScene({
+   THREE,scene,toNormal:localToNormalAt,heightAt,createGuide:()=>createTauren(THREE,scene,{clothColor:0x426e61})
+  }):null;
+  const fishingHud=createFishingHud({document,
+   send:(kind,data)=>onlinePresence?.economy(kind,data)===true,
+   readPosition:()=>({...normalToLocal(state.normal,R),radius:R}),
+   canShow:()=>!!accountMode&&!state.orbit&&!rpg.movementLocked,
+   setVisual:(spot,phase)=>{fishingSpot=spot;fishingPhase=phase;}
+  });
   const onlinePresence=isPortalPreview?null:createSphericalPresence({
     THREE,scene,
     createAvatar:options=>createTauren(THREE,scene,options),
@@ -683,6 +695,7 @@ try {
     onKillCredit:msg=>rpg.onKillCredit(msg),
     onVerifiedProgress:(progress,source)=>{
       rpg.applyServerProgress(progress,source);
+      fishingHud.applyProgress(progress);
       mountControls.setLevel(progress?.level);
       if(!document.getElementById('mountButton')?.hidden)mountButtonDrag?.restore();
      },
@@ -730,7 +743,7 @@ try {
         pendingNetworkRotation=new THREE.Quaternion().setFromUnitVectors(state.normal,target);
       }
     },
-    onEconomyResult:event=>rpg.onEconomyResult(event),
+    onEconomyResult:event=>{if(!fishingHud.onMessage(event))rpg.onEconomyResult(event);},
     onAuthRejected:reason=>rpg.onPartyNotice({message:reason}),
     onMobAttack:msg=>rpg.onMobAttack(msg),
      onMobStrike:(msg,selfId)=>rpg.onMobStrike(msg,selfId),
@@ -754,10 +767,12 @@ try {
       mountControls.setConnected(false);
       rpg.refreshMountCollection();
       rpg.onNetworkDisconnect();
+      fishingHud.setConnected(false);
       rpg.onPartyState({groupId:null,leaderId:null,members:[]});
     },
     onStatus:(value,count)=>{
       const mountOnline=value==='online';
+      fishingHud.setConnected(mountOnline&&accountMode);
       if(mountControls.connected!==mountOnline){
        mountControls.setConnected(mountOnline);
        rpg.refreshMountCollection();
@@ -1264,6 +1279,16 @@ try {
     forestEcology?.animate(elapsed);
     forestAtmosphere?.animate(elapsed,state.orbit?0:forestFogBlend);
     rpg.update(dt);
+    if(fishingVisual){
+     fishingUiClock-=dt;
+     if(fishingUiClock<=0){
+      fishingUiClock=.14;
+      const loc=normalToLocal(state.normal,R);
+      fishingVisual.visible(R===261&&!state.orbit&&Math.hypot(loc.x-25,loc.z-24)<42);
+      fishingHud.redraw();
+     }
+     fishingVisual.update(elapsed,fishingSpot,fishingPhase);
+    }
     // Single native pose pass after gathering/combat state has updated.
     // No second subsystem may reset the hip, knee, torso or arm angles.
     const terrainFeet=sampleSphericalFooting({
