@@ -33,7 +33,7 @@ import {createForestLightPools,forestCanopyShadeAt,forestLightResponse} from './
 import {installTouchButtons,installSurfaceZoomGuard,createPointerJoystick} from './touch-input.js?v=2';
 import {installDraggableHudButton,SPELLBOOK_POSITION_KEY,MOUNT_POSITION_KEY} from './target-button-drag.js?v=3';
 import {createKeyboardMovement,isEditableTarget} from './keyboard-movement.js?v=1';
-import {createOfflineRpg} from './offline-rpg.js?v=64629';
+import {createOfflineRpg} from './offline-rpg.js?v=64633';
 import {createFishingHud} from './fishing-hud.js?v=3';
 import {createFishingScene} from './fishing-scene.js?v=3';
 import {createSphericalPresence} from './sphere-online.js?v=64612';
@@ -626,7 +626,7 @@ try {
   const rpg=createOfflineRpg({THREE,scene,hero,makeTauren:options=>createTauren(THREE,scene,options),playerNormal:()=>state.normal,
    getRadius:()=>R,toNormal:(x,z,r)=>localToNormalAt(x,z,r),
    toLocal:normalToLocal,heightAt,camera,canvas,preview:isPortalPreview,
-   authenticatedProfile:accountProfile});
+   authenticatedProfile:accountProfile,canShowCooking:()=>!state.orbit});
   combatQualitySink=rpg.setVisualQuality;
   combatQualitySink(isPortalPreview?.15:GRAPHICS_PRESETS[qualityName].detail);
   let presenceMoving=false,chargeMotion=null,chargeRecovery=0,chargeLandingCorrection=null;
@@ -1292,6 +1292,7 @@ try {
       const loc=normalToLocal(state.normal,R);
       fishingVisual.visible(R===261&&!state.orbit&&Math.hypot(loc.x-25,loc.z-24)<42);
       fishingHud.redraw();
+      rpg.paintCooking();
      }
     }
     // Single native pose pass after gathering/combat state has updated.

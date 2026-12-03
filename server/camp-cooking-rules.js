@@ -16,6 +16,7 @@ export function getCampCookingSkill(state){
 }
 
 export function brewNaracheBroth(state,context){
+ if(context?.inCombat===true)fail('cooking_requires_rest');
  requireServerProximity(state,context,NARACHE_FIRE,NARACHE_FIRE.range);
  if(getFishingProgress(state).stage!==2)fail('cooking_requires_fishing_lesson');
  const skill=Math.min(CAMP_COOKING_CAP,getCampCookingSkill(state)+1);

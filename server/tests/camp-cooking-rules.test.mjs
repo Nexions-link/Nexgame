@@ -14,7 +14,7 @@ const rejects=(fn,expected)=>assert.throws(fn,e=>e.code===expected);
 test('recipe is only available after the fishing lesson at the walkable starter fire',()=>{
  assert.ok(canWalkCamp(NARACHE_FIRE.x,NARACHE_FIRE.z));
  rejects(()=>brewNaracheBroth(state(),at(9,21.5)),'interaction_too_far');
- rejects(()=>brewNaracheBroth(state(),{...at(),inCombat:true}),'untrusted_interaction_context');
+ rejects(()=>brewNaracheBroth(state(),{...at(),inCombat:true}),'cooking_requires_rest');
  rejects(()=>brewNaracheBroth({...state(),quests:{}},at()),'cooking_requires_fishing_lesson');
  rejects(()=>brewNaracheBroth(state(0),at()),'cooking_missing_fish');
 });
