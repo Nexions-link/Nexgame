@@ -20,6 +20,7 @@ export const ITEM_CATALOG={
  naracheLakePerch:{name:'Нарачский окунь',icon:'🐟',rarity:'common',quality:'Обычное',sell:1,description:'Частый улов у берегов озера Нараче.'},
  reedCarp:{name:'Камышовый карп',icon:'🐟',rarity:'common',quality:'Обычное',sell:2,description:'Держится у зарослей в озере Нараче.'},
  silverfinDace:{name:'Серебропёрый елец',icon:'🐟',rarity:'uncommon',quality:'Необычное',sell:4,description:'Осторожная рыба для опытного рыболова.'},
+ naracheFishBroth:{name:'Нарачская уха',icon:'🥣',rarity:'common',quality:'Еда',sell:1,stack:10,description:'Походная еда. Восстанавливает до 45 здоровья вне боя.'},
  meadowFlower:{name:'Луговой цветок',icon:'🌼',rarity:'common',quality:'Задание',quest:true,sell:0,description:'Душистый цветок для травницы Тихой Зари. Собирается на лугах возле лагеря.'},
  sunRoot:{name:'Солнечный корень',icon:'🌿',rarity:'common',quality:'Задание',quest:true,sell:0,description:'Мясистый корень на окраинах пастбищ Мулгора.'},
  moonMushroom:{name:'Лунный гриб',icon:'🍄',rarity:'common',quality:'Задание',quest:true,sell:0,description:'Редкий гриб из прохладных низин Мулгора.'},
