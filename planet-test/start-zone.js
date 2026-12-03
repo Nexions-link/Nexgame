@@ -23,6 +23,7 @@ import {createHouseRat} from './house-rat.js?v=9';
 import {VALLEY_MESAS,VALLEY_ROCKS} from './planet-landmarks.js?v=1';
 import {createValleyStoneGeometry} from './valley-stone-sculpt.js?v=1';
 import {lakeSurfaceColor,paintLakeRipples,paintLakeBankPixel} from './lake-surface-paint.js?v=2';
+import {createNaracheHearth,paintNaracheHearthGround} from './narache-hearth-art.js?v=1';
 import {createLakeReedArt} from './lake-reed-art.js?v=1';
 import {createBanditCampVisuals} from './bandit-camp-visuals.js?v=3';
 import {BANDIT_CAMP,BANDIT_CHIEF_PATH} from './bandit-camp-data.js?v=2';
@@ -212,10 +213,17 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   box(g,red,0,3.3,0,1.8,1.9,.1);box(g,teal,0,3.9,.08,1.4,.18,.07);
  }
  banner(-4,19,.2);banner(5,-14,-.1);
- const fire=anchor(-6,7),embers=[];
- for(let i=0;i<9;i++){const a=TAU*i/9;ell(fire,rock,Math.sin(a)*1.15,.2,Math.cos(a)*1.15,.35,.22,.30)}
- for(let i=0;i<3;i++){const log=cyl(fire,wood,0,.25,0,.18,.18,1.9);log.rotation.z=Math.PI/2;log.rotation.y=i*Math.PI/3}
- const flame=new THREE.Mesh(new THREE.ConeGeometry(.5,1.3,7),new THREE.MeshBasicMaterial({color:'#ffb253'}));flame.position.y=.7;fire.add(flame);embers.push(flame);
+ const fire=anchor(-6,7);
+ let flame;
+ if(artRemaster){
+  const art=createNaracheHearth(THREE);
+  fire.add(art.hearth);flame=art.flame;
+ }else{
+  // Preserve the lightweight portal preview exactly as before.
+  for(let i=0;i<9;i++){const a=TAU*i/9;ell(fire,rock,Math.sin(a)*1.15,.2,Math.cos(a)*1.15,.35,.22,.30)}
+  for(let i=0;i<3;i++){const log=cyl(fire,wood,0,.25,0,.18,.18,1.9);log.rotation.z=Math.PI/2;log.rotation.y=i*Math.PI/3}
+  flame=new THREE.Mesh(new THREE.ConeGeometry(.5,1.3,7),new THREE.MeshBasicMaterial({color:'#ffb253'}));flame.position.y=.7;fire.add(flame);
+ }
  // Sculpted sandstone mesas and isolated boulders in the original valley.
  // A single instanced batch for each material means four additional draw calls.
  for(const material of [rockDark,rockLight,leaf,rock]){
@@ -339,6 +347,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  const paintedMap=createLandscapeMap(THREE,routeSegments,1280,{
   r2:r2Materials,art:artRemaster,
   surfacePaint:artRemaster?(x,z,pixel)=>{
+   if(x>-8.8&&x<-3.2&&z>4.2&&z<9.8)return paintNaracheHearthGround(x,z,pixel);
    if(Math.abs(x-LAKE.x)>LAKE.radiusX*1.35||Math.abs(z-LAKE.z)>LAKE.radiusZ*1.35)return pixel;
    return paintLakeBankPixel(x,z,lakeRadius(x,z),pixel);
   }:null,
@@ -515,6 +524,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  return {rebuild,updateInteriorView,setGraphics,meadow,
   animate(t){houseRat.animate(t);banditCampVisuals.animate(t);
    flame.scale.y=1+Math.sin(t*9)*.12;
+   if(artRemaster)flame.rotation.z=.058*Math.sin(t*5.7);
    rippleTexture.offset.set(t*.006,t*.003);
    if(!artRemaster)waterMat.color.copy(waterTint).multiplyScalar(1+.018*Math.sin(t*1.3));}};
 }
