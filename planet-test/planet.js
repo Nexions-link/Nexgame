@@ -668,7 +668,7 @@ try {
   // The mount button begins hidden on iPhone: restore with its visible size.
   if(!document.getElementById('mountButton')?.hidden)mountButtonDrag?.restore();
   rpg.setMountControls(mountControls);
-  let fishingUiClock=0, fishingTime=0;
+  let fishingUiClock=0;
   const fishingVisual=accountMode&&!isPortalPreview?createFishingScene({
    THREE,scene,hero,toNormal:localToNormalAt,heightAt,createGuide:()=>createTauren(THREE,scene,{clothColor:0x426e61})
   }):null;
@@ -677,7 +677,7 @@ try {
    readPosition:()=>({...normalToLocal(state.normal,R),radius:R}),
    canShow:()=>!!accountMode&&!state.orbit&&!rpg.movementLocked,
    canStart:()=>mountState==='foot'&&!presenceMoving&&!chargeMotion&&!rpg.combatActive&&rpg.state.hp>0,
-   setVisual:(spot,phase)=>fishingVisual?.set(spot,phase,fishingTime)
+   setVisual:(spot,phase)=>fishingVisual?.set(spot,phase,performance.now()/1000)
   });
   const onlinePresence=isPortalPreview?null:createSphericalPresence({
     THREE,scene,
@@ -1131,7 +1131,7 @@ try {
       if(Math.abs(renderer.getPixelRatio()-nextRatio)>.01)renderer.setPixelRatio(nextRatio);
       shadowBudget.reset();
     }
-    elapsed += dt; uiClock += dt; introClock += dt; fishingTime=elapsed;
+    elapsed += dt; uiClock += dt; introClock += dt;
     // A gradual forest microclimate: darker distant silhouettes, not a jump cut.
     const forestLongitude=Math.atan2(state.normal.x,state.normal.z);
     const forestLatitude=Math.asin(clamp(state.normal.y,-1,1));
@@ -1303,7 +1303,7 @@ try {
       terrainFeet,charge:chargePose,...rpg.getAnimationState()
     });
     syncForestWolfMount(THREE,hero,{riding:mountState==='riding',time:elapsed,travelled,heading:state.heading});
-    fishingVisual?.update(elapsed);
+    fishingVisual?.update(performance.now()/1000);
     rpg.flushBowReleases();
 
     const windowView=rpg.getWindowView();
