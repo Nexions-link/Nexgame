@@ -5,7 +5,7 @@ import {createCanvas} from '@napi-rs/canvas';
 import * as THREE from 'three';
 import {installDom} from './harness.mjs';
 import {GRAPHICS_PRESETS,graphicsDensity} from '../graphics-quality.js';
-import {lakeSurfaceColor,paintLakeRipples} from '../lake-surface-paint.js';
+import {lakeSurfaceColor,paintLakeRipples,paintLakeBankPixel} from '../lake-surface-paint.js';
 import {createStartZone,startHeightAt,normalToLocal,canWadeAtLocal,LAKE_SURFACE} from '../start-zone.js';
 
 const TAU=Math.PI*2;
@@ -187,6 +187,9 @@ test('the active painted-world profile keeps the same three lake layers in every
   color:mesh.geometry.attributes.color,
   colorHash:hash(mesh.geometry.attributes.color.array)}));
  const ripple=layers.shimmer.material.map;
+ assert.equal(layers.shore.visible,false,'bank must be painted into the ground in the active profile');
+ assert.deepEqual(ripple.repeat.toArray(),[4,3]);
+ close(ripple.rotation,Math.PI*.43);
  for(const [quality,preset] of Object.entries(GRAPHICS_PRESETS)){
   zone.setGraphics({...graphicsDensity(quality),waterColor:preset.waterColor,shadows:preset.shadowSize>0});
   zone.animate(19.5);zone.rebuild();
@@ -290,4 +293,39 @@ test('the original 65 ripple strokes paint deterministically and wrap both tile 
   }
  }
  assert.ok(wrappedX>0&&wrappedY>0,'the seam checks must exercise both texture axes');
+});
+
+test('the painted bank tapers into unchanged meadow and resolves dry and wet ground',()=>{
+ const meadow=[98,118,63,255];
+ const wet=paintLakeBankPixel(30,26,.88,meadow);
+ const sand=paintLakeBankPixel(30,26,1.05,meadow);
+ assert.ok(sand[0]>wet[0]+30);
+ assert.notDeepEqual(paintLakeBankPixel(30.42,26.29,1.05,meadow),sand);
+ for(const radius of [1.26,1.4,2])assert.equal(paintLakeBankPixel(31,26,radius,meadow),meadow);
+ const ink=lakeSurfaceColor('water',0,0,{art:true}),edge=lakeSurfaceColor('water',.97,0,{art:true});
+ assert.ok(luminance(ink)<luminance(lakeSurfaceColor('water',0)));
+ assert.ok(luminance(edge)>luminance(ink)*3);
+ closeColor(ink,lakeSurfaceColor('water',0,2.1,{art:true}));
+ closeColor(edge,lakeSurfaceColor('water',.97,TAU,{art:true}));
+});
+
+test('sculpted cattails stay one instanced batch and within the original triangle budget',()=>{
+ const classic=createZone(),painted=createZone(261,{artRemaster:true});
+ const nearest=({scene},vertices)=>resources(scene).meshes.find(mesh=>
+  mesh.isInstancedMesh&&mesh.instanceMatrix.count===vertices);
+ const before=nearest(classic,205),after=nearest(painted,75);
+ assert.ok(before&&after);
+ assert.equal(after.castShadow,false);
+ assert.equal(after.material.map,null);
+ const geo=after.geometry;
+ assert.equal(geo.attributes.color.count,geo.attributes.position.count);
+ assert.ok(geo.attributes.normal.array.every(Number.isFinite));
+ assert.ok(after.count*geo.attributes.position.count/3<=before.count*before.geometry.index.count/3);
+ const full=after.count;
+ const counts=[];
+ for(const preset of ['economy','balanced','high']){
+  painted.zone.setGraphics(graphicsDensity(preset));counts.push(after.count);
+ }
+ assert.ok(counts[0]>0&&counts[0]<counts[1]&&counts[1]<counts[2]);
+ assert.equal(counts[2],full);
 });
