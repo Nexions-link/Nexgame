@@ -2,11 +2,10 @@ import {randomUUID,randomInt} from 'node:crypto';
 import {addOwnedStacks,consumeOwnedStacks,countItem,requireServerProximity} from './economy-rules.js';
 import {applyExperienceReward,ProgressError} from './progress-rules.js';
 import {arcDistance,normalToLocal} from './spherical-pve.js';
-import {LAKE_SURFACE,startHeightAt} from '../planet-test/start-zone.js';
-import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP,FISHING_SPOTS} from '../planet-test/fishing-data.js';
+import {fishingShore} from '../planet-test/fishing-shore.js';
+import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP} from '../planet-test/fishing-data.js';
 
 export const FISHING_TIMING=Object.freeze({minWaitMs:2200,maxWaitMs:5400,strikeMs:2200});
-const spotById=new Map(FISHING_SPOTS.map(spot=>[spot.id,spot]));
 const fail=(code,status=409)=>{throw new ProgressError(code,status)};
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const update=(state,fishing,inventory=state.inventory)=>({
@@ -34,35 +33,36 @@ export function learnFishing(state,context){
  return update(state,progress.stage?progress:{stage:1,skill:1,questFish:0},inventory);
 }
 
-function requireFishingSpot(state,context,spotId){
- const spot=spotById.get(spotId);
- if(!spot)fail('unknown_fishing_spot',400);
+export function requireFishingShore(state,context){
+ // First validate trusted location and combat state, before using the vector.
+ requireServerProximity(state,context,FISHING_GUIDE,110);
  const progress=getFishingProgress(state);
  if(!progress.stage||!countItem(state.inventory,FISHING_ROD))fail('fishing_rod_required');
- requireServerProximity(state,context,spot,spot.range);
  const {x,z}=normalToLocal(context.normal,context.radius);
- if(startHeightAt(x,z)<=LAKE_SURFACE)fail('fishing_requires_dry_land');
+ const spot=fishingShore(x,z);
+ if(!spot)fail('fishing_requires_shore');
  return {spot,progress};
 }
 
-export function startFishingCast(state,context,spotId,now,{
+export function startFishingCast(state,context,now,{
  waitMs=randomInt(FISHING_TIMING.minWaitMs,FISHING_TIMING.maxWaitMs+1),
  roll=randomInt(100),id=randomUUID()
 }={}){
- const {spot}=requireFishingSpot(state,context,spotId);
+ const {spot}=requireFishingShore(state,context);
  if(!integer(now,0,Number.MAX_SAFE_INTEGER-FISHING_TIMING.maxWaitMs-FISHING_TIMING.strikeMs)||
     !integer(waitMs,FISHING_TIMING.minWaitMs,FISHING_TIMING.maxWaitMs)||!integer(roll,0,99))
   fail('invalid_fishing_clock');
  const biteAt=now+waitMs;
  // This is private server state, not a WebSocket payload. Never disclose
  // future biteAt or loot roll; send only the actual bite signal when due.
- return Object.freeze({id,spotId:spot.id,origin:Object.freeze([...context.normal]),
+ return Object.freeze({id,spot:Object.freeze(spot),origin:Object.freeze([...context.normal]),
   startedAt:now,biteAt,expiresAt:biteAt+FISHING_TIMING.strikeMs,roll});
 }
 
 export function reelFishingCast(state,context,cast,now){
  if(!cast)fail('fishing_no_cast');
- const {spot,progress}=requireFishingSpot(state,context,cast.spotId);
+ const {progress}=requireFishingShore(state,context);
+ const {spot}=cast;
  if(arcDistance(cast.origin,context.normal,context.radius)>1.35)fail('fishing_moved');
  if(!integer(now,cast.startedAt,Number.MAX_SAFE_INTEGER))fail('invalid_fishing_clock');
  if(now<cast.biteAt)fail('fishing_too_early');

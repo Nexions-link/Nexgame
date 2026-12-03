@@ -32,9 +32,15 @@ export function createAccountEconomyDispatcher({
   try{
    let result;
    if(kind==='fishingCancel'){fishing.cancel();return;}
+   if(kind==='fishingPrepare'){
+    fishing.assertCanPrepare();
+    const spot=await economyStore.inspectLakeShore({...params,context});
+    fishing.prepare(spot,context.normal);
+    return;
+   }
    if(kind==='fishingCast'){
     fishing.assertCanStart();
-    const cast=await economyStore.startLakeFishing({...params,context},{spotId:message.spotId,now:Date.now()});
+    const cast=await economyStore.startLakeFishing({...params,context},{now:Date.now()});
     fishing.begin(cast);
     return;
    }

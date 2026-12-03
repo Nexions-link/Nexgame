@@ -4,7 +4,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {acceptExpedition,arriveExpedition,discoverExpedition,finishExpedition} from './expedition-quest.js';
 import {acceptForestHunt,reportForestHunt,inspectForestDen,finishForestHunt} from './forest-hunt-quest.js';
-import {learnFishing,startFishingCast,reelFishingCast,finishFishingQuest} from './fishing-rules.js';
+import {learnFishing,requireFishingShore,startFishingCast,reelFishingCast,finishFishingQuest} from './fishing-rules.js';
 import {acceptMountQuest,inspectMountTracks,finishMountQuest} from './mount-quest.js';
 import {createResilientPgPool} from './postgres-pool.js';
 import {createProgressStore} from './progress-store.js';
@@ -288,10 +288,16 @@ export function createEconomyStore({pool:externalPool,
    return {progress:await save(learnFishing(state,args.context))};
   });
  }
- async function startLakeFishing(args,{spotId,now}){
+ async function inspectLakeShore(args){
   return transaction(args,async({state})=>{
    revision(state,args.expectedRevision);
-   const cast=startFishingCast(state,args.context,spotId,now);
+   return requireFishingShore(state,args.context).spot;
+  });
+ }
+ async function startLakeFishing(args,{now}){
+  return transaction(args,async({state})=>{
+   revision(state,args.expectedRevision);
+   const cast=startFishingCast(state,args.context,now);
    const serial=fishingReceipt(state).serial+1;
    if(!Number.isSafeInteger(serial))fail('fishing_sequence_exhausted');
    return Object.freeze({...cast,serial,accountId:args.accountId,characterId:args.characterId});
@@ -585,7 +591,7 @@ export function createEconomyStore({pool:externalPool,
  return {
   ping,schemaReady:ready,buy,sell,discard,exchangePlayers,readCorpseLoot,takeCorpseLoot,readChest,readChestStatus,moveChest,
   acceptGather,startGather,finishGather,turnInGather,
-  learnLakeFishing,startLakeFishing,landLakeFish,turnInLakeFishing,
+  learnLakeFishing,inspectLakeShore,startLakeFishing,landLakeFish,turnInLakeFishing,
   startMentor,mentorInteract,recordMentorKill,turnInMentor,
   expeditionAccept,expeditionArrive,expeditionDiscover,expeditionTurnIn,
   forestHuntAccept,forestHuntReport,forestHuntInspect,forestHuntTurnIn,

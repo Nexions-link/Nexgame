@@ -34,8 +34,8 @@ import {installTouchButtons,installSurfaceZoomGuard,createPointerJoystick} from 
 import {installDraggableHudButton,SPELLBOOK_POSITION_KEY,MOUNT_POSITION_KEY} from './target-button-drag.js?v=3';
 import {createKeyboardMovement,isEditableTarget} from './keyboard-movement.js?v=1';
 import {createOfflineRpg} from './offline-rpg.js?v=64626';
-import {createFishingHud} from './fishing-hud.js?v=2';
-import {createFishingScene} from './fishing-scene.js?v=2';
+import {createFishingHud} from './fishing-hud.js?v=3';
+import {createFishingScene} from './fishing-scene.js?v=3';
 import {createSphericalPresence} from './sphere-online.js?v=64612';
 import {createConnectionIndicator} from './connection-indicator.js?v=1';
 import {syncForestWolfMount} from './mount-visual.js?v=64609';
@@ -668,15 +668,16 @@ try {
   // The mount button begins hidden on iPhone: restore with its visible size.
   if(!document.getElementById('mountButton')?.hidden)mountButtonDrag?.restore();
   rpg.setMountControls(mountControls);
-  let fishingSpot=null,fishingPhase='idle',fishingUiClock=0;
+  let fishingUiClock=0;
   const fishingVisual=accountMode&&!isPortalPreview?createFishingScene({
-   THREE,scene,toNormal:localToNormalAt,heightAt,createGuide:()=>createTauren(THREE,scene,{clothColor:0x426e61})
+   THREE,scene,hero,toNormal:localToNormalAt,heightAt,createGuide:()=>createTauren(THREE,scene,{clothColor:0x426e61})
   }):null;
   const fishingHud=createFishingHud({document,
    send:(kind,data)=>onlinePresence?.economy(kind,data)===true,
    readPosition:()=>({...normalToLocal(state.normal,R),radius:R}),
    canShow:()=>!!accountMode&&!state.orbit&&!rpg.movementLocked,
-   setVisual:(spot,phase)=>{fishingSpot=spot;fishingPhase=phase;}
+   canStart:()=>mountState==='foot'&&!presenceMoving&&!chargeMotion&&!rpg.combatActive&&rpg.state.hp>0,
+   setVisual:(spot,phase)=>fishingVisual?.set(spot,phase,performance.now()/1000)
   });
   const onlinePresence=isPortalPreview?null:createSphericalPresence({
     THREE,scene,
@@ -1190,6 +1191,9 @@ try {
     // short-range auto-approach to a combat target as in the original NexGame.
     const approach=!waitingForServer&&power<.11&&!state.orbit&&!chargeMotion?rpg.getApproachTarget():null;
     if(approach)power=1;
+    if(fishingHud.seated&&(input.strength>.11||approach||chargeMotion||state.orbit||
+      mountState!=='foot'||rpg.combatActive||rpg.movementLocked||rpg.state.hp<=0))
+     fishingHud.stand();
     if(chargeMotion){
       const motion=chargeMotion;
       motion.elapsed+=dt;
@@ -1287,7 +1291,6 @@ try {
       fishingVisual.visible(R===261&&!state.orbit&&Math.hypot(loc.x-25,loc.z-24)<42);
       fishingHud.redraw();
      }
-     fishingVisual.update(elapsed,fishingSpot,fishingPhase);
     }
     // Single native pose pass after gathering/combat state has updated.
     // No second subsystem may reset the hip, knee, torso or arm angles.
@@ -1300,6 +1303,7 @@ try {
       terrainFeet,charge:chargePose,...rpg.getAnimationState()
     });
     syncForestWolfMount(THREE,hero,{riding:mountState==='riding',time:elapsed,travelled,heading:state.heading});
+    fishingVisual?.update(performance.now()/1000);
     rpg.flushBowReleases();
 
     const windowView=rpg.getWindowView();

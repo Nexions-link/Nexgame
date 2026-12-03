@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ITEM_CATALOG} from '../../items.js';
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SPOTS,FISHING_SKILL_CAP} from '../../planet-test/fishing-data.js';
-import {lakeRadius,LAKE_SURFACE,startHeightAt} from '../../planet-test/start-zone.js';
+import {LAKE,lakeRadius,LAKE_SURFACE,startHeightAt} from '../../planet-test/start-zone.js';
 import {DOLGONOG_SPAWNS,DOLGONOG_BOSS_INDEX} from '../../planet-test/mob-levels.js';
+import {fishingShore} from '../../planet-test/fishing-shore.js';
 import {canWalkCamp} from '../../planet-test/sphere-physics.js';
 import {arcDistance,localToNormal,SPHERE_ROAM_RADIUS} from '../spherical-pve.js';
 import {FISHING_TIMING,getFishingProgress,learnFishing,startFishingCast,reelFishingCast,finishFishingQuest} from '../fishing-rules.js';
@@ -13,7 +14,7 @@ const at=({x,z})=>({normal:localToNormal(x,z,261),radius:261,inCombat:false});
 const player=()=>({worldRadius:261,level:2,experience:0,gold:5,inventory:Array(12).fill(null),quests:{gather:{stage:1,accepted:true}}});
 const learned=()=>learnFishing(player(),at(FISHING_GUIDE));
 const error=(fn,code)=>assert.throws(fn,e=>e?.code===code);
-const cast=(p,spot=west,roll=0)=>startFishingCast(p,at(spot),spot.id,1000,{waitMs:2900,roll});
+const cast=(p,spot=west,roll=0)=>startFishingCast(p,at(spot),1000,{waitMs:2900,roll});
 
 test('both starter fishing spots are real walkable banks next to visible lake water',()=>{
  for(const site of [FISHING_GUIDE,...FISHING_SPOTS]){
@@ -52,25 +53,28 @@ test('a nearby teacher grants one rod and preserves other quests',()=>{
  assert.deepEqual(replaced.quests,p.quests);
  assert.equal(replaced.inventory[0].id,FISHING_ROD);
 });
-test('casts require a rod, trusted position, a known spot and no combat',()=>{
+test('casts require a rod, a trusted dry shore and no combat',()=>{
  const p=learned();
  error(()=>cast(player()),'fishing_rod_required');
- error(()=>startFishingCast(p,at(west),'constructor',1000),'unknown_fishing_spot');
- error(()=>startFishingCast(p,at(west),north.id,1000),'interaction_too_far');
- error(()=>startFishingCast(p,{...at(west),inCombat:true},west.id,1000),'untrusted_interaction_context');
- error(()=>startFishingCast(p,{...at(west),radius:87},west.id,1000),'untrusted_interaction_context');
+ error(()=>startFishingCast(p,{...at(west),inCombat:true},1000),'untrusted_interaction_context');
+ error(()=>startFishingCast(p,{...at(west),radius:87},1000),'untrusted_interaction_context');
 });
-test('learning does not unlock casting at the trainer or the old inland spot',()=>{
+test('learning unlocks the lake shoreline, not the trainer, inland nor shallow water',()=>{
  const p=learned();
- for(const spot of FISHING_SPOTS){
-  error(()=>startFishingCast(p,at(FISHING_GUIDE),spot.id,1000),'interaction_too_far');
+ for(const rejected of [FISHING_GUIDE,{x:10.4,z:23.5},{x:17.1,z:22},LAKE]){
+  assert.equal(fishingShore(rejected.x,rejected.z),null);
+  error(()=>startFishingCast(p,at(rejected),1000),'fishing_requires_shore');
  }
- error(()=>startFishingCast(p,at({x:10.4,z:23.5}),west.id,1000),'interaction_too_far');
- const pond={x:west.x+1.4,z:west.z};
- assert.ok(startHeightAt(pond.x,pond.z)<LAKE_SURFACE);
- error(()=>startFishingCast(p,at(pond),west.id,1000),'fishing_requires_dry_land');
- assert.ok(cast(p,west));
- assert.ok(cast(p,north));
+ for(let i=0;i<32;i++){
+  const a=i/32*Math.PI*2;
+  const accepted=Array.from({length:35},(_,r)=>.84+r*.01)
+   .map(r=>({x:LAKE.x+LAKE.radiusX*r*Math.cos(a),z:LAKE.z+LAKE.radiusZ*r*Math.sin(a)}))
+   .find(({x,z})=>fishingShore(x,z));
+  assert.ok(accepted,'missing fishing on lake bearing '+i);
+  const c=cast(p,accepted);
+  assert.ok(startHeightAt(c.spot.waterX,c.spot.waterZ)<LAKE_SURFACE);
+  assert.ok(Math.hypot(c.spot.x-c.spot.waterX,c.spot.z-c.spot.waterZ)<=4.8);
+ }
 });
 test('authoritative bite window has exact inclusive opening and exclusive expiry',()=>{
  const p=learned(),c=cast(p);
