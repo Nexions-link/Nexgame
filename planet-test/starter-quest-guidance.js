@@ -1,4 +1,4 @@
-import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SPOTS} from './fishing-data.js?v=2';
+import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SPOTS} from './fishing-data.js?v=3';
 // Client-only wayfinding. All quest state and rewards remain authoritative on
 // the server; waypoints never mutate objectives or certify interactions.
 import {DOLGONOG_SPAWNS,DOLGONOG_BOSS_INDEX} from './mob-levels.js';

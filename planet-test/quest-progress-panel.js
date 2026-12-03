@@ -4,7 +4,7 @@ import {FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {GATHER_QUESTS} from './gather-world.js?v=64609';
 import {BANDIT_QUEST_KILLS} from './creature-registry.js';
 import {BANDIT_WEAPON_ITEM,BANDIT_WEAPON_REQUIRED} from './bandit-weapons.js';
-import {isAcceptedQuest} from './starter-quest-guidance.js?v=64625';
+import {isAcceptedQuest} from './starter-quest-guidance.js?v=64626';
 import {readExpedition} from './expedition-quest.js';
 import {readForestHunt,FOREST_HUNT_KILLS} from './forest-hunt-quest.js';
 import {readMountQuest} from './mount-quest.js';
