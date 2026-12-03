@@ -2,7 +2,7 @@
 // Purely visual, attached to existing animation joints. No mesh is a hitbox,
 // interactable, target surface or equipment anchor. Small instanced batches keep
 // the iPhone draw-call cost independent of the number of decorative features.
-export function createTaurenAnatomy(THREE,actor,{fur=0x836144,remote=false}={}){
+export function createTaurenAnatomy(THREE,actor,{fur=0x836144,remote=false,windswept=false}={}){
  const {root,head,chest,body,arms,legs,tail}=actor;
  if(!root||!head||!chest||!body||!tail||arms?.length!==2||legs?.length!==2)
   throw Error('NexGameWorld anatomy v2 requires the original animated joint hierarchy');
@@ -170,7 +170,8 @@ export function createTaurenAnatomy(THREE,actor,{fur=0x836144,remote=false}={}){
  function setQuality(value){
   quality=Math.max(0,Math.min(1,Number.isFinite(value)?value:0));
   for(const part of parts){
-   part.item.visible=!(remote&&quality<.1)&&(part.quality==='base'||
+   const oldVolume=windswept&&/cranial-contours|long-muzzle|nasal-bridge|cheek-and-jowl|cheek-fur-ridges|muzzle-folds|nostril-rims|nostril-cavities|lower-lip|short-tusks|shoulder-yoke|sternum-and-pectoral|deltoid|forearm/.test(part.item.name);
+   part.item.visible=!oldVolume&&!(remote&&quality<.1)&&(part.quality==='base'||
     (part.quality==='enhanced'&&quality>=.36)||
     (part.quality==='high'&&quality>=.78));
   }

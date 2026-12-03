@@ -46,7 +46,7 @@ import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?
 import {sampleChargeMotion,chargeTravelHeading,easeChargeHeading} from './charge-motion.js?v=1';
 import {sampleSphericalFooting} from './foot-placement.js?v=2';
 import {GRAPHICS_PRESETS,resolveGraphicsPreset,effectivePixelRatio,graphicsDensity} from './graphics-quality.js?v=2';
-import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,createTauren,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64631';
+import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,createTauren,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64632';
 initStartZoneMath(THREE);
 
 // Independent pointer streams for joystick, UI buttons and camera gestures.
@@ -404,7 +404,9 @@ try {
   const forestWildflowers=isPortalPreview?null:createForestWildflowers(THREE,{scene,radius:R,heightAt,grassLayout:forestGroundLife.layout.grass});
   const forestUnderstory=isPortalPreview?null:createForestUnderstory(THREE,{scene,radius:R,heightAt});
   relocateInstances();
-  const hero=createTauren(THREE,scene,{player:true,raceId:accountProfile?.raceId,classId:accountProfile?.classId});
+  const hero=isPortalPreview?
+   createTauren(THREE,scene,{player:true,raceId:accountProfile?.raceId,classId:accountProfile?.classId}):
+   createTauren(THREE,scene,{player:true,artStyle:'windswept',raceId:accountProfile?.raceId,classId:accountProfile?.classId});
   const actor=hero.root;
   // Only a newly created, untouched character gets the camp showcase angle.
   // Returning characters and later respawns retain the existing camera rules.
@@ -681,7 +683,7 @@ try {
   });
   const onlinePresence=isPortalPreview?null:createSphericalPresence({
     THREE,scene,
-    createAvatar:options=>createTauren(THREE,scene,options),
+    createAvatar:options=>createTauren(THREE,scene,{...options,artStyle:'windswept'}),
     animateAvatar:animateSphericalTauren,
     getPosition:()=>({normal:state.normal.toArray(),heading:state.heading,radius:R,moving:presenceMoving}),
     getCharacter:()=>accountMode?{}:rpg.networkCharacter(),

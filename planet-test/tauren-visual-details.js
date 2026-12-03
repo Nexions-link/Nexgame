@@ -2,7 +2,7 @@ import {hornPathPoints,hornRadius} from './tauren-horn-profile.js?v=1';
 import {createTaurenFurLockGeometry} from './tauren-hero-sculpt.js?v=3';
 // Additional original NexGameWorld adventurer detailing. A cosmetic layer only:
 // parent joints, grips, IK, hitboxes, equipment and animation are unchanged.
-export function createTaurenVisualDetails(THREE,actor){
+export function createTaurenVisualDetails(THREE,actor,{windswept=false}={}){
  const {head,chest,body,arms}=actor;
  if(!head||!chest||!body||!Array.isArray(arms)||arms.length!==2)
   throw Error('Tauren detail layer needs the existing animation joints');
@@ -93,7 +93,8 @@ export function createTaurenVisualDetails(THREE,actor){
   // Eyes and the first simple horn ridge are always visible at low quality.
   hornRidges.count=detail<.4?4:8;
   glints.count=2;
-  mane.count=detail<.35?12:detail<.85?30:furRows.length;
+  mane.count=windswept?0:detail<.35?12:detail<.85?30:furRows.length;
+  mane.visible=!windswept;
   belt.count=detail<.35?5:beltRows.length;
   for(const cuff of cuffs)cuff.visible=detail>=.5;
  }
