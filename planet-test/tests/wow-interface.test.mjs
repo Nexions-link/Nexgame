@@ -75,3 +75,18 @@ test('item illustrations distinguish equipment and resources without injecting c
   assert.doesNotMatch(image,/https?:|foreignObject/);
  }
 });
+
+test('existing fishing items have four distinct illustrations in actual backpack slots',()=>{
+ const ids=['willowFishingRod','naracheLakePerch','reedCarp','silverfinDace'];
+ const h=harness({authenticatedProfile:{...hunter(4),inventory:ids.map((id,i)=>({id,qty:i+1}))}});
+ h.get('bag').click();
+ const icons=byClass(h.get('mbody'),'slot-icon').slice(0,4);
+ const drawings=ids.map(id=>itemArtwork(id));
+ assert.equal(new Set(drawings).size,4);
+ for(const drawing of drawings){
+  assert.match(drawing,/^<svg viewBox="0 0 64 64"/);
+  assert.notEqual(drawing,itemArtwork('unknown'));
+  assert.doesNotMatch(drawing,/https?:|foreignObject/);
+ }
+ assert.deepEqual(icons.map(icon=>icon.innerHTML),drawings);
+});

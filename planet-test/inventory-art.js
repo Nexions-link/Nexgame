@@ -23,9 +23,41 @@ const ART={
  mushroom:wrap('<path d="m27 28 12-1 3 28H23Z" fill="#c0b79b" stroke="#e0d3af" stroke-width="2"/><path d="M9 31Q8 7 32 6q24 2 25 24-20 12-48 1Z" fill="#80719a" stroke="#cbb7cd" stroke-width="2"/><path d="m21 16 6-4m14 4 5 5m-12 4 4-5" stroke="#ddd2d7" stroke-width="4"/>','#383847'),
  gem:wrap('<path d="m21 9 24 3 13 20-22 27L7 33Z" fill="#658fa3" stroke="#d8d9b7" stroke-width="2"/><path d="m21 9 3 24L7 33m17 0 12 26 9-27 13 0M24 33l21-21m0 20L21 9" fill="none" stroke="#b4d1ca" stroke-width="2"/>','#34394c'),
  coins:wrap('<ellipse cx="31" cy="45" rx="23" ry="11" fill="#87632c" stroke="#d9ba67" stroke-width="2"/><ellipse cx="31" cy="40" rx="23" ry="10" fill="#d0ac52" stroke="#f6db83" stroke-width="2"/><ellipse cx="29" cy="30" rx="22" ry="10" fill="#a87e38" stroke="#ebcd75" stroke-width="2"/><ellipse cx="29" cy="25" rx="22" ry="10" fill="#d9b663" stroke="#f6e09a" stroke-width="2"/><path d="m29 17 6 7-7 8-7-7Z" fill="none" stroke="#a47832" stroke-width="2"/>','#443c27'),
+ willowFishingRod:wrap(
+  '<path d="M37 51q9-4 20 0m-16 5q7-2 14 0" fill="none" stroke="#74a39b" stroke-width="2" opacity=".8"/>'+
+  '<path d="M11 55 31 32q14-18 25-23" fill="none" stroke="#241c16" stroke-width="8" stroke-linecap="round"/>'+
+  '<path d="M11 55 31 32q14-18 25-23" fill="none" stroke="#e0b56d" stroke-width="4" stroke-linecap="round"/>'+
+  '<path d="M12 54 24 40" stroke="#ad7448" stroke-width="8" stroke-linecap="round"/><path d="m11 50 6 5m-2-9 5 5m-2-9 5 5" stroke="#edcd91" stroke-width="2"/>'+
+  '<path d="M55 10q-8 9-7 32" fill="none" stroke="#e2ead7" stroke-width="1.7"/><path d="M48 38v8" stroke="#ebe4be" stroke-width="2"/>'+
+  '<circle cx="27" cy="42" r="6" fill="#6c837f" stroke="#d4cda0" stroke-width="2"/><circle cx="27" cy="42" r="2" fill="#293e3b"/>'+
+  '<path d="M45 45q3-4 6 0v5q-3 5-6 0Z" fill="#e68154" stroke="#f9d1a2" stroke-width="1.5"/><path d="M45 47h6" stroke="#f9f0c4" stroke-width="2"/>','#2e4140'),
+ naracheLakePerch:wrap(
+  '<path d="m16 30-10-9 1 11-2 12 13-7" fill="#c56c42" stroke="#e5b47b" stroke-width="2"/>'+
+  '<path d="m20 26 5-11 5 4 3-7 5 7 3-5 5 10" fill="#9ba86b" stroke="#e4d59e" stroke-width="2" stroke-linejoin="round"/>'+
+  '<path d="m27 39 5 10 5-8m3-2 7 8 3-10" fill="#de8651" stroke="#f3b576" stroke-width="2" stroke-linejoin="round"/>'+
+  '<path d="M15 31q9-12 25-10 13 0 18 11-8 12-24 13-11-1-19-9Z" fill="#a5a85c" stroke="#e9dd9e" stroke-width="2"/>'+
+  '<path d="M16 35q19 7 40-2-6 9-21 11-10-1-19-8Z" fill="#dfce88"/>'+
+  '<path d="m23 24 4 14m3-16 4 15m3-15 4 14m3-13 3 10" stroke="#43553a" stroke-width="3" stroke-linecap="round"/>'+
+  '<circle cx="50" cy="29" r="3" fill="#fff1bc"/><circle cx="51" cy="29" r="1.6" fill="#202c27"/><path d="m55 35 3-2" stroke="#675737" stroke-width="1.8"/>','#394431'),
+ reedCarp:wrap(
+  '<path d="m16 32-10-11 1 11-2 13 15-8" fill="#884e3e" stroke="#e7ac78" stroke-width="2"/>'+
+  '<path d="M18 28q6-15 22-13l9 7" fill="#9b5b3e" stroke="#d99866" stroke-width="2"/>'+
+  '<path d="M16 32q12-21 31-12c6 3 10 7 11 13-1 8-7 13-15 14-13 1-23-4-27-9Z" fill="#c38a53" stroke="#f1c891" stroke-width="2"/>'+
+  '<path d="M17 37q17 7 39-2-3 10-13 11-17 1-26-8Z" fill="#edc078"/>'+
+  '<path d="M23 27q5 3 0 8m7-12q5 4 0 9m7-10q6 4 1 9m-11 2q6 3 1 8m6-10q6 3 2 9m5-9q6 3 2 9" fill="none" stroke="#8e563b" stroke-width="2" stroke-linecap="round"/>'+
+  '<path d="m35 40 6 6 4-7" fill="#aa6347" stroke="#e5a56e" stroke-width="1.6"/>'+
+  '<circle cx="51" cy="29" r="3.1" fill="#ffe9ad"/><circle cx="52" cy="29" r="1.65" fill="#33221f"/><path d="M55 34q4 5 6 2" fill="none" stroke="#6b4937" stroke-width="1.8" stroke-linecap="round"/>','#4b382d'),
+ silverfinDace:wrap(
+  '<path d="m17 32-12-9 4 10-3 11 13-7" fill="#769eb5" stroke="#becfdd" stroke-width="2" stroke-linejoin="round"/>'+
+  '<path d="m26 27 9-9 7 8m-11 11 4 9 8-7" fill="#6e96ab" stroke="#c1d5de" stroke-width="2"/>'+
+  '<path d="M16 31q16-10 29-8 7 2 14 9-9 7-20 9-12 1-23-6Z" fill="#a7c7ce" stroke="#e5eddb" stroke-width="2"/>'+
+  '<path d="M17 32q15-9 28-8 7 2 11 6-14-1-27 5Z" fill="#58829c"/>'+
+  '<path d="M19 35q17 1 34-3" stroke="#f1efd8" stroke-width="2.5" stroke-linecap="round"/>'+
+  '<path d="M45 27q-3 5 0 10" fill="none" stroke="#6b91a1" stroke-width="1.6"/><circle cx="51" cy="29" r="2.8" fill="#e9ece0"/><circle cx="52" cy="29" r="1.5" fill="#223244"/>'+
+  '<path d="m21 48 10 1m5-35 10 2" stroke="#6a91a6" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>','#2d4256'),
  bag:wrap('<path d="M20 16V12q12-14 24 0v5" fill="none" stroke="#c19b5e" stroke-width="5"/><path d="M14 16h36l6 39H8Z" fill="#7e5637" stroke="#bc9a60" stroke-width="3"/><path d="M13 24q19 8 39-1M17 34H47v17H17Z" fill="#a57a45" stroke="#412d1f" stroke-width="2"/><path d="M29 24h8v15h-8Z" fill="#dfc07c"/>','#42372b')
 };
-const MATERIAL={feather:'feather',giantFeather:'feather',down:'feather',beak:'fang',wolfFang:'fang',wolfPelt:'pelt',banditCloth:'cloth',meadowFlower:'flower',sunRoot:'root',moonMushroom:'mushroom',charm:'gem',banditSeal:'coins',coins:'coins',banditDagger:'dagger'};
+const MATERIAL={willowFishingRod:'willowFishingRod',naracheLakePerch:'naracheLakePerch',reedCarp:'reedCarp',silverfinDace:'silverfinDace',feather:'feather',giantFeather:'feather',down:'feather',beak:'fang',wolfFang:'fang',wolfPelt:'pelt',banditCloth:'cloth',meadowFlower:'flower',sunRoot:'root',moonMushroom:'mushroom',charm:'gem',banditSeal:'coins',coins:'coins',banditDagger:'dagger'};
 export function itemArtwork(id,definition={}){
  if(id==='healingPotion')return wrap('<path d="M24 7h16v16q17 12 11 29-18 10-35 0-6-18 8-29Z" fill="#6a282f" stroke="#d7b37c" stroke-width="2"/><path d="M19 35h28l1 13q-15 8-30 0Z" fill="#c45453"/><path d="M23 8h18" stroke="#b89359" stroke-width="6"/><path d="M24 29q-8 9-5 16" fill="none" stroke="#f0bd99" stroke-width="3"/>','#49343c');
  return ART[MATERIAL[id]||definition.weaponKind||definition.slot]||ART.gem;
