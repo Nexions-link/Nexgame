@@ -46,7 +46,7 @@ import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?
 import {sampleChargeMotion,chargeTravelHeading,easeChargeHeading} from './charge-motion.js?v=1';
 import {sampleSphericalFooting} from './foot-placement.js?v=2';
 import {GRAPHICS_PRESETS,resolveGraphicsPreset,effectivePixelRatio,graphicsDensity} from './graphics-quality.js?v=2';
-import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,createTauren,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64630';
+import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,createTauren,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64631';
 initStartZoneMath(THREE);
 
 // Independent pointer streams for joystick, UI buttons and camera gestures.
@@ -670,7 +670,7 @@ try {
   rpg.setMountControls(mountControls);
   let fishingUiClock=0;
   const fishingVisual=accountMode&&!isPortalPreview?createFishingScene({
-   THREE,scene,hero,toNormal:localToNormalAt,heightAt,createGuide:()=>createTauren(THREE,scene,{clothColor:0x426e61})
+   THREE,scene,hero,toNormal:localToNormalAt,heightAt,createGuide:()=>createTauren(THREE,scene,{costume:'quiet-reed',fur:0x655e51,clothColor:0x587162})
   }):null;
   const fishingHud=createFishingHud({document,
    send:(kind,data)=>onlinePresence?.economy(kind,data)===true,
