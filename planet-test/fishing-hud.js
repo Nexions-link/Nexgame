@@ -1,5 +1,5 @@
 import {ITEM_CATALOG} from '../items.js';
-import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP,FISHING_SPOTS} from './fishing-data.js?v=1';
+import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP,FISHING_SPOTS} from './fishing-data.js?v=2';
 
 const Q=FISHING_GUIDE_QUEST;
 const reasonText={

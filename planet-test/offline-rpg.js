@@ -1,4 +1,4 @@
-import {FISHING_GUIDE,FISHING_GUIDE_QUEST} from './fishing-data.js?v=1';
+import {FISHING_GUIDE,FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {createHunterProjectiles} from './hunter-projectiles.js?v=64608';
 import {getBowReleasePose} from './bow-visual.js?v=64609';
 import {BOW_COMBAT_HOLD_SECONDS} from './bow-pose.js?v=64609';

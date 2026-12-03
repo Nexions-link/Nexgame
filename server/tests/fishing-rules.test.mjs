@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {ITEM_CATALOG} from '../../items.js';
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SPOTS,FISHING_SKILL_CAP} from '../../planet-test/fishing-data.js';
 import {lakeRadius,LAKE_SURFACE,startHeightAt} from '../../planet-test/start-zone.js';
+import {DOLGONOG_SPAWNS,DOLGONOG_BOSS_INDEX} from '../../planet-test/mob-levels.js';
 import {canWalkCamp} from '../../planet-test/sphere-physics.js';
-import {localToNormal} from '../spherical-pve.js';
+import {localToNormal,SPHERE_ROAM_RADIUS} from '../spherical-pve.js';
 import {FISHING_TIMING,getFishingProgress,learnFishing,startFishingCast,reelFishingCast,finishFishingQuest} from '../fishing-rules.js';
 
 const [west,north]=FISHING_SPOTS;
@@ -23,6 +24,15 @@ test('both starter fishing spots are real walkable banks next to visible lake wa
   assert.ok(lakeRadius(s.waterX,s.waterZ)<1);
   assert.ok(startHeightAt(s.waterX,s.waterZ)+0.3<LAKE_SURFACE);
   assert.ok(Math.hypot(s.waterX-s.x,s.waterZ-s.z)<=7);
+ }
+});
+test('normal starter mob wandering cannot put the trainer or cast radius in idle aggro range',()=>{
+ for(const site of [FISHING_GUIDE,...FISHING_SPOTS]){
+  for(const [index,[x,z]] of DOLGONOG_SPAWNS.entries()){
+   const aggro=index===DOLGONOG_BOSS_INDEX?9:7;
+   assert.ok(Math.hypot(site.x-x,site.z-z)>aggro+SPHERE_ROAM_RADIUS+site.range,
+    'dangerous fishing placement near starter mob '+index);
+  }
  }
 });
 test('a nearby teacher grants one rod and preserves other quests',()=>{
@@ -61,7 +71,7 @@ test('authoritative bite window has exact inclusive opening and exclusive expiry
 });
 test('moving within the shore interaction radius or starting combat can invalidate a cast',()=>{
  const p=learned(),c=cast(p);
- error(()=>reelFishingCast(p,at({x:10,z:27}),c,c.biteAt),'fishing_moved');
+ error(()=>reelFishingCast(p,at({x:9,z:23.5}),c,c.biteAt),'fishing_moved');
  error(()=>reelFishingCast(p,{...at(west),inCombat:true},c,c.biteAt),'untrusted_interaction_context');
 });
 test('north bank improves carp odds and high skill unlocks a more valuable catch',()=>{

@@ -1,6 +1,6 @@
 // A handful of shared geometry pieces near the starter lake; no new light,
 // shadows, textures, animation passes or physics geometry.
-import {FISHING_GUIDE,FISHING_SPOTS} from './fishing-data.js?v=1';
+import {FISHING_GUIDE,FISHING_SPOTS} from './fishing-data.js?v=2';
 import {LAKE_SURFACE} from './start-zone.js?v=64621';
 
 export function createFishingScene({THREE,scene,toNormal,heightAt,createGuide}){

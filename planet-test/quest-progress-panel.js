@@ -1,4 +1,4 @@
-import {FISHING_GUIDE_QUEST} from './fishing-data.js?v=1';
+import {FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 // Tiny HUD summaries. Derived from verified live quest progress and inventory,
 // never from map hints or predicted kills.
 import {GATHER_QUESTS} from './gather-world.js?v=64609';
