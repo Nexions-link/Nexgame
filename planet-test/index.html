@@ -351,13 +351,8 @@
 @media(max-width:760px){#planetBuildWidget{top:calc(env(safe-area-inset-top,0px) + 163px)}#planetVersionBadge{min-height:34px;font-size:11px}}
 </style>
 
-<!-- The public site reuses this exact game world in lightweight orbital mode. -->
-<script>
- if(new URLSearchParams(location.search).get('portal-preview')==='1')
-   document.documentElement.classList.add('portal-preview');
-</script>
-<style id="portal-preview-only">
-html.portal-preview,#fishingHud{position:fixed;z-index:5;left:50%;bottom:calc(236px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(270px,calc(100% - 112px));box-sizing:border-box;padding:9px 10px 10px;background:linear-gradient(145deg,#172e2cf5,#101d20f7);border:1px solid #6caa9d;border-radius:13px;color:#f8edcf;box-shadow:0 6px 22px #0009;text-align:center;pointer-events:none}
+<style id="ngw-fishing-hud">
+#fishingHud{position:fixed;z-index:5;left:50%;bottom:calc(236px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(270px,calc(100% - 112px));box-sizing:border-box;padding:9px 10px 10px;background:linear-gradient(145deg,#172e2cf5,#101d20f7);border:1px solid #6caa9d;border-radius:13px;color:#f8edcf;box-shadow:0 6px 22px #0009;text-align:center;pointer-events:none}
 #fishingHud[hidden],#fishingHud [hidden]{display:none!important}
 #fishingHud strong{display:block;color:#a6e2d5;font-size:12px;line-height:1.2;padding:0 18px}
 #fishingHud p{margin:4px 0 7px;font-size:11px;line-height:1.25;color:#faf0d7}
@@ -369,7 +364,15 @@ html.portal-preview,#fishingHud{position:fixed;z-index:5;left:50%;bottom:calc(23
 #fishingHud[data-phase="bite"] #fishingHudAction{background:#e2af55;color:#1c2119;border-color:#ffe8a4}
 @media(min-width:850px){#fishingHud{bottom:calc(264px + env(safe-area-inset-bottom,0px));width:270px}}
 @media(max-height:490px) and (orientation:landscape){#fishingHud{bottom:calc(177px + env(safe-area-inset-bottom,0px))}}
-html.portal-preview body{margin:0;width:100%;height:100%;overflow:hidden;background:#101c32}
+</style>
+
+<!-- The public site reuses this exact game world in lightweight orbital mode. -->
+<script>
+ if(new URLSearchParams(location.search).get('portal-preview')==='1')
+   document.documentElement.classList.add('portal-preview');
+</script>
+<style id="portal-preview-only">
+html.portal-preview,html.portal-preview body{margin:0;width:100%;height:100%;overflow:hidden;background:#101c32}
 html.portal-preview body > :not(#viewport):not(#loading):not(#failure):not(script){display:none!important}
 html.portal-preview #viewport,html.portal-preview #viewport canvas{position:fixed;inset:0;width:100%!important;height:100%!important;touch-action:none!important}
 html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
@@ -631,7 +634,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </nav>
 
 
-<aside id="planetBuildWidget" data-build="0.6.46.26" aria-label="Версия сферической NexGameWorld">
+<aside id="planetBuildWidget" data-build="0.6.46.27" aria-label="Версия сферической NexGameWorld">
   <button id="planetVersionBadge" type="button" aria-expanded="false" aria-controls="planetBuildPanel" title="Версия и изменения NexGameWorld">
     <span>Alpha —</span>
     <span id="planetBuildNew" hidden></span>
@@ -764,7 +767,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <script src="./build-status.js?v=3" defer></script>
 <script type="module">
   // If a dependency fails to load, show a useful error instead of an endless sky.
-  import('./planet.js?v=64626').catch(error=>{
+  import('./planet.js?v=64627').catch(error=>{
     const loading=document.getElementById('loading');
     const failure=document.getElementById('failure');
     if(loading)loading.classList.add('is-done');
