@@ -384,3 +384,48 @@ test('PostgreSQL: lost COMMIT acknowledgment cannot duplicate merchant item or c
   assert.equal(receipt.rows[0].n,1,'only the single committed purchase is recorded');
  }finally{await store.close();await progress.close();await pool.end()}
 });
+
+test('PostgreSQL: first fishing catch is atomic, owner-bound and grants once even on replay',
+ {skip:!connectionString,timeout:30000},async()=>{
+ const pool=new pg.Pool({connectionString,max:5,ssl:false});
+ const store=createEconomyStore({pool}),progress=createProgressStore({pool});
+ try{
+  for(const name of ['001_accounts_characters.sql','002_auth_rate_limits.sql',
+   '003_progress_event_ledger.sql','004_economy_quests.sql','005_mentor_evidence.sql']){
+   await pool.query(await readFile(new URL('../migrations/'+name,import.meta.url),'utf8'));
+  }
+  const {FISHING_GUIDE,FISHING_SPOTS,FISHING_ROD}=await import('../../planet-test/fishing-data.js');
+  const accountId=(await pool.query(
+   "INSERT INTO ngw_accounts(username,password_hash) VALUES($1,'CI-only-test') RETURNING id",
+   ['fishing_'+randomUUID().replaceAll('-','').slice(0,12)])).rows[0].id;
+  const createCharacter=async(name)=>{
+   const id=(await pool.query('INSERT INTO ngw_characters(account_id,nickname) VALUES($1,$2) RETURNING id',
+    [accountId,name])).rows[0].id;
+   await pool.query('INSERT INTO ngw_character_progress(character_id) VALUES($1)',[id]);
+   return id;
+  };
+  const characterId=await createCharacter('Тестовый рыболов'),other=await createCharacter('Другой рыболов');
+  const base={accountId,characterId,expectedRevision:0,context:ctx(FISHING_GUIDE)};
+  const learned=await store.learnLakeFishing(base);
+  assert.equal(learned.progress.inventory[0].id,FISHING_ROD);
+  assert.equal(learned.progress.quests.fishing.skill,1);
+  const spot=FISHING_SPOTS[0];
+  const claim={...base,expectedRevision:learned.progress.revision,context:ctx(spot)};
+  const cast=await store.startLakeFishing(claim,{spotId:spot.id,now:20000});
+  await assert.rejects(()=>store.landLakeFish({...claim,characterId:other},{cast,now:cast.biteAt}),
+   e=>e.code==='fishing_cast_owner_mismatch');
+  await assert.rejects(()=>store.landLakeFish(claim,{cast,now:cast.biteAt-1}),e=>e.code==='fishing_too_early');
+  const replies=await Promise.all([0,1].map(()=>store.landLakeFish(claim,{cast,now:cast.biteAt})));
+  assert.equal(replies.filter(x=>x.applied).length,1);
+  const caught=replies.find(x=>x.applied);
+  assert.equal(caught.item.qty,1);
+  assert.equal(caught.skill,2);
+  const duplicate=await store.landLakeFish(claim,{cast,now:cast.expiresAt+1});
+  assert.equal(duplicate.applied,false);
+  const saved=await progress.load(accountId,characterId);
+  assert.equal(saved.revision,learned.progress.revision+1);
+  assert.equal(saved.quests.fishing.skill,2);
+  assert.deepEqual(saved.inventory[1],caught.item);
+  assert.equal((await progress.load(accountId,other)).revision,0);
+ }finally{await pool.end()}
+});

@@ -1,3 +1,4 @@
+import {FISHING_GUIDE,FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {createHunterProjectiles} from './hunter-projectiles.js?v=64608';
 import {getBowReleasePose} from './bow-visual.js?v=64609';
 import {BOW_COMBAT_HOLD_SECONDS} from './bow-pose.js?v=64609';
@@ -8,7 +9,7 @@ import {createCharacterPreview} from './character-preview.js?v=64608';
 import {createPlayerTradeUi,TRADE_BAG_MIME} from './player-trade-ui.js?v=64612';
 import {renderCharacterSheet} from './character-sheet.js?v=64604';
 import {renderChiefRewardChoice} from './quest-reward-choice.js?v=1';
-import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64609';
+import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64625';
 import {createQuestTracking} from './quest-tracking-state.js?v=64609';
 import {createQuestJournal} from './quest-journal.js?v=64613';
 import {forestMoodAt} from './whispering-forest.js';
@@ -18,7 +19,7 @@ import {FOREST_DEN_SITES,FOREST_HUNT_KILLS,FOREST_HUNT_REWARD,readForestHunt,for
 import {readMountQuest,mountQuestOffer,mountQuestJournal} from './mount-quest.js?v=1';
 import {renderMountCollection} from './mount-collection.js?v=1';
 import {forestCampPoint,forestLocalPoint} from './whispering-forest.js';
-import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64609';
+import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64625';
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
 // abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
 import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64600';
@@ -826,6 +827,7 @@ export function createOfflineRpg({THREE,scene,hero,makeTauren,playerNormal,getRa
   state.expedition=readExpedition(progress.quests?.expedition);
   state.forestHunt=readForestHunt(progress.quests?.forestHunt);
   state.mountQuest=readMountQuest(progress.quests?.mountQuest);
+  state.fishing=progress.quests?.fishing??null;
   state.mounts=Array.isArray(progress.quests?.mounts)?[...progress.quests.mounts]:[];
   if(progress.quests?.banditChief)state.banditChiefQuest={...progress.quests.banditChief};
   state.banditWeaponsQuest=progress.quests?.banditWeapons?{...progress.quests.banditWeapons}:
@@ -2174,7 +2176,7 @@ function resetCreatureImpact(mob){
    questTracking.sync();
    const snapshot=JSON.stringify([journalTab,questTracking.trackedIds,state.quest,state.kills,state.level,
     state.gatherStage,state.gatherAvailable,state.banditQuest,state.banditWeaponsQuest,
-    state.banditChiefQuest,state.expedition,state.forestHunt,state.mountQuest,state.mounts,state.inventory]);
+    state.banditChiefQuest,state.expedition,state.forestHunt,state.mountQuest,state.mounts,state.fishing,state.inventory]);
    if(journalRenderSnapshot===snapshot&&body.querySelector('.ngw-journal'))return;
    journalRenderSnapshot=snapshot;
   }
@@ -2724,6 +2726,13 @@ function resetCreatureImpact(mob){
   }else if(kind==='quests'){
    const entries=mentorJournalRows(state).map(item=>({...item,routeId:'mentor',region:'Начальные земли',npc:'Наставник Каменный Рог'}));
    if(authenticatedProfile){
+    const fish=state.fishing,qFish=FISHING_GUIDE_QUEST;
+    entries.push({id:'first-bite',status:fish?.stage===2?'completed':fish?.stage===1?'current':'available',
+     title:qFish.title,region:'Озеро Нараче',level:1,npc:FISHING_GUIDE.name,
+     description:'Тихий Камыш учит рыбачить на берегу озера. Возьми ивовую удочку и дождись настоящей поклёвки.',
+     objective:'Поймать и принести двух нарачских окуней',
+     progress:fish?.stage===2?'Сдано':fish?.stage===1?(fish.questFish+' / '+qFish.count):'Доступно у Тихого Камыша',
+     reward:qFish.xp+' опыта · '+qFish.gold+' монеты'});
     const ex=expeditionJournal(state.expedition,state.level);
     if(ex.status!=='locked')entries.push({...ex,id:'expedition',
       reward:EXPEDITION_REWARD.xp+' опыта · '+EXPEDITION_REWARD.gold+' монет',

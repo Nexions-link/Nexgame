@@ -1,4 +1,5 @@
 // NexGameWorld authenticated-only action dispatcher.
+import {createFishingSession} from './fishing-session.js';
 import {isUnsafeDatabaseFailure} from './database-failures.js';
 // This module never accepts client-supplied ownership, position or revisions.
 export function createAccountEconomyDispatcher({
@@ -8,10 +9,21 @@ export function createAccountEconomyDispatcher({
 }){
  if(!player.accountId||!player.characterId||!economyStore||!progressStore)
   throw Error('Authenticated player and both stores required');
+ const fishing=createFishingSession({player,send});
  let chestOpen=false,chestEpoch=0;
  const closeChest=()=>{chestEpoch++;chestOpen=false;player.accountChestOpen=false};
  const invoke=(kind,message={})=>{
   const requestedEpoch=chestEpoch;
+  let struck=null;
+  // Sample the receipt time and consume the active attempt upon arrival,
+  // not later when an unrelated save frees the queue.
+  if(kind==='fishingReel'){
+   try{struck=fishing.take();}
+   catch(error){
+    send({type:'economyResult',kind,ok:false,reason:error.code});
+    return Promise.resolve();
+   }
+  }
   return queueSave(async()=>{
   const params={accountId:player.accountId,characterId:player.characterId,
    expectedRevision:player.savedRevision};
@@ -19,6 +31,23 @@ export function createAccountEconomyDispatcher({
    inCombat:player.hp<=0||Date.now()-(player.lastCombatAt||0)<5000};
   try{
    let result;
+   if(kind==='fishingCancel'){fishing.cancel();return;}
+   if(kind==='fishingCast'){
+    fishing.assertCanStart();
+    const cast=await economyStore.startLakeFishing({...params,context},{spotId:message.spotId,now:Date.now()});
+    fishing.begin(cast);
+    return;
+   }
+   if(kind==='fishingLearn'||kind==='fishingReel'||kind==='fishingTurnIn'){
+    const args={...params,context};
+    result=kind==='fishingLearn'?await economyStore.learnLakeFishing(args):
+     kind==='fishingTurnIn'?await economyStore.turnInLakeFishing(args):
+     await economyStore.landLakeFish(args,struck);
+    if(result?.progress&&result.applied!==false)publishProgress(result,kind);
+    send({type:'economyResult',ok:true,kind,applied:result.applied!==false,
+     item:result.item??null,skill:result.skill??null});
+    return;
+   }
    if(['lootOpen','lootInspect','lootTake'].includes(kind)){
     const corpse=corpseContext(message);
     if(kind==='lootTake'){
@@ -126,5 +155,5 @@ export function createAccountEconomyDispatcher({
   }
  });
  };
- return {invoke,closeChest,get chestOpen(){return chestOpen}};
+ return {invoke,closeChest,fishing,get chestOpen(){return chestOpen}};
 }

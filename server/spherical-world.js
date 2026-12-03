@@ -166,6 +166,7 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
    if(p){
     trade.disconnect(p.id);
     p.closeAccountChest?.();
+    p.fishingSession?.close();
     if(p.queueCheckpoint){
      void p.queueCheckpoint({normal:[...p.normal],heading:p.heading,
       radius:p.radius},'exit').catch(()=>{});
@@ -289,6 +290,7 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
       }
      });
      p.queueEconomy=dispatch.invoke;
+     p.fishingSession=dispatch.fishing;
      p.closeAccountChest=()=>{dispatch.closeChest();p.accountChestOpen=false};
     }
     players.set(p.id,p);connections.set(ws,p);
@@ -535,6 +537,7 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
     }
     target.lastCombatAt=now;
    }
+   for(const p of players.values())if(p.radius===room.radius)p.fishingSession?.tick(now);
    for(const e of events){
     if(e.type==='mobAttack'){
      const p=players.get(e.targetId);if(p){p.lastCombatAt=now;if(p.mountState!==MOUNT_STATE.FOOT){Object.assign(p,dismount(p));sendToId(p.id,{type:'mountChanged',...publicMount(p)});}}

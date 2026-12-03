@@ -1,3 +1,4 @@
+import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SPOTS} from './fishing-data.js?v=2';
 // Client-only wayfinding. All quest state and rewards remain authoritative on
 // the server; waypoints never mutate objectives or certify interactions.
 import {DOLGONOG_SPAWNS,DOLGONOG_BOSS_INDEX} from './mob-levels.js';
@@ -26,6 +27,14 @@ const closest=(points,position)=>{
  return chosen;
 };
 export function questWaypoint(id,state,inventory=[],position={x:0,z:0}){
+ if(id==='first-bite'){
+  const q=state.fishing;
+  if(q?.stage!==1)return null;
+  if(!count(inventory,FISHING_ROD)||(q.questFish>=FISHING_GUIDE_QUEST.count&&
+     count(inventory,FISHING_GUIDE_QUEST.item)>=FISHING_GUIDE_QUEST.count))
+   return arrived(FISHING_GUIDE.name,FISHING_GUIDE);
+  return arrived('Место ловли',closest(FISHING_SPOTS,position));
+ }
  const mentor=state.quest,bandit=state.banditQuest?.stage??0;
  if(id==='forest-wolf'){
   const q=readMountQuest(state.mountQuest),point=mountQuestWaypoint(q);
@@ -116,12 +125,13 @@ export function preferredQuestId(state,inventory=[]){
 // An offer is NOT an active objective. Only accepted quests can be pinned.
 // This predicate is client-only; gameplay rewards remain server authoritative.
 export function acceptedQuestIds(state){
- const ids=['mentor','gather-'+(state?.gatherStage??0),'bandit-trail','bandit-weapons','bandit-chief','expedition','forest-hunt','forest-wolf'];
+ const ids=['mentor','gather-'+(state?.gatherStage??0),'bandit-trail','bandit-weapons','bandit-chief','expedition','forest-hunt','forest-wolf','first-bite'];
  return ids.filter(id=>isAcceptedQuest(id,state));
 }
 export function isAcceptedQuest(id,state){
  const mentor=state?.quest??0,bandit=state?.banditQuest?.stage??0,
   weapons=state?.banditWeaponsQuest?.stage??0,chief=state?.banditChiefQuest?.stage??0;
+ if(id==='first-bite')return state?.fishing?.stage===1;
  if(id==='mentor')return [1,2,4,5,7,8,10,11].includes(mentor);
  if(id==='expedition'){const stage=readExpedition(state?.expedition).stage;return stage>=1&&stage<=3;}
  if(id==='forest-hunt'){const stage=readForestHunt(state?.forestHunt).stage;return stage>=1&&stage<=4;}
