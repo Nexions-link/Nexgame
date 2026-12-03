@@ -7,8 +7,9 @@ import {createR2MaterialMaps} from './r2-materials.js?v=1';
 import {forestLocalPoint,forestTrailLatitude} from './whispering-forest.js?v=21';
 import {createSphericalMeadow} from './sphere-meadow.js?v=5';
 import {createVillageVisuals} from './village-visuals.js?v=2';
-import {createTaurenVisualDetails} from './tauren-visual-details.js?v=6';
+import {createTaurenVisualDetails} from './tauren-visual-details.js?v=7';
 import {createTaurenFurLockGeometry,carveTaurenHornRadius} from './tauren-hero-sculpt.js?v=3';
+import {createFisherMantle} from './tauren-costume.js?v=1';
 import {createTaurenAnatomy} from './tauren-anatomy.js?v=3';
 import {getTaurenSurfaceMaps} from './tauren-fur-textures.js?v=2';
 import {hornPathPoints,hornRadius} from './tauren-horn-profile.js?v=1';
@@ -520,7 +521,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
 
 // Original Tauren procedural mesh as it exists in NexGame's game.js,
 // with networking, equipment and inventory intentionally not copied.
-export function createTauren(THREE,scene,{fur=0x836144,clothColor=null,player=false,remotePlayer=false,raceId='hornfolk',classId='warrior'}={}){
+export function createTauren(THREE,scene,{fur=0x836144,clothColor=null,costume=null,player=false,remotePlayer=false,raceId='hornfolk',classId='warrior'}={}){
  if(raceId==='orc'){const actor=createOrc(THREE,scene);if(classId==='hunter')equipHunterVisual(THREE,actor);return actor;}
  const TAU=Math.PI*2;
  const material=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:1,metalness:0,...extra});
@@ -533,8 +534,9 @@ export function createTauren(THREE,scene,{fur=0x836144,clothColor=null,player=fa
  const ell=(p,m,x,y,z,sx,sy,sz,cast=true)=>mesh(p,G.sphere,m,x,y,z,sx,sy,sz,cast);
  const box=(p,m,x,y,z,sx,sy,sz,cast=true)=>mesh(p,G.box,m,x,y,z,sx,sy,sz,cast);
  function rod(p,m,a,b,r=.08,r2=r,segments=7){const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),d=bv.clone().sub(av);const obj=mesh(p,new THREE.CylinderGeometry(r2,r,d.length(),segments),m,...av.clone().add(bv).multiplyScalar(.5).toArray());obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return obj}
+const fisher=costume==='quiet-reed';
 const {pelt:taurenFurMap,muzzle:taurenMuzzleMap,horn:hornMap}=getTaurenSurfaceMaps(THREE);
-const taurenMaterials={mane:material(0x36261d,{map:taurenFurMap}),muzzle:material(0xc5a47b,{map:taurenMuzzleMap}),nose:material(0x503b30,{roughness:.65}),hoof:material(0x382e25),horn:material(0xffffff,{map:hornMap}),eye:material(0xc4944e,{roughness:.32}),hide:material(0x68442c,{map:outfit.leather,roughness:.88}),trim:material(0x9a7450),ivory:material(0xc7b28a)};
+const taurenMaterials={mane:material(fisher?0x646256:0x36261d,{map:taurenFurMap}),muzzle:material(fisher?0xb7af90:0xc5a47b,{map:taurenMuzzleMap}),nose:material(0x503b30,{roughness:.65}),hoof:material(0x382e25),horn:material(0xffffff,{map:hornMap}),eye:material(0xc4944e,{roughness:.32}),hide:material(0x68442c,{map:outfit.leather,roughness:.88}),trim:material(0x9a7450),ivory:material(0xc7b28a)};
 // Ring profiles form continuous tapered muscle volumes, instead of stacked balls.
 function taurenForm(parent,mat,rings,segments=14,power=1){
  return mesh(parent,createSmoothActorForm(THREE,rings,{segments:Math.max(16,segments),power}),mat);
@@ -553,14 +555,30 @@ function makeTauren({fur=0x836144,cloth=M.red,weapon=false,scale=1,heroSculpt=fa
  // All villagers and avatars share the cached curved mane master.
  // Existing joints and mesh count are preserved.
  const lockGeometry=heroSculpt?createTaurenFurLockGeometry(THREE):G.cone;
- const lockMaterial=heroSculpt?material(0x745443,{map:taurenFurMap,
+ const flow=player||remotePlayer;
+ const lockMaterial=heroSculpt?material(fisher?0x938e7d:flow?0x795b46:0x745443,{map:taurenFurMap,
   vertexColors:true,roughness:.96}):T.mane;
  const kneeFurMaterial=heroSculpt?material(fur,{map:taurenFurMap,vertexColors:true}):pelt;
  // The shoulder hump rises above the low, forward-set bovine head.
  taurenForm(chest,pelt,[[-.17,.47,.34,.03],[.15,.62,.43,.02],[.53,.89,.55,-.02],[.95,1.02,.6,-.12],[1.26,.87,.54,-.22],[1.49,.56,.39,-.28],[1.58,.2,.14,-.26]]);
- ell(chest,T.mane,0,.99,-.41,.72,.81,.40);
+ const maneBase=ell(chest,T.mane,0,.99,-.41,.72,.81,.40);
+ if(fisher)maneBase.visible=false;
  // Pointed overlapping locks define the mane in profile and from behind.
- for(let row=0;row<4;row++)for(let col=-2;col<=2;col++){const y=.35+row*.28,width=.22+row*.1,x=col*width*.42;const tuft=mesh(chest,lockGeometry,lockMaterial,x,y-.07*Math.abs(col),-.69-.08*Math.sin(row*.6),.14+row*.017,.40,.12);tuft.rotation.x=-.15;tuft.rotation.z=Math.PI-col*.10}
+ for(let row=0;row<4;row++)for(let col=-2;col<=2;col++){
+  const y=.35+row*.28,width=.22+row*.1,x=col*width*.42;
+  if(flow){
+   const stagger=Math.sin(col*2.7+row*4.2),edge=Math.abs(col);
+   const tuft=mesh(chest,lockGeometry,lockMaterial,
+    x+(row%2?.054:-.035)+stagger*.042,y-edge*.025+stagger*.095,
+    -.685-.083*Math.sin(row*.6)+edge*.04,
+    .119+row*.018,.55+.13*stagger,.076+row*.009);
+   tuft.rotation.set(-.21+row*.085,stagger*.29,Math.PI-col*.19+stagger*.14);
+  }else{
+   const tuft=mesh(chest,lockGeometry,lockMaterial,x,y-.07*Math.abs(col),-.69-.08*Math.sin(row*.6),.14+row*.017,.40,.12);
+   tuft.rotation.x=-.15;tuft.rotation.z=Math.PI-col*.10;
+   if(fisher)tuft.visible=false;
+  }
+ }
  for(const s of [-1,1]){
   ell(chest,pelt,s*.44,.86,.33,.49,.36,.27).rotation.z=-s*.16;
   rod(chest,T.hide,[s*.62,.95,.51],[s*.44,.12,.41],.053,.052);
@@ -587,11 +605,12 @@ function makeTauren({fur=0x836144,cloth=M.red,weapon=false,scale=1,heroSculpt=fa
   ell(head,M.black,s*.245,-.095,1.06,.092,.046,.024).rotation.z=-s*.27;
   taurenHorn(head,s,heroSculpt);
   // Cheek locks fall into two bead-bound braids, animated independently below.
-  for(let i=0;i<3;i++){const lock=mesh(head,lockGeometry,lockMaterial,s*(.42-i*.035),-.20-i*.14,.17,.17,.42,.16);lock.rotation.z=Math.PI+s*.2}
+  for(let i=0;i<3;i++){const lock=mesh(head,lockGeometry,lockMaterial,s*(.42-i*.035),-.20-i*.14,.17,flow?.132:.17,flow?.49:.42,flow?.106:.16);lock.rotation.z=Math.PI+s*.2}
  }
  const fringe=mesh(head,lockGeometry,lockMaterial,0,.40,.15,.30,.40,.18);fringe.rotation.z=Math.PI;
  const noseRing=mesh(head,new THREE.TorusGeometry(.115,.026,6,14),M.gold,0,-.28,1.067);noseRing.rotation.x=.1;
- const beard=mesh(head,lockGeometry,lockMaterial,0,-.65,.44,.24,.58,.23);beard.rotation.z=Math.PI;
+ if(fisher){noseRing.position.set(.84,.24,.055);noseRing.scale.setScalar(.78);noseRing.rotation.x=.2;}
+ const beard=mesh(head,lockGeometry,lockMaterial,0,-.65,.44,fisher?.184:.24,fisher?.76:.58,fisher?.17:.23);beard.rotation.z=Math.PI;
  const braids=[];
  for(const s of [-1,1]){const b=group(head,s*.39,-.35,.25);taurenForm(b,T.mane,[[-.55,.065,.067],[-.40,.095,.09],[-.1,.12,.11],[.04,.12,.10]],8);for(let i=0;i<3;i++)ell(b,T.mane,s*(i%2?.025:-.025),-.13-i*.12,0,.12,.095,.1);mesh(b,G.cylinder,M.teal,0,-.43,0,.10,.13,.10);mesh(b,G.cylinder,M.gold,0,-.49,0,.103,.025,.103);braids.push(b)}
  // The plain travelling wraps are the base appearance, not equipped armor.
@@ -627,6 +646,7 @@ function makeTauren({fur=0x836144,cloth=M.red,weapon=false,scale=1,heroSculpt=fa
 
   const actor=makeTauren({weapon:false,fur,cloth:clothColor===null?M.red:material(clothColor,{map:outfit.cloth}),heroSculpt:true});
   actor.root.userData.surfaceRevision='smooth-actor-1';
+  if(fisher)createFisherMantle(THREE,actor.chest,outfit.cloth);
   if(classId==='hunter')equipHunterVisual(THREE,actor);
   // Refreshed anatomy attaches only to existing joints, without moving the
   // weapon/shield grips. Existing NPCs stay lightweight; remote players receive

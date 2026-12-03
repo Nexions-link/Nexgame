@@ -55,13 +55,14 @@ export function createTaurenVisualDetails(THREE,actor){
  for(let row=0;row<5;row++)for(let col=-4;col<=4;col++){
   const edge=Math.abs(col)/4;
   const stagger=(row+col+14)%3;
-  const x=col*.168+(row%2? .04:0);
-  const y=.47+row*.19-edge*.065;
-  const z=-.70+(row%3)*.035+edge*.095;
-  const rot=new THREE.Euler(0,0,Math.PI+(col*.035));
+  const wave=Math.sin(col*2.4+row*4.1);
+  const x=col*.155+(row%2?.048:-.037)+.024*wave;
+  const y=.40+row*.205-edge*.058+wave*.065;
+  const z=-.711-.031*Math.sin(row*.81)+edge*.116;
+  const rot=new THREE.Euler(.12+wave*.08,wave*.19,Math.PI-col*.074+wave*.12);
   furRows.push({position:[x,y,z],quaternion:new THREE.Quaternion().setFromEuler(rot),
-   scale:[.060+(.008*stagger),.22+(.038*(stagger/2)),.057],
-   color:stagger===0?0x39281e:stagger===1?0x513526:0x62402d});
+   scale:[.047+.008*stagger,.32+.08*wave,.034],
+   color:stagger===0?0x4c372c:stagger===1?0x5d4031:0x725440});
  }
  const mane=batch(chest,'mane-layered-fur',createTaurenFurLockGeometry(THREE),
   new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,
