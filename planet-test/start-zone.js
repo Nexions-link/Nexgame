@@ -624,7 +624,7 @@ function makeTauren({fur=0x836144,cloth=M.red,weapon=false,scale=1,heroSculpt=fa
   ell(head,T.eye,s*.25,.134,.501,windswept?.055:.059,.047,.021);
   ell(head,M.black,s*.247,.134,.523,.025,.034,.013);
   const brow=ell(head,pelt,s*.27,.256,.418,windswept?.181:.222,windswept?.053:.073,.099);brow.rotation.z=s*.23;
-  ell(head,M.black,s*(windswept?.179:.245),-.095,1.047,windswept?.068:.092,.039,.024).rotation.z=-s*.27;
+  ell(head,M.black,s*(windswept?.179:.245),-.095,windswept?1.047:1.06,windswept?.068:.092,windswept?.039:.046,.024).rotation.z=-s*.27;
   taurenHorn(head,s,heroSculpt);
   // Cheek locks fall into two bead-bound braids, animated independently below.
   if(!windswept)for(let i=0;i<3;i++){const lock=mesh(head,lockGeometry,lockMaterial,s*(.42-i*.035),-.20-i*.14,.17,flow?.132:.17,flow?.49:.42,flow?.106:.16);lock.rotation.z=Math.PI+s*.2}
