@@ -1,7 +1,7 @@
 // P2.3.9: deterministic old-growth forest; only visible crowns evolve.
 // Rendering is client-only; quest rewards and player movement remain server-controlled.
 import {makeForestCrownGeometry} from './forest-crown-geometry.js?v=6';
-import {createForestBarkTextures,forestBarkQuality} from './forest-bark-texture.js?v=2';
+import {createForestBarkTextures,forestBarkQuality} from './forest-bark-texture.js?v=3';
 import {forestFernData,forestFernAgeProfile} from './forest-botanical-geometry.js?v=2';
 const TAU=Math.PI*2;
 // Match the blocker exactly to the visible trunk's maximum ground radius.
@@ -346,7 +346,7 @@ export function createWhisperingForest(THREE,{scene,radius,heightAt,r2Vegetation
  // The same tiny tiled bark atlas gives all ancient trunks, branches and
  // fallen timber visible fissures, grain and relief without extra draw calls.
  // A failed texture allocation always falls back to the old opaque materials.
- const barkTextures=createForestBarkTextures(THREE);
+ const barkTextures=createForestBarkTextures(THREE,{painted:artRemaster});
  const bark=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:1,
   map:barkTextures?.map||null,bumpMap:barkTextures?.bumpMap||null,bumpScale:.043});
  const detailedBark=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:1,
