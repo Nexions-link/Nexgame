@@ -54,6 +54,25 @@ export function createAccountEconomyDispatcher({
      item:result.item??null,skill:result.skill??null});
     return;
    }
+   if(kind==='cookNaracheBroth'||kind==='eatNaracheBroth'){
+    const args={...params,requestId:message.requestId,serial:message.serial,liveContext:()=>({
+     normal:[...player.normal],radius:player.radius,currentHp:player.hp,maxHp:player.maxHp,
+     inCombat:player.hp<=0||Date.now()-(player.lastCombatAt||0)<5000})};
+    result=kind==='cookNaracheBroth'?await economyStore.cookNaracheBroth(args):
+     await economyStore.consumeNaracheBroth(args);
+    if(result.applied){
+     // An incoming hit while SQL committed must not be overwritten by the
+     // saved health snapshot, and a meal cannot resurrect a dead player.
+     if(kind==='eatNaracheBroth'&&player.hp>0)
+      player.hp=Math.min(player.maxHp,player.hp+result.healed);
+     publishProgress(result,kind);
+     if(kind==='eatNaracheBroth')
+      send({type:'playerVitals',hp:player.hp,maxHp:player.maxHp,resource:player.resource});
+    }
+    send({type:'economyResult',ok:true,kind,requestId:message.requestId,
+     applied:result.applied,item:result.item??null,skill:result.skill??null});
+    return;
+   }
    if(['lootOpen','lootInspect','lootTake'].includes(kind)){
     const corpse=corpseContext(message);
     if(kind==='lootTake'){

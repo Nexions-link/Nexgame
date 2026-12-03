@@ -4,6 +4,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {acceptExpedition,arriveExpedition,discoverExpedition,finishExpedition} from './expedition-quest.js';
 import {acceptForestHunt,reportForestHunt,inspectForestDen,finishForestHunt} from './forest-hunt-quest.js';
+import {brewNaracheBroth,eatNaracheBroth} from './camp-cooking-rules.js';
 import {learnFishing,requireFishingShore,startFishingCast,reelFishingCast,finishFishingQuest} from './fishing-rules.js';
 import {acceptMountQuest,inspectMountTracks,finishMountQuest} from './mount-quest.js';
 import {createResilientPgPool} from './postgres-pool.js';
@@ -329,6 +330,38 @@ export function createEconomyStore({pool:externalPool,
    return {progress:await save(next),reward:{xp:event.xp,gold:event.gold}};
   });
  }
+ // The generic SQL receipt table has a fixed action-kind constraint.
+ // Use the same monotonic per-character JSON receipt pattern as fishing:
+ // old attempts stay stale forever without growing the row on each meal.
+ async function executeCooking(args,kind,perform){
+  const {requestId,serial}=args;
+  if(typeof requestId!=='string'||!UUID.test(requestId)||
+     !Number.isSafeInteger(serial)||serial<1)fail('invalid_cooking_request',400);
+  return transaction(args,async({state,save})=>{
+   const prior=state.quests?.campCookingReceipt;
+   if(prior!==undefined&&(!prior||!Number.isSafeInteger(prior.serial)||prior.serial<1||
+      typeof prior.id!=='string'||!UUID.test(prior.id)||
+      !['brew','eat'].includes(prior.kind)))fail('corrupt_cooking_receipt');
+   if(serial===prior?.serial&&requestId===prior.id&&kind===prior.kind)
+    return {applied:false,progress:state};
+   if(serial!==(prior?.serial??0)+1||requestId===prior?.id)fail('stale_cooking_request');
+   revision(state,args.expectedRevision);
+   const {next,...result}=perform(state,args.liveContext());
+   const progress=await save({...next,quests:{
+    ...next.quests,campCookingReceipt:{serial,id:requestId,kind}
+   }});
+   return {applied:true,progress,...result};
+  });
+ }
+ async function cookNaracheBroth(args){
+  return executeCooking(args,'brew',brewNaracheBroth);
+ }
+ async function consumeNaracheBroth(args){
+  return executeCooking(args,'eat',(state,context)=>{
+   const next=eatNaracheBroth(state,context);
+   return {next,healed:Math.max(0,next.health-context.currentHp)};
+  });
+ }
  async function startBanditQuest(args){
   return transaction(args,async({state,save})=>{
    revision(state,args.expectedRevision);
@@ -591,7 +624,7 @@ export function createEconomyStore({pool:externalPool,
  return {
   ping,schemaReady:ready,buy,sell,discard,exchangePlayers,readCorpseLoot,takeCorpseLoot,readChest,readChestStatus,moveChest,
   acceptGather,startGather,finishGather,turnInGather,
-  learnLakeFishing,inspectLakeShore,startLakeFishing,landLakeFish,turnInLakeFishing,
+  learnLakeFishing,inspectLakeShore,startLakeFishing,landLakeFish,turnInLakeFishing,cookNaracheBroth,consumeNaracheBroth,
   startMentor,mentorInteract,recordMentorKill,turnInMentor,
   expeditionAccept,expeditionArrive,expeditionDiscover,expeditionTurnIn,
   forestHuntAccept,forestHuntReport,forestHuntInspect,forestHuntTurnIn,

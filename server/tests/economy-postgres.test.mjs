@@ -433,3 +433,49 @@ test('PostgreSQL: first fishing catch is atomic, owner-bound and grants once eve
   assert.equal((await progress.load(accountId,other)).revision,0);
  }finally{await pool.end()}
 });
+
+test('PostgreSQL: cooking and meals persist atomically and old receipts remain stale',
+ {skip:!connectionString,timeout:30000},async()=>{
+ const pool=new pg.Pool({connectionString,max:5,ssl:false});
+ const store=createEconomyStore({pool}),progress=createProgressStore({pool});
+ try{
+  for(const name of ['001_accounts_characters.sql','002_auth_rate_limits.sql',
+   '003_progress_event_ledger.sql','004_economy_quests.sql','005_mentor_evidence.sql'])
+   await pool.query(await readFile(new URL('../migrations/'+name,import.meta.url),'utf8'));
+  const {NARACHE_FIRE,NARACHE_BROTH}=await import('../../planet-test/camp-cooking-data.js');
+  const accountId=(await pool.query(
+   "INSERT INTO ngw_accounts(username,password_hash) VALUES($1,'CI-only-test') RETURNING id",
+   ['cook_'+randomUUID().replaceAll('-','').slice(0,12)])).rows[0].id;
+  const characterId=(await pool.query(
+   "INSERT INTO ngw_characters(account_id,nickname) VALUES($1,'Повар Нараче') RETURNING id",
+   [accountId])).rows[0].id;
+  const fishing={stage:2,skill:8,questFish:2};
+  await pool.query('INSERT INTO ngw_character_progress(character_id,inventory,quests) VALUES($1,$2::jsonb,$3::jsonb)',
+   [characterId,JSON.stringify([...NARACHE_BROTH.ingredients,...Array(10).fill(null)]),JSON.stringify({fishing})]);
+  const brew={accountId,characterId,expectedRevision:0,serial:1,requestId:randomUUID(),
+   liveContext:()=>ctx(NARACHE_FIRE)};
+  await assert.rejects(()=>store.cookNaracheBroth({...brew,liveContext:()=>ctx({x:40,z:40})}),
+   e=>e.code==='interaction_too_far');
+  const prepared=await Promise.all([store.cookNaracheBroth(brew),store.cookNaracheBroth(brew)]);
+  assert.equal(prepared.filter(x=>x.applied).length,1);
+  const loaded=await progress.load(accountId,characterId);
+  assert.deepEqual(loaded.inventory.slice(0,2),[{id:NARACHE_BROTH.id,qty:1},null]);
+  assert.deepEqual(loaded.quests.fishing,fishing);
+  assert.equal(loaded.quests.campCooking.skill,1);
+  const eat={...brew,expectedRevision:loaded.revision,serial:2,requestId:randomUUID(),
+   liveContext:()=>({inCombat:false,currentHp:17,maxHp:100})};
+  await assert.rejects(()=>store.consumeNaracheBroth({...eat,requestId:brew.requestId}),
+   e=>e.code==='stale_cooking_request');
+  await assert.rejects(()=>store.consumeNaracheBroth({...eat,liveContext:()=>({inCombat:true})}),
+   e=>e.code==='food_requires_rest');
+  assert.equal((await store.consumeNaracheBroth(eat)).applied,true);
+  assert.equal((await store.consumeNaracheBroth(eat)).applied,false);
+  await assert.rejects(()=>store.cookNaracheBroth(brew),e=>e.code==='stale_cooking_request');
+  const saved=await progress.load(accountId,characterId);
+  assert.equal(saved.revision,2);
+  assert.equal(saved.health,62);
+  assert.ok(saved.inventory.every(row=>row===null));
+  assert.deepEqual(saved.quests.fishing,fishing);
+  assert.equal(saved.quests.campCooking.skill,1);
+ }finally{await pool.end()}
+});
