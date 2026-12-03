@@ -5,7 +5,7 @@ import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SPOTS,FISHING_SKIL
 import {lakeRadius,LAKE_SURFACE,startHeightAt} from '../../planet-test/start-zone.js';
 import {DOLGONOG_SPAWNS,DOLGONOG_BOSS_INDEX} from '../../planet-test/mob-levels.js';
 import {canWalkCamp} from '../../planet-test/sphere-physics.js';
-import {localToNormal,SPHERE_ROAM_RADIUS} from '../spherical-pve.js';
+import {arcDistance,localToNormal,SPHERE_ROAM_RADIUS} from '../spherical-pve.js';
 import {FISHING_TIMING,getFishingProgress,learnFishing,startFishingCast,reelFishingCast,finishFishingQuest} from '../fishing-rules.js';
 
 const [west,north]=FISHING_SPOTS;
@@ -23,7 +23,9 @@ test('both starter fishing spots are real walkable banks next to visible lake wa
  for(const s of FISHING_SPOTS){
   assert.ok(lakeRadius(s.waterX,s.waterZ)<1);
   assert.ok(startHeightAt(s.waterX,s.waterZ)+0.3<LAKE_SURFACE);
-  assert.ok(Math.hypot(s.waterX-s.x,s.waterZ-s.z)<=7);
+  assert.ok(Math.hypot(s.waterX-s.x,s.waterZ-s.z)<=3);
+  assert.ok(lakeRadius(s.x,s.z)<1);
+  assert.ok(arcDistance(at(s).normal,at(FISHING_GUIDE).normal,261)>s.range+FISHING_GUIDE.range);
  }
 });
 test('normal starter mob wandering cannot put the trainer or cast radius in idle aggro range',()=>{
@@ -58,6 +60,18 @@ test('casts require a rod, trusted position, a known spot and no combat',()=>{
  error(()=>startFishingCast(p,{...at(west),inCombat:true},west.id,1000),'untrusted_interaction_context');
  error(()=>startFishingCast(p,{...at(west),radius:87},west.id,1000),'untrusted_interaction_context');
 });
+test('learning does not unlock casting at the trainer or the old inland spot',()=>{
+ const p=learned();
+ for(const spot of FISHING_SPOTS){
+  error(()=>startFishingCast(p,at(FISHING_GUIDE),spot.id,1000),'interaction_too_far');
+ }
+ error(()=>startFishingCast(p,at({x:10.4,z:23.5}),west.id,1000),'interaction_too_far');
+ const pond={x:west.x+1.4,z:west.z};
+ assert.ok(startHeightAt(pond.x,pond.z)<LAKE_SURFACE);
+ error(()=>startFishingCast(p,at(pond),west.id,1000),'fishing_requires_dry_land');
+ assert.ok(cast(p,west));
+ assert.ok(cast(p,north));
+});
 test('authoritative bite window has exact inclusive opening and exclusive expiry',()=>{
  const p=learned(),c=cast(p);
  assert.equal(c.biteAt,3900);
@@ -71,7 +85,7 @@ test('authoritative bite window has exact inclusive opening and exclusive expiry
 });
 test('moving within the shore interaction radius or starting combat can invalidate a cast',()=>{
  const p=learned(),c=cast(p);
- error(()=>reelFishingCast(p,at({x:9,z:23.5}),c,c.biteAt),'fishing_moved');
+ error(()=>reelFishingCast(p,at({x:west.x-1.45,z:west.z}),c,c.biteAt),'fishing_moved');
  error(()=>reelFishingCast(p,{...at(west),inCombat:true},c,c.biteAt),'untrusted_interaction_context');
 });
 test('north bank improves carp odds and high skill unlocks a more valuable catch',()=>{

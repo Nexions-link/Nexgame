@@ -1,5 +1,6 @@
 import {ITEM_CATALOG} from '../items.js';
-import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP,FISHING_SPOTS} from './fishing-data.js?v=2';
+import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP,FISHING_SPOTS} from './fishing-data.js?v=3';
+import {LAKE_SURFACE,startHeightAt} from './start-zone.js?v=64621';
 
 const Q=FISHING_GUIDE_QUEST;
 const reasonText={
@@ -37,7 +38,7 @@ export function createFishingHud({document,send,readPosition,canShow,setVisual=(
   const pos=readPosition(),now=clock();
   if(!pos||pos.radius!==261){panel.hidden=true;return;}
   const guide=within(pos,FISHING_GUIDE,FISHING_GUIDE.range-.12);
-  const spot=FISHING_SPOTS.find(p=>within(pos,p,p.range-.12));
+  const spot=FISHING_SPOTS.find(p=>within(pos,p,p.range-.12)&&startHeightAt(pos.x,pos.z)>LAKE_SURFACE);
   const hasRod=count(FISHING_ROD)>0;
   let title='Рыбалка',prompt='',info='';
   if(phase==='waiting'||phase==='bite'){
@@ -58,7 +59,7 @@ export function createFishingHud({document,send,readPosition,canShow,setVisual=(
   }else if(guide&&progress.stage){
    title=Q.title;
    info=progress.stage===2?'Задание выполнено. Рыбу можно продать торговцу.':
-    progress.questFish===Q.count?'Для сдачи нужны два окуня в сумке.':'Места ловли отмечены бирюзовыми кругами на воде.';
+    progress.questFish===Q.count?'Для сдачи нужны два окуня в сумке.':'Подойди к кромке воды напротив бирюзового круга.';
   }else if(!feedback||feedback.until<=now){panel.hidden=true;return;}
   panel.hidden=false;panel.dataset.phase=phase;
   label.textContent=title+(progress.skill&&title!==FISHING_GUIDE.name?' · '+progress.skill+'/'+FISHING_SKILL_CAP:'');
@@ -100,7 +101,7 @@ export function createFishingHud({document,send,readPosition,canShow,setVisual=(
     if(event.kind==='fishingReel'&&event.item)
      notice('Улов: '+(ITEM_CATALOG[event.item.id]?.name||'рыба')+'! Навык: '+progress.skill+'/'+FISHING_SKILL_CAP+'.');
     else if(event.kind==='fishingTurnIn')notice('«Первая поклёвка» выполнена. Тихий Камыш благодарит тебя!');
-    else if(event.kind==='fishingLearn')notice('Ивовая удочка в сумке. Подойди к воде.');
+    else if(event.kind==='fishingLearn')notice('Удочка в сумке. Подойди к берегу напротив бирюзового круга.');
    }
    redraw();return true;
   }
