@@ -22,6 +22,7 @@ test('inventory remains floating, without modal screen resizing',()=>{
 });
 
 test('bag header owns drag area; close button is pinned inside the sheet',()=>{
+ assert.match(css,/#panel\.inventory-modal #mtitle\s*\{[^}]*position:relative!important/s);
  assert.match(css,/#panel\.inventory-modal #mtitle\s*\{[^}]*width:calc\(100% - 46px\)!important/s);
  assert.match(css,/#panel\.inventory-modal #mtitle::after\s*\{[^}]*content:"⋮⋮"/s);
  assert.match(css,/#panel\.inventory-modal #modalClose\s*\{[^}]*position:absolute!important/s);

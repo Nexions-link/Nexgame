@@ -13,7 +13,7 @@
 #modal #panel.inventory-modal::before,#modal #panel.inventory-modal::after,
 #panel.inventory-modal>.eyebrow,#panel.inventory-modal .ornament,#panel.inventory-modal .panel-corner{display:none!important}
 #modal #panel.inventory-modal #mtitle{
- display:flex!important;align-items:center;gap:8px;flex:none;box-sizing:border-box;
+ position:relative!important;inset:auto!important;display:flex!important;align-items:center;gap:8px;flex:none;box-sizing:border-box;
  width:calc(100% - 46px)!important;min-height:44px!important;margin:0!important;padding:0 6px 0 12px!important;
  color:#f5e8bd!important;background:transparent!important;border:0!important;box-shadow:none!important;
  font:700 15px/1.2 system-ui,sans-serif!important;text-shadow:none!important;
