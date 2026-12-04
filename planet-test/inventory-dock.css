@@ -107,3 +107,7 @@
  #modal #panel.inventory-modal{max-height:min(80dvh,430px)!important}
  #modal #panel.inventory-modal .inventory-slot{aspect-ratio:1.4}
 }
+/* Touch already opens the details below the grid; don't stack a hover card over it. */
+@media (hover:none){
+ body:has(#modal:not([hidden]) #panel.inventory-modal) > #ngwItemTooltip{display:none!important}
+}
