@@ -1,0 +1,92 @@
+/* A quest is an unobtrusive panel beside the world, not a blocking screen. */
+#modal.quest-dock:not([hidden]){
+ display:block;position:fixed;inset:0;padding:0;background:transparent;
+ pointer-events:none;backdrop-filter:none;
+}
+#modal.quest-dock #panel{
+ box-sizing:border-box;position:absolute;inset:auto;top:var(--quest-dock-top,176px);
+ left:max(11px,env(safe-area-inset-left));width:min(310px,calc(100% - 22px));
+ max-width:calc(100% - 22px);height:auto;max-height:min(310px,var(--quest-dock-height,35dvh));
+ display:flex;flex-direction:column;overflow:hidden;padding:0;margin:0;
+ background:#18251fee;color:#f4eedc;border:1px solid #ad9d68;border-radius:12px;
+ box-shadow:0 7px 22px #080f0db3;pointer-events:auto;animation:none;
+}
+#modal.quest-dock #panel::before,#modal.quest-dock #panel::after,
+#modal.quest-dock .ornament,#modal.quest-dock .panel-corner{display:none}
+#modal.quest-dock #panel>.eyebrow{
+ display:block;flex:none;margin:0;padding:11px 54px 0 13px;
+ color:#b8cdb7;font:700 10px/1.2 system-ui,sans-serif;letter-spacing:1px;
+}
+#modal.quest-dock #mtitle{
+ flex:none;min-height:0;margin:0!important;padding:5px 54px 10px 13px!important;
+ border-bottom:1px solid #afad7c55;background:transparent;color:#f5e8bd;
+ font:700 15px/1.25 system-ui,sans-serif;text-shadow:none;overflow-wrap:anywhere;
+}
+#modal.quest-dock #modalClose{
+ position:absolute;display:grid;place-items:center;top:4px;right:4px;margin:0;
+ width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:8px;
+ background:transparent;color:#e4ddc1;font:500 24px/1 system-ui,sans-serif;touch-action:manipulation;
+}
+#modal.quest-dock #modalClose:hover,#modal.quest-dock #modalClose:focus-visible{background:#b4c3a32b}
+#modal.quest-dock:not([data-kind="quests"]) #mbody{
+ box-sizing:border-box;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;
+ touch-action:pan-y;padding:0 13px 10px;
+}
+#modal.quest-dock #mbody .rpgRow{flex-wrap:wrap;gap:7px;min-width:0;margin:0;padding:10px 0;border:0;background:none;color:#f4eedc}
+#modal.quest-dock #mbody .rpgRow+.rpgRow{border-top:1px solid #afad7c50}
+#modal.quest-dock #mbody .rpgRow>div{flex:1 1 185px;min-width:0}
+#modal.quest-dock #mbody .rpgRow strong{color:#fbefcf;font:750 15px/1.25 system-ui,sans-serif}
+#modal.quest-dock #mbody .rpgRow small{display:block;color:#dddcca;font:400 13px/1.4 system-ui,sans-serif;margin-top:3px;overflow-wrap:anywhere}
+#modal.quest-dock #mbody .rpgRow>button{
+ flex:1 1 auto;min-height:44px;max-width:none;padding:7px 12px;color:#f6eed5;
+ background:#354a36;border:1px solid #819872;border-radius:7px;
+ font:700 13px/1.25 system-ui,sans-serif;touch-action:manipulation;
+}
+#modal.quest-dock[data-kind="quests"] #panel{width:min(415px,calc(100% - 22px));height:min(310px,var(--quest-dock-height,35dvh))}
+#modal.quest-dock[data-kind="quests"] #panel>.eyebrow{display:none}
+#modal.quest-dock[data-kind="quests"] #mtitle{min-height:46px;padding:13px 53px 8px 13px!important}
+#modal.quest-dock[data-kind="quests"] #mbody .ngw-journal-tabs{padding:3px 8px 0}
+#modal.quest-dock[data-kind="quests"] #mbody .ngw-journal-tabs button.choice,
+#modal.quest-dock[data-kind="quests"] #mbody .ngw-journal-select{min-height:44px}
+#modal.quest-dock[data-kind="quests"] #mbody .ngw-journal-columns{grid-template-columns:minmax(0,39%) minmax(0,1fr);margin:0 6px}
+#modal.quest-dock[data-kind="quests"] #mbody .ngw-journal-detail{padding:8px}
+#modal.quest-dock[data-kind="quests"] #mbody .ngw-journal-title{font-size:15px}
+#modal.quest-dock[data-kind="quests"] #mbody .ngw-journal-footer{min-height:44px;padding:3px 7px}
+#modal.quest-dock[data-kind="quests"] #mbody .ngw-journal-help{display:none}
+#modal.quest-dock.quest-dock-tight #panel{left:max(10px,var(--quest-dock-stick-end));width:min(300px,calc(100% - var(--quest-dock-stick-end) - 10px))}
+#modal.quest-dock[data-kind="quests"] .ngw-journal-columns{
+ grid-template-rows:minmax(0,1fr);margin:0 7px;border:1px solid #80927566;border-radius:6px;overflow:hidden;
+ background:#223126;
+}
+#modal.quest-dock .ngw-journal-sidebar,#modal.quest-dock .ngw-journal-detail{
+ background:#223126;color:#e5e3d3;border:0;box-shadow:none;
+}
+#modal.quest-dock .ngw-journal-sidebar{border-right:1px solid #80927566}
+#modal.quest-dock .ngw-journal-count{color:#c3cdb3;border-color:#80927555;padding:4px 7px;font:11px/1.35 system-ui}
+#modal.quest-dock .ngw-journal-detail{padding:9px 10px 12px}
+#modal.quest-dock #mbody .ngw-journal-tabs{background:none;gap:4px;padding-bottom:5px}
+#modal.quest-dock #mbody .ngw-journal-tabs .choice{
+ flex:1;min-height:44px;border:1px solid #80927588;border-radius:6px;
+ background:#28382e;color:#e6e3d1;font:650 11px/1.25 system-ui,sans-serif;
+}
+#modal.quest-dock #mbody .ngw-journal-tabs .is-selected{background:#465b40;color:#fff4d6;box-shadow:none}
+#modal.quest-dock #mbody .ngw-journal-group-title{background:#2e4133;color:#d9e3c9;font:650 11px/1.25 system-ui}
+#modal.quest-dock #mbody .ngw-journal-select{
+ color:#ede8d6;font:650 11px/1.25 system-ui;align-items:center;
+}
+#modal.quest-dock #mbody .ngw-journal-select.is-selected{
+ color:#fff1c4;background:#46593b;border-color:#7c8f67;border-radius:5px;text-shadow:none;
+}
+#modal.quest-dock .ngw-journal-glyph{color:#d5c285;text-shadow:none}
+#modal.quest-dock .ngw-journal-category,#modal.quest-dock .ngw-journal-status,
+#modal.quest-dock #mbody .ngw-journal-detail .ngw-journal-giver,
+#modal.quest-dock .ngw-journal-no-reward{color:#bbc9b4}
+#modal.quest-dock .ngw-journal-status{margin:0 0 7px;padding:0 0 6px}
+#modal.quest-dock #mbody .ngw-journal-title{font:750 15px/1.25 system-ui;color:#faecc5;text-shadow:none}
+#modal.quest-dock #mbody .ngw-journal-detail h4{margin:9px 0 3px;font:700 12px/1.3 system-ui;color:#eee4bd}
+#modal.quest-dock #mbody .ngw-journal-detail p{font:400 12px/1.4 system-ui;color:#e6e3d1}
+#modal.quest-dock #mbody .ngw-journal-detail .ngw-journal-progress,
+#modal.quest-dock .ngw-journal-reward,#modal.quest-dock .ngw-journal-rewards .wow-money{color:#ebd9a1}
+#modal.quest-dock .ngw-journal-footer{background:none;border:0;padding:4px 7px}
+#modal.quest-dock #mbody .ngw-journal-footer .wow-button{min-height:38px}
+#modal.quest-dock .ngw-journal-help{display:none}

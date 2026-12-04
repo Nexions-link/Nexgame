@@ -59,6 +59,7 @@ import {createSphericalCombatVfx} from './sphere-combat-vfx.js?v=2';
 import {createQuestMarkerFactory} from './quest-markers.js?v=3';
 import {createCameraTargetFilter} from './camera-targeting.js?v=1';
 import {createHostileTargetCycle,nearbyInteractable,CORPSE_LOOT_RANGE} from './interaction-targeting.js?v=24';
+import {isQuestDock,isQuestSpeaker,isQuestSpeakerInReach,positionQuestDock,questDockAllowsWorld} from './quest-dock.js?v=64639';
 import {sphereFacingYaw,turnSphereYaw,sphereFacingError} from './mob-facing.js?v=1';
 import {BOSS_POSITION,SCOUT_POSITION,RELIC_POSITION,QUEST_LINES,mentorChainNumber,mentorGlyph,mentorJournalRows,migrateMentorQuest,createMentorChain} from './mentor-chain.js?v=1';
 import {createMentorWorld} from './mentor-world.js?v=1';
@@ -1764,9 +1765,24 @@ function resetCreatureImpact(mob){
   return nearbyInteractable(entities,distance,node=>
    node.kind==='banditWeapon'?weaponsAvailable(node):camp.available(node),!!authenticatedProfile);
  }
+ let dockSpeaker=null;
+ const worldAvailable=()=>questDockAllowsWorld(modal);
+ const layoutQuestDock=()=>{
+  if(!modal.hidden&&isQuestDock(modal.dataset.kind)&&Number.isFinite(globalThis.window?.innerHeight))
+   positionQuestDock(modal,document,window.innerHeight,window.innerWidth);
+ };
+ globalThis.window?.addEventListener?.('resize',layoutQuestDock);
+ if(typeof ResizeObserver==='function'){
+  const watchQuestDock=new ResizeObserver(layoutQuestDock);
+  for(const id of ['hudTop','top','stick','actionsBar','hotbarUtilities']){
+   const node=$(id);if(node)watchQuestDock.observe(node);
+  }
+ }
  const chestSheet=createChestSheet({items:ITEM_CATALOG,qualityColors:QUALITY_VISUALS,
   move:(...args)=>isOnline()?multiplayer.moveChest(...args):false,notify:msg});
  function openWindow(kind){
+  const speaker=isQuestSpeaker(kind)?entities.find(entity=>isQuestSpeakerInReach(entity,kind,distance)):null;
+  if(isQuestSpeaker(kind)&&!speaker)return;
   const openingJournal=kind==='quests'&&(modal.hidden||modal.dataset.kind!=='quests');
   if(openingJournal)journalReturnFocus=document.activeElement;
   itemTooltip.hide();
@@ -1782,7 +1798,11 @@ function resetCreatureImpact(mob){
    selectedBagSlot=-1;selectedBagItemId=null;bagRenderSnapshot=null;
   }
   if(kind!=='gatherLoot')camp.cancel();
-  modal.hidden=false;modal.dataset.kind=kind;paintCooking();
+  dockSpeaker=speaker;
+  modal.dataset.kind=kind;
+  modal.classList.toggle('quest-dock',isQuestDock(kind));
+  modal.setAttribute?.('aria-modal',String(!isQuestDock(kind)&&kind!=='bag'));
+  modal.hidden=false;paintCooking();
   if(kind==='chest'&&!isOnline()&&!authenticatedProfile){gathering.setChestOpen(true);chestLabel.visible=false;}
   if(kind==='chest'&&isOnline()){
    const items=authenticatedProfile?serverBagSlots.map(row=>row?{...row}:null):[...state.inventory];
@@ -1791,6 +1811,7 @@ function resetCreatureImpact(mob){
    if(multiplayer.openChest(items)===false){closeWindow();msg('Нет связи с сервером');return;}
   }
   renderModal();
+  layoutQuestDock();
   if(openingJournal)questJournal.focus();
  }
  function closeWindow(){
@@ -1803,7 +1824,7 @@ function resetCreatureImpact(mob){
    gathering.setChestOpen(false);chestLabel.visible=true;
    if(isOnline())multiplayer.closeChest();
   }
-  modal.hidden=true;pendingLoot=null;
+  modal.hidden=true;dockSpeaker=null;pendingLoot=null;
   selectedBagSlot=-1;selectedBagItemId=null;bagRenderSnapshot=null;
   if(closingJournal){
    const target=journalReturnFocus&&journalReturnFocus!==document.body&&journalReturnFocus.isConnected!==false&&
@@ -1957,7 +1978,7 @@ function resetCreatureImpact(mob){
    return false;
   }
   const usingFromBag=fromBag&&id==='healingPotion'&&modal.dataset.kind==='bag';
-  if((!modal.hidden&&!usingFromBag)||camp.casting||pendingServerGather||state.hp<=0)return false;
+  if((!worldAvailable()&&!usingFromBag)||camp.casting||pendingServerGather||state.hp<=0)return false;
   const def=getAbilityDefinition(id);if(!def)return false;
   if(def.classId!==classId&&def.classId!=='all'){msg('Недоступно этому классу');return false;}
   // An active stance can always be turned off, including while moving or
@@ -2248,7 +2269,7 @@ function resetCreatureImpact(mob){
   $('panel').classList.toggle('inventory-modal',kind==='bag');
   $('panel').classList.toggle('party-modal',kind==='party');
   $('panel').classList.toggle('battlefury-modal',kind==='battlefuryTuner');
-  $('msub').textContent=isOnline()?'NEXGAMEWORLD · ОБЩИЙ МИР':'NEXGAMEWORLD · ЛОКАЛЬНЫЙ РЕЖИМ';
+  $('msub').textContent=isQuestSpeaker(kind)?'РАЗГОВОР':isOnline()?'NEXGAMEWORLD · ОБЩИЙ МИР':'NEXGAMEWORLD · ЛОКАЛЬНЫЙ РЕЖИМ';
   // Settings controls are shown exclusively in the dedicated settings view.
   // Never expose sliders inside the menu, NPC dialogues or any other modal.
   $('cameraControl').hidden=kind!=='settings';
@@ -3038,6 +3059,13 @@ function resetCreatureImpact(mob){
  ];
  for(const [id,fn] of actions){const node=$(id);if(node)bind(node,'click',fn);}
  bind($('modalClose'),'click',closeWindow);
+ // Prevent actions retained by a late resize/frame or interrupted move from
+ // dispatching once the effective NPC range has been left.
+ $('mbody').addEventListener('click',event=>{
+  if(modal.hidden||!isQuestSpeaker(modal.dataset.kind)||!event.target?.closest?.('button'))return;
+  if(isQuestSpeakerInReach(dockSpeaker,modal.dataset.kind,distance))return;
+  event.preventDefault();event.stopImmediatePropagation();closeWindow();draw(false);
+ },true);
  document.addEventListener('keydown',e=>{
   if(e.defaultPrevented)return;
   if(e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/i.test(e.target?.tagName||''))return;
@@ -3051,8 +3079,9 @@ function resetCreatureImpact(mob){
   if(panel&&(!modal.hidden&&modal.dataset.kind===panel)){
    closeWindow();e.preventDefault();return;
   }
-  if(!modal.hidden)return;
+  if(!worldAvailable())return;
   if(panel){openWindow(panel);e.preventDefault();return;}
+  if(!modal.hidden&&modal.contains(e.target))return;
   if(e.altKey||e.ctrlKey||e.metaKey)return;
   if(key==='tab'){if(!e.repeat)targetNearest(e.shiftKey?-1:1);e.preventDefault();}
   if(key==='e'){interact();e.preventDefault();}
@@ -3063,7 +3092,7 @@ function resetCreatureImpact(mob){
  canvas.addEventListener('pointercancel',e=>startPointer.delete(e.pointerId));
  canvas.addEventListener('pointerup',e=>{
   const start=startPointer.get(e.pointerId);startPointer.delete(e.pointerId);
-  if(!modal.hidden||!start||Math.hypot(e.clientX-start.x,e.clientY-start.y)>14)return;
+  if(!worldAvailable()||!start||Math.hypot(e.clientX-start.x,e.clientY-start.y)>14)return;
   const rect=canvas.getBoundingClientRect();
   const x=(e.clientX-rect.left)/rect.width*2-1,y=-((e.clientY-rect.top)/rect.height*2-1);
   picker.setFromCamera(new THREE.Vector2(x,y),camera);
@@ -3091,7 +3120,7 @@ function resetCreatureImpact(mob){
  }
  function cancelAutoApproach(){approach=null;}
  function getApproachTarget(){
-  if(!modal.hidden||camp.casting||state.hp<=0||timeline.stompProgress>=0)return null;
+  if(!worldAvailable()||camp.casting||state.hp<=0||timeline.stompProgress>=0)return null;
   if(approach&&(!isLivingHostile(approach.target)||target!==approach.target||distance(approach.target)>APPROACH_RANGE))approach=null;
   // Auto Shot is a ranged stance: never drive a hunter into melee with the bow.
   // A manually selected ranged ability may still close only to its own range.
@@ -3107,6 +3136,9 @@ function resetCreatureImpact(mob){
  }
  function update(dt){
   clock+=dt;
+  if(dockSpeaker&&(state.hp<=0||!isQuestSpeakerInReach(dockSpeaker,modal.dataset.kind,distance))){
+   closeWindow();draw(false);
+  }
   itemTooltip.refresh();
   partyInterface.tick();
   if(forestAmbience.enabled){
@@ -3201,7 +3233,7 @@ function resetCreatureImpact(mob){
     const id=approach.abilityId;approach=null;castAction(id);
    }
   }
-  if(autoplay&&(!authenticatedProfile||isOnline())&&!approach&&modal.hidden&&!camp.casting&&swing<=0){
+  if(autoplay&&(!authenticatedProfile||isOnline())&&!approach&&worldAvailable()&&!camp.casting&&swing<=0){
    if(classId!=='hunter'||((hero.root.userData.walkBlend||0)<.05&&ITEM_CATALOG[state.equipment.weapon?.id]?.weaponKind==='bow')){if(hitEnemy(target))swing=classId==='hunter'?2:stats().speed;}
   }
   for(const mob of mobs){
@@ -3438,7 +3470,7 @@ function resetCreatureImpact(mob){
   getBattlefuryPose:()=>authenticatedProfile&&state.equipment.weapon?.id===BATTLEFURY_ITEM_ID?
    {...battlefuryTuning}:null,
   get combatActive(){return !!inCombat()},
-  get movementLocked(){return (!modal.hidden&&modal.dataset.kind!=='bag')||timeline.stompProgress>=0||
+  get movementLocked(){return (!worldAvailable()&&modal.dataset.kind!=='bag')||timeline.stompProgress>=0||
    ['casting','finishing'].includes(pendingServerGather?.phase)},
   getWindowView(){
    if(modal.hidden||!modal.className.split(' ').includes('world-sheet'))return null;
