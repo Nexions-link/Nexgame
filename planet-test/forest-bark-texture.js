@@ -17,7 +17,7 @@ function periodicNoise(x,y,periodX,periodY){
   (sample(0,1)*(1-u)+sample(1,1)*u)*v;
 }
 export const FOREST_BARK_TEXTURE_SIZE=Object.freeze({width:256,height:512});
-export function forestBarkPixel(u,v){
+export function forestBarkPixel(u,v,painted=false){
  if(!Number.isFinite(u)||!Number.isFinite(v))throw new RangeError('Invalid bark UV');
  u=wrap(u,1);v=wrap(v,1);
  // Three periodic octaves warp growth cracks in both directions, keeping the
@@ -25,6 +25,7 @@ export function forestBarkPixel(u,v){
  const coarse=periodicNoise(u*8,v*16,8,16);
  const medium=periodicNoise(u*24,v*48,24,48);
  const fine=periodicNoise(u*64,v*128,64,128);
+ if(painted)return paintedBark(u,v,coarse,medium,fine);
  const warp=.11*(coarse-.5)+.034*(medium-.5);
  // Long, crooked old-growth fissures, broken by transverse plate ridges.
  const grain=11*u+warp+.068*Math.sin(TAU*(2*v+u));
@@ -56,12 +57,41 @@ export function forestBarkPixel(u,v){
   .11*(fine-.5)-.43*primaryCrack-.20*secondaryCrack-.12*knot,.035,.98));
  return {color,relief};
 }
-export function buildForestBarkPixels(width=256,height=512){
+// Paint overlapping irregular slabs instead of repeating dark vertical stripes.
+ // Cell-local grain fades at shared edges so relief and albedo tile cleanly.
+function paintedBark(u,v,coarse,medium,fine){
+ const x=u*8+1.6*(coarse-.5)+.46*(medium-.5);
+ const xi=Math.floor(x),s=x-xi;
+ const column=hash(wrap(xi,8),17),next=hash(wrap(xi+1,8),17);
+ const shift=column*(1-smooth(s))+next*smooth(s);
+ const y=v*8+.78*shift+.64*(medium-.5)+.22*Math.sin(TAU*(u+v*3));
+ const yi=Math.floor(y),t=y-yi;
+ const plate=hash(wrap(xi,8),wrap(yi,8));
+ const edgeX=smooth(Math.min(s,1-s)*4.1);
+ const edgeY=smooth(Math.min(t,1-t)*5.75);
+ const plateWeight=edgeX*edgeY;
+ const swell=smooth(.19+.58*coarse+.22*medium);
+ // Uneven, interrupted transverse seams; softened shoulders register as grain.
+ const fracture=(1-edgeX)*(.29+.29*medium)+(1-edgeY)*edgeX*(.12+.27*coarse);
+ const groove=.061*Math.sin(TAU*(s*3+t*.72+medium*.28))*plateWeight;
+ const value=clamp(.47+.25*swell+plateWeight*(.055+.17*plate)-
+  fracture*.23+groove+(fine-.5)*.11,.28,.97);
+ const lichen=smooth((coarse*.67+fine*.33-.65)*4.4)*(.27+.73*plateWeight);
+ const color=[
+  Math.round(255*clamp(.94*value-.105*lichen)),
+  Math.round(255*clamp(.85*value+.025*lichen)),
+  Math.round(255*clamp(.76*value-.010*lichen)),255];
+ const relief=Math.round(255*clamp(.34+.23*swell+.29*plateWeight-
+  .43*fracture+groove+(fine-.5)*.13,.05,.97));
+ return {color,relief};
+}
+
+export function buildForestBarkPixels(width=256,height=512,{painted=false}={}){
  if(!Number.isInteger(width)||!Number.isInteger(height)||
   width<16||height<16||width>1024||height>1024)throw new RangeError('Invalid bark map size');
  const color=new Uint8Array(width*height*4),bump=new Uint8Array(width*height*4);
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-  const pixel=forestBarkPixel((x+.5)/width,(y+.5)/height);
+  const pixel=forestBarkPixel((x+.5)/width,(y+.5)/height,painted);
   const i=(y*width+x)*4;
   color.set(pixel.color,i);
   bump[i]=bump[i+1]=bump[i+2]=pixel.relief;bump[i+3]=255;
@@ -73,11 +103,11 @@ export function forestBarkQuality(quality='balanced',preview=false){
  return quality==='high'?{bump:true,bumpScale:.11}:
   {bump:true,bumpScale:.057};
 }
-export function createForestBarkTextures(THREE){
+export function createForestBarkTextures(THREE,{painted=false}={}){
  if(typeof THREE?.DataTexture!=='function')return null;
  let map=null,bumpMap=null;
  try{
-  const data=buildForestBarkPixels();
+  const data=buildForestBarkPixels(undefined,undefined,{painted});
   const create=(bytes,srgb)=>{
    const t=new THREE.DataTexture(bytes,data.width,data.height,THREE.RGBAFormat);
    t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;

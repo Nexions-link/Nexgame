@@ -38,11 +38,15 @@ test('quality preset avoids mobile bump cost while keeping color texture',()=>{
  class FakeDataTexture{
   constructor(bytes,w,h){this.image={data:bytes,width:w,height:h};this.repeat={set:(x,y)=>{this.tile=[x,y]}};}
  }
- const textures=createForestBarkTextures({
+ const THREE={
   DataTexture:FakeDataTexture,RGBAFormat:'RGBA',
   SRGBColorSpace:'srgb',NoColorSpace:'none',RepeatWrapping:'repeat',
   LinearMipmapLinearFilter:'mip',LinearFilter:'linear'
- });
+ };
+ const textures=createForestBarkTextures(THREE);
+ const painted=createForestBarkTextures(THREE,{painted:true});
+ assert.deepEqual(painted.map.tile,textures.map.tile);
+ assert.deepEqual(painted.bumpMap.tile,textures.bumpMap.tile);
  assert.equal(textures.map.colorSpace,'srgb');
  assert.equal(textures.bumpMap.colorSpace,'none');
  assert.deepEqual(textures.map.tile,[2,5]);
@@ -52,8 +56,28 @@ test('quality preset avoids mobile bump cost while keeping color texture',()=>{
 
 test('forest integration retains instancing and identical collider footprint',()=>{
  const source=readFileSync(new URL('../whispering-forest.js',import.meta.url),'utf8');
- assert.match(source,/createForestBarkTextures\(THREE\)/);
+ assert.match(source,/createForestBarkTextures\(THREE,\{painted:artRemaster\}\)/);
  assert.match(source,/bumpProfile|barkProfile/);
  assert.match(source,/new THREE\.InstancedMesh/);
  assert.doesNotMatch(source,/onBeforeCompile|ShaderMaterial/);
+});
+
+test('painted bark has irregular slabs and tiles on the same opaque atlas',()=>{
+ const original=buildForestBarkPixels(64,128),painted=buildForestBarkPixels(64,128,{painted:true});
+ assert.notDeepEqual(original.color,painted.color);
+ assert.deepEqual(painted,buildForestBarkPixels(64,128,{painted:true}));
+ assert.equal(original.color.byteLength,painted.color.byteLength);
+ assert.equal(original.bump.byteLength,painted.bump.byteLength);
+ for(let i=3;i<painted.color.length;i+=4){
+  assert.equal(painted.color[i],255);assert.equal(painted.bump[i],255);
+ }
+ for(let step=0;step<48;step++){
+  const t=(step+.15)/48;
+  for(const [a,b] of [[forestBarkPixel(0,t,true),forestBarkPixel(1,t,true)],
+   [forestBarkPixel(t,0,true),forestBarkPixel(t,1,true)]]){
+   assert.deepEqual(a,b);
+  }
+  assert.ok(Math.abs(forestBarkPixel(.0001,t,true).relief-forestBarkPixel(.9999,t,true).relief)<=2);
+  assert.ok(Math.abs(forestBarkPixel(t,.0001,true).relief-forestBarkPixel(t,.9999,true).relief)<=2);
+ }
 });

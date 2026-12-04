@@ -81,7 +81,7 @@ test('bark and crown detail are live, with no extra controls or network changes'
  const forest=readFileSync(new URL('../whispering-forest.js',import.meta.url),'utf8');
  const planet=readFileSync(new URL('../planet.js',import.meta.url),'utf8');
  assert.match(forest,/art:artRemaster/);
- assert.match(forest,/createForestBarkTextures\(THREE\)/);
+ assert.match(forest,/createForestBarkTextures\(THREE,\{painted:artRemaster\}\)/);
  assert.match(planet,/createWhisperingForest\(THREE,\{scene,radius:R,heightAt,r2Vegetation,artRemaster\}\)/);
  assert.doesNotMatch(forest,/new THREE\.ShaderMaterial|onBeforeCompile|createForestLibraryTree/);
 });

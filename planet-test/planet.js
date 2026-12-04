@@ -12,8 +12,8 @@ import {paintTrackedQuestOnMinimap,paintMinimapPlaces,paintTrackedQuestDestinati
 import {QUEST_GIVERS,trackedQuestMap} from './starter-quest-guidance.js?v=64626';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,readExpedition} from './expedition-quest.js?v=1';
 import {sphericalSlideStep} from './sphere-slide.js?v=1';
-import {forestTrailLatitude,forestLocalPoint,FOREST_ENTRANCE_LONGITUDE,FOREST_TRAIL_END} from './whispering-forest.js?v=31';
-import {createWhisperingForest,forestMoodAt} from './whispering-forest.js?v=31';
+import {forestTrailLatitude,forestLocalPoint,FOREST_ENTRANCE_LONGITUDE,FOREST_TRAIL_END} from './whispering-forest.js?v=64635';
+import {createWhisperingForest,forestMoodAt} from './whispering-forest.js?v=64635';
 import {createForestAtmosphere} from './forest-atmosphere.js?v=3';
 import {r2LightingProfile} from './r2-lighting.js?v=1';
 import {createSphericalDaylightRig} from './spherical-daylight.js?v=2';
