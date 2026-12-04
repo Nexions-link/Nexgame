@@ -42,3 +42,36 @@ test('hero mane varies across rows without adding meshes to the shared avatar ri
  assert.ok(fur(hero).every(o=>o.geometry===fur(villager)[0].geometry));
  assert.equal(hero.root.getObjectByName(mantleName),undefined);
 });
+
+test('Stonehorn has a distinct light costume with the same pose and picking joints',()=>{
+ installDom();
+ const scene=new THREE.Scene();
+ const plain=createTauren(THREE,scene);
+ const elder=createTauren(THREE,scene,{costume:'stonehorn'});
+ const mantle=elder.root.getObjectByName('ngw-stonehorn-mantle');
+ assert.ok(mantle);
+ assert.equal(mantle.parent,elder.chest);
+ assert.equal(mantle.geometry.index.count/3,448);
+ assert.equal(mantle.castShadow,false);
+ assert.equal(mantle.receiveShadow,false);
+ assert.equal(mantle.userData.cosmeticOnly,true);
+ const hit=[];mantle.raycast({},hit);assert.deepEqual(hit,[]);
+ assert.equal(elder.root.getObjectByName('ngw-stonehorn-beard').parent,elder.head);
+ assert.equal(elder.anatomy,null);
+ assert.ok(meshes(elder).length<meshes(plain).length);
+ const count=actor=>meshes(actor).reduce((sum,m)=>sum+(m.geometry.index?.count??m.geometry.attributes.position.count)/3,0);
+ assert.ok(count(elder)<count(plain));
+ assert.ok(mantle.geometry.attributes.position.array.every(Number.isFinite));
+ assert.ok(mantle.geometry.attributes.normal.array.every(Number.isFinite));
+ const existingMaps=new Set(meshes(plain).map(o=>o.material.map).filter(Boolean));
+ assert.ok(existingMaps.has(mantle.material.map));
+ assert.ok(meshes(elder).every(m=>!m.material.map||existingMaps.has(m.material.map)));
+ assert.equal(mantle.geometry,createTauren(THREE,scene,{costume:'stonehorn'}).root.getObjectByName(mantle.name).geometry);
+ assert.equal(createTauren(THREE,scene,{costume:'stonehorn',remotePlayer:true}).root.getObjectByName(mantle.name),undefined);
+ assert.equal(createTauren(THREE,scene,{costume:'quiet-reed'}).root.getObjectByName(mantle.name),undefined);
+ for(const key of ['body','chest','neck','head','tail'])assert.ok(elder[key].position.equals(plain[key].position),key);
+ for(const [arms,parts] of [[true,['shoulder','elbow','hand']],[false,['hip','knee','foot']]]){
+  const key=arms?'arms':'legs';
+  elder[key].forEach((limb,i)=>parts.forEach(part=>assert.ok(limb[part].position.equals(plain[key][i][part].position),part)));
+ }
+});

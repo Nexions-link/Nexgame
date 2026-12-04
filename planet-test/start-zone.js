@@ -10,7 +10,7 @@ import {createVillageVisuals} from './village-visuals.js?v=2';
 import {createTaurenVisualDetails} from './tauren-visual-details.js?v=8';
 import {createTaurenFurLockGeometry,carveTaurenHornRadius} from './tauren-hero-sculpt.js?v=3';
 import {createWindsweptMane} from './tauren-windswept.js?v=1';
-import {createFisherMantle} from './tauren-costume.js?v=1';
+import {createFisherMantle,createStonehornMantle} from './tauren-costume.js?v=2';
 import {createTaurenAnatomy} from './tauren-anatomy.js?v=4';
 import {getTaurenSurfaceMaps} from './tauren-fur-textures.js?v=2';
 import {hornPathPoints,hornRadius} from './tauren-horn-profile.js?v=1';
@@ -546,16 +546,19 @@ export function createTauren(THREE,scene,{fur=0x836144,clothColor=null,costume=n
  const box=(p,m,x,y,z,sx,sy,sz,cast=true)=>mesh(p,G.box,m,x,y,z,sx,sy,sz,cast);
  function rod(p,m,a,b,r=.08,r2=r,segments=7){const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),d=bv.clone().sub(av);const obj=mesh(p,new THREE.CylinderGeometry(r2,r,d.length(),segments),m,...av.clone().add(bv).multiplyScalar(.5).toArray());obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return obj}
 const fisher=costume==='quiet-reed';
-const windswept=artStyle==='windswept'&&!fisher;
+const elder=costume==='stonehorn'&&!player&&!remotePlayer;
+const windswept=artStyle==='windswept'&&!fisher&&!elder;
+const rounded=windswept||elder;
 const {pelt:taurenFurMap,muzzle:taurenMuzzleMap,horn:hornMap}=getTaurenSurfaceMaps(THREE);
-const taurenMaterials={mane:material(fisher?0x646256:0x36261d,{map:taurenFurMap}),muzzle:material(fisher?0xb7af90:0xc5a47b,{map:taurenMuzzleMap}),nose:material(0x503b30,{roughness:.65}),hoof:material(0x382e25),horn:material(0xffffff,{map:hornMap}),eye:material(0xc4944e,{roughness:.32}),hide:material(0x68442c,{map:outfit.leather,roughness:.88}),trim:material(0x9a7450),ivory:material(0xc7b28a)};
+const taurenMaterials={mane:material(fisher?0x646256:elder?0x8e8572:0x36261d,{map:taurenFurMap}),muzzle:material(fisher?0xb7af90:elder?0xc0ad8e:0xc5a47b,{map:taurenMuzzleMap}),nose:material(0x503b30,{roughness:.65}),hoof:material(0x382e25),horn:material(0xffffff,{map:hornMap}),eye:material(0xc4944e,{roughness:.32}),hide:material(0x68442c,{map:outfit.leather,roughness:.88}),trim:material(0x9a7450),ivory:material(0xc7b28a)};
 // Ring profiles form continuous tapered muscle volumes, instead of stacked balls.
 function taurenForm(parent,mat,rings,segments=14,power=1){
  return mesh(parent,createSmoothActorForm(THREE,rings,{segments:Math.max(16,segments),power}),mat);
 }
 function taurenHorn(parent,sign,heroSculpt=false){
- const curve=new THREE.CatmullRomCurve3(hornPathPoints(THREE,sign));
- const p=[],uv=[],ix=[],steps=24,sides=16,up=new THREE.Vector3(0,0,1);
+ const points=elder?[[.29,.28,0],[.67,.43,-.14],[1.08,.56,-.27],[1.36,.71,-.24],[1.44,.95,-.10]].map(([x,y,z])=>new THREE.Vector3(sign*x,y,z)):hornPathPoints(THREE,sign);
+ const curve=new THREE.CatmullRomCurve3(points);
+ const p=[],uv=[],ix=[],steps=elder?18:24,sides=elder?12:16,up=new THREE.Vector3(0,0,1);
  for(let i=0;i<=steps;i++){const t=i/steps,point=curve.getPoint(t),tangent=curve.getTangent(t),normal=new THREE.Vector3().crossVectors(tangent,up).normalize(),binormal=new THREE.Vector3().crossVectors(tangent,normal).normalize();
   for(let j=0;j<=sides;j++){const a=j/sides*TAU,r=heroSculpt?carveTaurenHornRadius(t,a,hornRadius(t)):hornRadius(t);const v=point.clone().addScaledVector(normal,Math.cos(a)*r).addScaledVector(binormal,Math.sin(a)*r);p.push(v.x,v.y,v.z);uv.push(j/sides,t)}
  }
@@ -568,16 +571,17 @@ function makeTauren({fur=0x836144,cloth=M.red,weapon=false,scale=1,heroSculpt=fa
  // Existing joints and mesh count are preserved.
  const lockGeometry=heroSculpt?createTaurenFurLockGeometry(THREE):G.cone;
  const flow=player||remotePlayer;
- const lockMaterial=heroSculpt?material(fisher?0x938e7d:flow?0x795b46:0x745443,{map:taurenFurMap,
+ const lockMaterial=heroSculpt?material(fisher?0x938e7d:elder?0x98907b:flow?0x795b46:0x745443,{map:taurenFurMap,
   vertexColors:true,roughness:.96}):T.mane;
  const kneeFurMaterial=heroSculpt?material(fur,{map:taurenFurMap,vertexColors:true}):pelt;
  // The shoulder hump rises above the low, forward-set bovine head.
- taurenForm(chest,pelt,windswept?
+ taurenForm(chest,pelt,rounded?
   [[-.24,.51,.37,.025],[.12,.62,.44,.03],[.49,.79,.53,.01],[.83,.91,.56,-.075],
    [1.12,.90,.53,-.115],[1.40,.68,.44,-.18],[1.57,.32,.27,-.23],[1.62,.12,.105,-.23]]:
   [[-.17,.47,.34,.03],[.15,.62,.43,.02],[.53,.89,.55,-.02],[.95,1.02,.6,-.12],[1.26,.87,.54,-.22],[1.49,.56,.39,-.28],[1.58,.2,.14,-.26]]);
- const maneBase=ell(chest,T.mane,0,.99,-.41,.72,.81,.40);
+ const maneBase=elder?null:ell(chest,T.mane,0,.99,-.41,.72,.81,.40);
  if(fisher)maneBase.visible=false;
+ if(elder)taurenForm(chest,T.mane,[[.75,.28,.126,-.47],[.95,.49,.185,-.47],[1.25,.56,.23,-.43],[1.48,.46,.17,-.37],[1.60,.23,.10,-.31],[1.63,.085,.044,-.28]],16);
  if(windswept){
   // Rounded underlayer closes the silhouette seen from the side; the
   // sculpted outer sheet contains the long coherent locks seen from behind.
@@ -586,7 +590,7 @@ function makeTauren({fur=0x836144,cloth=M.red,weapon=false,scale=1,heroSculpt=fa
   createWindsweptMane(THREE,chest,null);
  }
  // Pointed overlapping locks define the mane in profile and from behind.
- if(!windswept)for(let row=0;row<4;row++)for(let col=-2;col<=2;col++){
+ if(!rounded)for(let row=0;row<4;row++)for(let col=-2;col<=2;col++){
   const y=.35+row*.28,width=.22+row*.1,x=col*width*.42;
   if(flow){
    const stagger=Math.sin(col*2.7+row*4.2),edge=Math.abs(col);
@@ -602,16 +606,16 @@ function makeTauren({fur=0x836144,cloth=M.red,weapon=false,scale=1,heroSculpt=fa
   }
  }
  for(const s of [-1,1]){
-  if(!windswept)ell(chest,pelt,s*.44,.86,.33,.49,.36,.27).rotation.z=-s*.16;
-  rod(chest,T.hide,[s*.62,.95,.51],[s*.44,.12,.41],.053,.052);
-  for(let i=0;i<3;i++)ell(chest,T.ivory,s*(.6-i*.035),.77-i*.14,.57,.055,.064,.038);
+  if(!rounded)ell(chest,pelt,s*.44,.86,.33,.49,.36,.27).rotation.z=-s*.16;
+  if(!elder)rod(chest,T.hide,[s*.62,.95,.51],[s*.44,.12,.41],.053,.052);
+  if(!elder)for(let i=0;i<3;i++)ell(chest,T.ivory,s*(.6-i*.035),.77-i*.14,.57,.055,.064,.038);
  }
  // Broad brow, sloping forehead, cheekbones and a long square muzzle.
- taurenForm(head,pelt,windswept?
+ taurenForm(head,pelt,rounded?
   [[-.48,.16,.17,.27],[-.37,.31,.285,.28],[-.19,.408,.365,.22],[.06,.475,.40,.125],
    [.29,.462,.355,.025],[.44,.367,.28,-.025],[.56,.185,.15,-.06],[.61,.08,.07,-.075]]:
   [[-.44,.27,.23,.20],[-.29,.43,.33,.21],[.03,.5,.39,.1],[.31,.47,.36,.01],[.53,.36,.28,-.06],[.62,.15,.13,-.09]],16,.83);
- if(windswept){
+ if(rounded){
   // One rounded muzzle volume meets the jaw instead of stacked pads.
   taurenForm(head,T.muzzle,[[-.51,.125,.11,.58],[-.42,.285,.245,.64],
    [-.28,.367,.308,.666],[-.13,.377,.316,.672],[.024,.279,.239,.61],[.06,.16,.12,.57]],16,1.14);
@@ -622,42 +626,49 @@ function makeTauren({fur=0x836144,cloth=M.red,weapon=false,scale=1,heroSculpt=fa
   ell(head,T.nose,0,-.11,.94,.40,.135,.15);
  }
  // A fine mouth line and separate lower lip keep the snout readable at play distance.
- rod(head,T.nose,[-(windswept?.215:.32),-.40,.9],[windswept?.215:.32,-.40,.9],.012,.012,6);
+ rod(head,T.nose,[-(rounded?.215:.32),-.40,.9],[rounded?.215:.32,-.40,.9],.012,.012,6);
  for(const s of [-1,1]){
-  if(!windswept)ell(head,pelt,s*.39,-.12,.29,.19,.3,.23).rotation.z=-s*.2;
+  if(!rounded)ell(head,pelt,s*.39,-.12,.29,.19,.3,.23).rotation.z=-s*.2;
   const ear=group(head,s*.49,.27,-.12);ear.rotation.z=s*.18;
   ell(ear,pelt,s*.23,0,0,.37,.14,.17);ell(ear,T.muzzle,s*.25,.02,.117,.24,.074,.022);
   ell(head,T.mane,s*.25,.16,.388,.178,.103,.049).rotation.z=s*.18;
   // Readable eye socket, iris and pupil sit above the face surface. All three
   // must stay in FRONT of the surrounding skull/anatomy v2 at iPhone scale.
-  ell(head,T.ivory,s*.251,.135,.475,windswept?.079:.105,.047,.022);
-  ell(head,T.eye,s*.25,.134,.501,windswept?.055:.059,.047,.021);
+  ell(head,T.ivory,s*.251,.135,.475,rounded?.079:.105,.047,.022);
+  ell(head,T.eye,s*.25,.134,.501,rounded?.055:.059,.047,.021);
   ell(head,M.black,s*.247,.134,.523,.025,.034,.013);
-  const brow=ell(head,pelt,s*.27,.256,.418,windswept?.181:.222,windswept?.053:.073,.099);brow.rotation.z=s*.23;
-  ell(head,M.black,s*(windswept?.179:.245),-.095,windswept?1.047:1.06,windswept?.068:.092,windswept?.039:.046,.024).rotation.z=-s*.27;
+  const brow=ell(head,pelt,s*.27,.256,.418,rounded?.181:.222,rounded?.053:.073,.099);brow.rotation.z=s*.23;
+  ell(head,M.black,s*(rounded?.179:.245),-.095,rounded?1.047:1.06,rounded?.068:.092,rounded?.039:.046,.024).rotation.z=-s*.27;
   taurenHorn(head,s,heroSculpt);
   // Cheek locks fall into two bead-bound braids, animated independently below.
-  if(!windswept)for(let i=0;i<3;i++){const lock=mesh(head,lockGeometry,lockMaterial,s*(.42-i*.035),-.20-i*.14,.17,flow?.132:.17,flow?.49:.42,flow?.106:.16);lock.rotation.z=Math.PI+s*.2}
+  if(!rounded)for(let i=0;i<3;i++){const lock=mesh(head,lockGeometry,lockMaterial,s*(.42-i*.035),-.20-i*.14,.17,flow?.132:.17,flow?.49:.42,flow?.106:.16);lock.rotation.z=Math.PI+s*.2}
  }
  const fringe=mesh(head,lockGeometry,lockMaterial,0,.40,.15,.30,.40,.18);fringe.rotation.z=windswept?2.54:Math.PI;
+ if(elder){fringe.position.set(.085,.51,.19);fringe.scale.set(.30,.39,.19);fringe.rotation.set(-.30,0,-2.36);}
  if(windswept){
   fringe.position.set(-.12,.53,.215);fringe.scale.set(.205,.63,.115);
   fringe.rotation.set(-.38,.05,2.52);
  }
- const noseRing=mesh(head,new THREE.TorusGeometry(.115,.026,6,14),M.gold,0,-.28,1.067);noseRing.rotation.x=.1;
- if(windswept){noseRing.scale.setScalar(.78);noseRing.position.y=-.256;}
- if(fisher){noseRing.position.set(.84,.24,.055);noseRing.scale.setScalar(.78);noseRing.rotation.x=.2;}
- const beard=mesh(head,lockGeometry,lockMaterial,0,-.65,.44,fisher?.184:.24,fisher?.76:.58,fisher?.17:.23);beard.rotation.z=Math.PI;
- if(windswept){beard.scale.set(.185,.48,.16);beard.position.y=-.56;}
+ if(!elder){
+  const noseRing=mesh(head,new THREE.TorusGeometry(.115,.026,6,14),M.gold,0,-.28,1.067);noseRing.rotation.x=.1;
+  if(windswept){noseRing.scale.setScalar(.78);noseRing.position.y=-.256;}
+  if(fisher){noseRing.position.set(.84,.24,.055);noseRing.scale.setScalar(.78);noseRing.rotation.x=.2;}
+  const beard=mesh(head,lockGeometry,lockMaterial,0,-.65,.44,fisher?.184:.24,fisher?.76:.58,fisher?.17:.23);beard.rotation.z=Math.PI;
+  if(windswept){beard.scale.set(.185,.48,.16);beard.position.y=-.56;}
+ }else{
+  const beard=taurenForm(head,T.mane,[[-1.02,.036,.034,.34],[-.92,.109,.081,.38],[-.76,.188,.132,.43],
+   [-.58,.271,.161,.46],[-.42,.321,.164,.48],[-.30,.244,.092,.46]],16);
+  beard.name='ngw-stonehorn-beard';
+ }
  const braids=[];
- for(const s of [-1,1]){const b=group(head,s*.39,-.35,.25);taurenForm(b,T.mane,[[-.55,.065,.067],[-.40,.095,.09],[-.1,.12,.11],[.04,.12,.10]],8);for(let i=0;i<3;i++)ell(b,T.mane,s*(i%2?.025:-.025),-.13-i*.12,0,.12,.095,.1);mesh(b,G.cylinder,M.teal,0,-.43,0,.10,.13,.10);mesh(b,G.cylinder,M.gold,0,-.49,0,.103,.025,.103);braids.push(b)}
+ for(const s of [-1,1]){const b=group(head,s*.39,-.35,.25);taurenForm(b,T.mane,[[-.55,.065,.067],[-.40,.095,.09],[-.1,.12,.11],[.04,.12,.10]],8);if(!elder)for(let i=0;i<3;i++)ell(b,T.mane,s*(i%2?.025:-.025),-.13-i*.12,0,.12,.095,.1);mesh(b,G.cylinder,elder?T.trim:M.teal,0,-.43,0,.10,.13,.10);mesh(b,G.cylinder,M.gold,0,-.49,0,.103,.025,.103);braids.push(b)}
  // The plain travelling wraps are the base appearance, not equipped armor.
  mesh(body,G.cylinder,T.hide,0,-.055,.015,.64,.24,.46);box(body,M.gold,0,-.05,.48,.31,.24,.07);box(body,T.hide,0,-.05,.525,.17,.13,.035);
  for(const z of [-.4,.43]){const panel=group(body,0,0,z);panel.rotation.x=z>0?-.07:.07;taurenForm(panel,cloth,[[-.69,.37,.054],[-.53,.42,.055],[-.14,.50,.06]],16,.55);box(panel,T.trim,0,-.24,z>0?.069:-.069,.70,.08,.025);box(panel,T.ivory,0,-.44,z>0?.072:-.072,.065,.37,.025)}
  const arms=[];
  for(const s of [-1,1]){
   const shoulder=group(chest,s*.99,.96,-.035),elbow=group(shoulder,s*.13,-.69,.015),hand=group(elbow,s*.025,-.69,.035);
-  if(windswept){
+  if(rounded){
    taurenForm(shoulder,pelt,[[-.77,.221,.208,.025,s*.13],[-.55,.254,.251,.015,s*.095],
     [-.30,.316,.294,0,s*.035],[-.10,.345,.317,-.012,-s*.01],
     [.09,.286,.275,-.016,-s*.07],[.23,.155,.166,-.02,-s*.12],[.27,.063,.074,-.02,-s*.15]],16);
@@ -691,8 +702,9 @@ function makeTauren({fur=0x836144,cloth=M.red,weapon=false,scale=1,heroSculpt=fa
 }
 
   const actor=makeTauren({weapon:false,fur,cloth:clothColor===null?M.red:material(clothColor,{map:outfit.cloth}),heroSculpt:true});
-  actor.root.userData.surfaceRevision=windswept?'windswept-1':'smooth-actor-1';
+  actor.root.userData.surfaceRevision=windswept?'windswept-1':elder?'stonehorn-1':'smooth-actor-1';
   if(fisher)createFisherMantle(THREE,actor.chest,outfit.cloth);
+  if(elder)createStonehornMantle(THREE,actor.chest,outfit.cloth);
   if(classId==='hunter')equipHunterVisual(THREE,actor);
   // Refreshed anatomy attaches only to existing joints, without moving the
   // weapon/shield grips. Existing NPCs stay lightweight; remote players receive
