@@ -39,12 +39,14 @@ export function landscapeGroundPixel(x,z,preparedRoutes=[],{r2=false,art=false}=
  // Tangled grass tips and rough soil micro-grain.
  const grain=(flecks-.5)*16+(grit-.5)*11;
  r+=grain;g+=grain*.83;b+=grain*.63;
- let worn=0,roadEdge=0;
+ const paintApproach=art&&x>13&&x<67;
+ let worn=0,roadEdge=0,approachDistance=Infinity;
  for(const seg of preparedRoutes){
   // Bounding-box rejection keeps startup cheap even with smoothed roads.
   if(x<seg.minX||x>seg.maxX||z<seg.minZ||z>seg.maxZ)continue;
   const t=clamp01(((x-seg.ax)*seg.dx+(z-seg.az)*seg.dz)/seg.length2);
   const d=Math.hypot(x-seg.ax-seg.dx*t,z-seg.az-seg.dz*t);
+  if(paintApproach&&seg.forestApproach&&d<approachDistance)approachDistance=d;
   // Eroded, scalloped verges replace the old uniform strip width.
   const edge=(clump-.5)*.95+(mineral-.5)*.42+
    (flecks-.5)*.17;
@@ -71,6 +73,32 @@ export function landscapeGroundPixel(x,z,preparedRoutes=[],{r2=false,art=false}=
  const painted=art?paintVillageGround(base,{worn,earth,moss,dry,moisture,clump,
   mineral,flecks,grit,roadEdge}):null;
  const rgb=art?painted.map((v,i)=>v*.88+base[i]*.12):base;
+ // Only the eastern road to the forest. Fade back to the untouched surface
+ // before the spherical entrance blend starts; keep the track width and UVs.
+ if(approachDistance<5.2){
+  const reach=smooth(13,23,x)*(1-smooth(56,67,x));
+  const edgeBreak=(clump-.5)*.8+(mineral-.5)*.55+(flecks-.5)*.28;
+  const d=approachDistance+edgeBreak;
+  const edge=smooth(1.02,1.95,d)*(1-smooth(3.0,5.05,d));
+  const compact=(1-smooth(.25,1.76,d))*worn;
+  const rain=smooth(.3,.72,moisture*.62+.38*mineral);
+  const clay=smooth(.27,.72,clump*.44+mineral*.56);
+  // Worn mineral centre, irregular grass fingers and ochre crumbs along
+  // the shoulders. Flecks are bakes of the existing world-space signals.
+  const aggregate=(flecks-.5)*13+(grit-.5)*7;
+  const chips=smooth(.69,.93,flecks*.73+grit*.27);
+  const packed=compact*(.72+.28*clay),verge=edge*(.38+.62*clay);
+  const mottling=(mineral-.5)*13+(clump-.5)*10;
+  // Sparse gravel in uneven drifts at the shoulder. One low-frequency
+  // grain sample per painted texel, not an extra overlay or fine screen noise.
+  const shingle=noise(x*1.72-3,z*2.35+9);
+  const stones=(smooth(.67,.89,shingle)*22-smooth(.61,.86,1-shingle)*10)
+   *edge*(.5+.5*clay);
+  const n=reach*(aggregate*(.4*compact+.32*edge)+chips*9*edge+stones+mottling*packed);
+  rgb[0]+=reach*(packed*(10+15*clay-9*rain)+verge*(8*clay-8*(1-clay)))+n;
+  rgb[1]+=reach*(packed*(1+6*clay-10*rain)+verge*(10-6*rain))+n*.83;
+  rgb[2]+=reach*(packed*(-7+10*rain)+verge*(-3+8*moisture))+n*.60;
+ }
  return [Math.round(Math.max(0,Math.min(255,rgb[0]))),
   Math.round(Math.max(0,Math.min(255,rgb[1]))),
   Math.round(Math.max(0,Math.min(255,rgb[2]))),255];
