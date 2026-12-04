@@ -1,3 +1,4 @@
+import {createNaracheTotem} from './narache-totem-art.js?v=1';
 import {createOrc,equipHunterVisual} from './orc-avatar.js?v=64609';
 import {getActorOutfitMaps} from './actor-outfit-materials.js?v=1';
 import {createSmoothActorForm,getSmoothActorPrimitives} from './smooth-actor-geometry.js?v=1';
@@ -200,8 +201,11 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  }
  tent(11,-7,4.2,-.5);tent(-15,12,3.8,2.2);tent(13,16,3.4,-1.7);tent(-23,-15,3,.5);
  function totem(x,z,scale,crownLift=0){
-  const g=anchor(x,z);g.name=x===-3&&z===-5?'mentor-great-totem':'camp-totem';
-  g.scale.setScalar(scale);cyl(g,wood2,0,2.4+crownLift/2,0,.48,.65,4.8+crownLift);
+  const main=x===-3&&z===-5;
+  const g=anchor(x,z);g.name=main?'mentor-great-totem':'camp-totem';
+  g.scale.setScalar(scale);
+  if(main&&artRemaster){g.add(createNaracheTotem(THREE));return;}
+  cyl(g,wood2,0,2.4+crownLift/2,0,.48,.65,4.8+crownLift);
   for(let i=0;i<3;i++){const y=.9+i*1.25;cyl(g,i%2?teal:red,0,y,0,.53,.52,.26);box(g,bone,0,y+.43,.55,.66,.38,.13)}
   for(const sign of [-1,1]){const wing=box(g,teal,sign*1.1,4.3+crownLift,0,2,.35,.3);wing.rotation.z=sign*.15}
   ell(g,bone,0,5+crownLift,0,.55,.43,.45);
