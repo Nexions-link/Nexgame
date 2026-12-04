@@ -33,7 +33,8 @@ import {createForestLightPools,forestCanopyShadeAt,forestLightResponse} from './
 import {installTouchButtons,installSurfaceZoomGuard,createPointerJoystick} from './touch-input.js?v=2';
 import {installDraggableHudButton,SPELLBOOK_POSITION_KEY,MOUNT_POSITION_KEY} from './target-button-drag.js?v=3';
 import {createKeyboardMovement,isEditableTarget} from './keyboard-movement.js?v=1';
-import {createOfflineRpg} from './offline-rpg.js?v=64636';
+import {createOfflineRpg} from './offline-rpg.js?v=64639';
+import {questDockAllowsWorld} from './quest-dock.js?v=64639';
 import {createFishingHud} from './fishing-hud.js?v=3';
 import {createFishingScene} from './fishing-scene.js?v=3';
 import {createSphericalPresence} from './sphere-online.js?v=64612';
@@ -856,13 +857,14 @@ try {
 
   // Desktop-only keypresses feed the existing camera-relative joystick path.
   // Touch listeners, stick state and iPhone gestures remain unchanged.
-  const keyboard=createKeyboardMovement(window,document,{isGameActive:()=> $('modal')?.hidden!==false});
+  const worldInputAvailable=()=>questDockAllowsWorld($('modal'));
+  const keyboard=createKeyboardMovement(window,document,{isGameActive:worldInputAvailable});
   window.addEventListener('keydown', e => {
     if(isEditableTarget(e.target)||isEditableTarget(document.activeElement)||
        e.altKey||e.ctrlKey||e.metaKey)return;
     const k=String(e.key||'').toLowerCase();
-    if(k==='m'&&!e.repeat&&$('modal')?.hidden){e.preventDefault();mountControls.activate();return;}
-    if(/^[1-8]$/.test(k)&&!e.repeat&&$('modal')?.hidden){
+    if(k==='m'&&!e.repeat&&worldInputAvailable()){e.preventDefault();mountControls.activate();return;}
+    if(/^[1-8]$/.test(k)&&!e.repeat&&worldInputAvailable()){
       e.preventDefault();rpg.handleSlotKey(k);
     }
   });

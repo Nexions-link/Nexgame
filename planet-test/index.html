@@ -509,7 +509,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
     });
    }else{
     drag=null;
-    modal.setAttribute('aria-modal','true');
+    modal.setAttribute('aria-modal',String(!modal.classList.contains('quest-dock')));
     panel.style.removeProperty('--bag-left');
     panel.style.removeProperty('--bag-top');
    }
@@ -551,6 +551,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <link rel="stylesheet" href="./item-tooltip.css?v=64612">
 <link rel="stylesheet" href="./party-interface.css?v=64611">
 <link rel="stylesheet" href="./quest-journal.css?v=64613">
+<link rel="stylesheet" href="./quest-dock.css?v=64639">
 <link rel="stylesheet" href="./player-trade.css?v=64612">
 </head>
 <body>
@@ -636,7 +637,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </nav>
 
 
-<aside id="planetBuildWidget" data-build="0.6.46.38" aria-label="Версия сферической NexGameWorld">
+<aside id="planetBuildWidget" data-build="0.6.46.39" aria-label="Версия сферической NexGameWorld">
   <button id="planetVersionBadge" type="button" aria-expanded="false" aria-controls="planetBuildPanel" title="Версия и изменения NexGameWorld">
     <span>Alpha —</span>
     <span id="planetBuildNew" hidden></span>
@@ -773,7 +774,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <script src="./build-status.js?v=3" defer></script>
 <script type="module">
   // If a dependency fails to load, show a useful error instead of an endless sky.
-  import('./planet.js?v=64638').catch(error=>{
+  import('./planet.js?v=64639').catch(error=>{
     const loading=document.getElementById('loading');
     const failure=document.getElementById('failure');
     if(loading)loading.classList.add('is-done');
