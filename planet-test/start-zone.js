@@ -2,7 +2,7 @@ import {createNaracheTotem} from './narache-totem-art.js?v=1';
 import {createOrc,equipHunterVisual} from './orc-avatar.js?v=64609';
 import {getActorOutfitMaps} from './actor-outfit-materials.js?v=1';
 import {createSmoothActorForm,getSmoothActorPrimitives} from './smooth-actor-geometry.js?v=1';
-import {createLandscapeMap} from '../landscape.js?v=0.6.46.30';
+import {createLandscapeMap} from '../landscape.js?v=0.6.46.41';
 import {forestEntranceTilePixel} from './forest-ground-texture.js?v=9';
 import {createR2MaterialMaps} from './r2-materials.js?v=1';
 import {forestLocalPoint,forestTrailLatitude} from './whispering-forest.js?v=21';
@@ -343,11 +343,11 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   const curve=smoothRoute(route);
   return curve.slice(0,-1).map((a,i)=>({
    ax:a[0],az:a[1],bx:curve[i+1][0],bz:curve[i+1][1],
-   width:ri===4?2.25:ri===1?3.25:3.5
+   width:ri===4?2.25:ri===1?3.25:3.5,forestApproach:ri===1
   }));
  });
- // The original village texture is untouched except for the easternmost
- // entrance rim (68–84 m), where its pixels match the globe's meadow apron.
+ // Eastern road art fades out before the separate entrance rim (68–84 m),
+ // where the start tile follows the globe's woodland ground.
  const paintedMap=createLandscapeMap(THREE,routeSegments,1280,{
   r2:r2Materials,art:artRemaster,
   surfacePaint:artRemaster?(x,z,pixel)=>{
