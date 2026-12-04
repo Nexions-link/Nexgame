@@ -38,11 +38,15 @@ test('quality preset avoids mobile bump cost while keeping color texture',()=>{
  class FakeDataTexture{
   constructor(bytes,w,h){this.image={data:bytes,width:w,height:h};this.repeat={set:(x,y)=>{this.tile=[x,y]}};}
  }
- const textures=createForestBarkTextures({
+ const THREE={
   DataTexture:FakeDataTexture,RGBAFormat:'RGBA',
   SRGBColorSpace:'srgb',NoColorSpace:'none',RepeatWrapping:'repeat',
   LinearMipmapLinearFilter:'mip',LinearFilter:'linear'
- });
+ };
+ const textures=createForestBarkTextures(THREE);
+ const painted=createForestBarkTextures(THREE,{painted:true});
+ assert.deepEqual(painted.map.tile,textures.map.tile);
+ assert.deepEqual(painted.bumpMap.tile,textures.bumpMap.tile);
  assert.equal(textures.map.colorSpace,'srgb');
  assert.equal(textures.bumpMap.colorSpace,'none');
  assert.deepEqual(textures.map.tile,[2,5]);

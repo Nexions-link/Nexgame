@@ -64,9 +64,9 @@ function paintedBark(u,v,coarse,medium,fine){
  const xi=Math.floor(x),s=x-xi;
  const column=hash(wrap(xi,8),17),next=hash(wrap(xi+1,8),17);
  const shift=column*(1-smooth(s))+next*smooth(s);
- const y=v*12+.78*shift+.64*(medium-.5)+.22*Math.sin(TAU*(u+v*3));
+ const y=v*8+.78*shift+.64*(medium-.5)+.22*Math.sin(TAU*(u+v*3));
  const yi=Math.floor(y),t=y-yi;
- const plate=hash(wrap(xi,8),wrap(yi,12));
+ const plate=hash(wrap(xi,8),wrap(yi,8));
  const edgeX=smooth(Math.min(s,1-s)*4.1);
  const edgeY=smooth(Math.min(t,1-t)*5.75);
  const plateWeight=edgeX*edgeY;
@@ -112,7 +112,7 @@ export function createForestBarkTextures(THREE,{painted=false}={}){
    const t=new THREE.DataTexture(bytes,data.width,data.height,THREE.RGBAFormat);
    t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;
    t.wrapS=t.wrapT=THREE.RepeatWrapping;
-   t.repeat.set(2,painted?3:5);
+   t.repeat.set(2,5);
    t.generateMipmaps=true;
    t.minFilter=THREE.LinearMipmapLinearFilter;
    t.magFilter=THREE.LinearFilter;
