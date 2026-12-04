@@ -1,4 +1,5 @@
-import {mountCharacterCreation} from './planet-test/character-creation.js?v=64632';
+import {raceDisplayName} from './planet-test/race-identity.js?v=64642';
+import {mountCharacterCreation} from './planet-test/character-creation.js?v=64642';
 const API='https://api.nexions.ru/api/ngw';
 const $=id=>document.getElementById(id);
 const views=['login','register','recoveryCodes','recover','characters'];
@@ -153,7 +154,7 @@ async function loadCharacters(){
   const card=document.createElement('div');card.className='hero';
   const desc=document.createElement('div');
   const title=document.createElement('strong');title.textContent=character.nickname;
-  const detail=document.createElement('p');detail.className='hint';detail.textContent=(character.raceId==='orc'?'Орк':'Таурен')+' · '+(character.classId==='hunter'?'Охотник':'Воин')+' · уровень '+character.level;
+  const detail=document.createElement('p');detail.className='hint';detail.textContent=raceDisplayName(character.raceId)+' · '+(character.classId==='hunter'?'Охотник':'Воин')+' · уровень '+character.level;
   desc.append(title,detail);
   const button=document.createElement('button');button.type='button';button.textContent='Выбрать';
   button.addEventListener('click',()=>{

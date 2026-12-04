@@ -36,7 +36,7 @@ test('published atlas unifies creature and weapon collections, preserving legacy
  const atlas=read('bestiary/atlas.html'),viewer=read('bestiary/atlas.js'),style=read('bestiary/atlas.css');
  const catalog=read('bestiary/atlas-catalog.js');
  assert.match(home,/atlas\.html/);
- assert.match(weapon,/atlas\.html\?item=tauren-axe/);
+ assert.match(weapon,/atlas\.html\?item=wanderer-axe/);
  assert.match(atlas,/type="importmap"/);
  assert.match(atlas,/id="viewerCanvas"/);
  assert.match(atlas,/id="categories"/);
@@ -101,7 +101,7 @@ test('3D viewer uses the original GLB and allows editing its real mesh',()=>{
 test('axe GLB is righted in both atlas viewer and equipped character',()=>{
  const game=read('game.js'),viewer=read('bestiary/atlas.js'),page=read('bestiary/atlas.html');
  assert.match(game,/axe\.rotation\.copy\(old\.rotation\);axe\.scale\.copy\(old\.scale\)/);
- assert.match(viewer,/if\(entry\.id==='tauren-axe'\)current\.rotation\.x\+=Math\.PI/);
+ assert.match(viewer,/if\(entry\.id==='wanderer-axe'\)current\.rotation\.x\+=Math\.PI/);
  assert.match(page,/atlas\.js\?refresh=/);
 });
 

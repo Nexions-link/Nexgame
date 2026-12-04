@@ -22,9 +22,15 @@ export async function auditProduction({
   const response=await fetchImpl(endpoint,{
    cache:'no-store',signal:AbortSignal.timeout(timeoutMs),
    headers:{accept:format==='json'?'application/json':format==='script'?
-    'text/javascript,application/javascript':'text/plain'}
+    'text/javascript,application/javascript':format==='webp'?'image/webp':'text/plain'}
   });
   if(!response.ok)throw Error(new URL(endpoint).pathname+' HTTP '+response.status);
+  if(format==='webp'){
+   const data=Buffer.from(await response.arrayBuffer());
+   if(data.length<16||data.toString('ascii',0,4)!=='RIFF'||data.toString('ascii',8,12)!=='WEBP')
+    throw Error('Invalid public WebP: '+endpointUrl.pathname);
+   return;
+  }
   if(format==='script'){
    // Browser ES modules require a JavaScript MIME. A 200 HTML fallback
    // or a CDN error document is NOT a successful game release.
@@ -92,6 +98,19 @@ export async function auditProduction({
     !crownCode.includes('deciduousCrownData')||
     !meadowCode.includes('createSphericalMeadow'))
   throw Error('Public playable JS module graph is incomplete or stale');
+ const raceFactory=entryCode.match(/from ['"]\.\/(character-avatar\.js\?v=\d+)['"]/);
+ if(raceFactory){
+  const prefix='/nexgameworld/planet-test/';
+  const factory=await get(siteOrigin,prefix+raceFactory[1],'script');
+  const model=factory.match(/from ['"]\.\/(flintwalker-avatar\.js\?v=\d+)['"]/);
+  if(!model||!accountHtml.includes('Кремнеход')||!accountCode.includes('raceDisplayName'))
+   throw Error('Public Flintwalker creation screen or factory is stale');
+  const [avatar]=await Promise.all([
+   get(siteOrigin,prefix+model[1],'script'),
+   get(siteOrigin,prefix+'assets/characters/flintwalker-views.webp','webp')
+  ]);
+  if(!avatar.includes('ngw-flintwalker-v1'))throw Error('Live Flintwalker avatar is stale');
+ }
  if(!launcherHtml.includes("const local='./planet-test/'")||!launcherHtml.includes('account-play'))
   throw Error('Live Nexions.ru launcher is not the same-domain authenticated game');
  if(!gameCode.includes("from './start-zone.js?v=")||!houseCode.includes('export function buildHearthHouse'))

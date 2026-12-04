@@ -112,3 +112,25 @@ test('reject HTML errors or invalid module MIME instead of green audit',async()=
  };
  await assert.rejects(()=>auditProduction({fetchImpl:bad,expectedSha:SHA}),/invalid MIME/);
 });
+
+test('require the Flintwalker creation screen, model and a real atlas when the live entry uses the new factory',async()=>{
+ const root='/nexgameworld/planet-test/',fallback=mock();
+ const routes={
+  [root+'planet.js']:"import {createCharacterAvatar} from './character-avatar.js?v=64642'; import {a} from './start-zone.js?v=31';",
+  [root+'character-avatar.js']:"import {createFlintwalker} from './flintwalker-avatar.js?v=64642';",
+  [root+'flintwalker-avatar.js']:"const model='ngw-flintwalker-v1';",
+  '/nexgameworld/account.html':'<meta content="connect-src https://api.nexions.ru;">Кремнеход',
+  '/nexgameworld/account.js':"const API='https://api.nexions.ru/api/ngw';function raceDisplayName(){}"
+ };
+ let atlas=Buffer.from('RIFF0000WEBP1234');
+ const fetchImpl=async href=>{
+  const pathname=new URL(href).pathname;
+  if(pathname===root+'assets/characters/flintwalker-views.webp')
+   return {ok:true,status:200,arrayBuffer:async()=>atlas};
+  if(pathname in routes)return {ok:true,status:200,text:async()=>routes[pathname]};
+  return fallback(href);
+ };
+ assert.equal((await auditProduction({fetchImpl,expectedSha:SHA})).publishedSha,SHA);
+ atlas=Buffer.from('<html>fallback</html>');
+ await assert.rejects(()=>auditProduction({fetchImpl,expectedSha:SHA}),/Invalid public WebP/);
+});

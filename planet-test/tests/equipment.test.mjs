@@ -74,7 +74,7 @@ test('portrait character sheet exposes real slots beside model and weapon/shield
  assert.equal(h.rpg.movementLocked,false);
 });
 test('character identity and upcoming spell match each playable race and class',()=>{
- for(const [raceId,raceName] of [['hornfolk','ТАУРЕН'],['orc','ОРК']]){
+ for(const [raceId,raceName] of [['hornfolk','КРЕМНЕХОД'],['orc','ОРК']]){
   for(const [classId,className,nextSpell] of [['warrior','ВОИН','Рывок'],['hunter','ОХОТНИК','Залп']]){
    const profile={raceId,classId,nickname:'Следопыт',level:1,health:120,inventory:[],equipment:{}};
    const h=harness({authenticatedProfile:profile});

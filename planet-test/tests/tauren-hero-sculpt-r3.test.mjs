@@ -82,12 +82,12 @@ test('original rig, hands, animation, dimensions and inspector preview remain co
  assert.ok(hide&&pectorals.material.map);
  assert.strictEqual(pectorals.material.map,hide.material.map);
 });
-test('no model replacements or camera/equipment/network mutations',()=>{
+test('legacy sculpt remains available for regression checks; live game uses the race factory',()=>{
  const source=readFileSync(new URL('../start-zone.js',import.meta.url),'utf8');
  const world=readFileSync(new URL('../planet.js',import.meta.url),'utf8');
  assert.match(source,/heroSculpt:true/);
  assert.match(source,/createTaurenFurLockGeometry\(THREE\)/);
  assert.match(source,/taurenHorn\(head,s,heroSculpt\)/);
- assert.match(world,/createTauren\(THREE,scene,\{player:true,raceId:accountProfile\?\.raceId,classId:accountProfile\?\.classId\}\)/);
+ assert.match(world,/createCharacterAvatar\(THREE,scene,\{player:!isPortalPreview,raceId:accountProfile\?\.raceId,classId:accountProfile\?\.classId\}\)/);
  assert.doesNotMatch(source,/Skinning|GLTFLoader|addCollider/);
 });

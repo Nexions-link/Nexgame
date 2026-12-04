@@ -471,8 +471,8 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <div id="vignette"></div>
 <div id="hudTop" aria-label="Игровые панели персонажа цели и карты">
 <header id="playerFrame" class="frame">
- <div class="portrait" aria-hidden="true"><svg viewBox="0 0 80 80"><path fill="#dbcb9b" d="M25 29Q2 36 6 8Q14 24 27 20M55 29Q78 36 74 8Q66 24 53 20"/><path fill="#553925" d="M16 44L22 22L38 15L60 23L64 45L52 66L28 66Z"/><path fill="#98704c" d="M23 40L28 26L49 26L59 44L51 61L30 61Z"/><path fill="#392f25" d="M25 39L36 43L33 47L25 45M55 39L44 43L47 47L55 45"/><path fill="#be9469" d="M27 50Q40 45 53 50L55 61Q40 72 25 61Z"/><circle cx="34" cy="56" r="2" fill="#382e25"/><circle cx="47" cy="56" r="2" fill="#382e25"/><path d="M40 61L39 68L46 68" stroke="#cfaa5a" stroke-width="3" fill="none"/></svg><span id="levelBadge">1</span></div>
- <div class="player-info"><div class="unit-name"><span id="playerName">Странник</span><span id="className">Таурен · Воин</span></div><div class="bar health"><div id="hpFill"></div><span id="hpText">120 / 120</span></div><div class="bar rage" id="resourceBar" role="progressbar" aria-label="Ярость" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="rageFill"></div><span id="rageText">Ярость 0 / 100</span></div><div id="combatState">Готов к бою</div></div>
+ <div class="portrait" aria-hidden="true"><svg viewBox="0 0 80 80"><path fill="#603e2b" d="M22 30Q17 13 39 8Q62 8 61 29L57 43H26Z"/><path fill="#ab7f5a" d="M28 27L51 25 58 43 51 62 40 68 28 59 22 42Z"/><path fill="#827f73" d="M23 39L31 43 35 53 28 57 23 48M57 39L48 44 45 53 52 57 57 48"/><path fill="#3c3028" d="M29 36L37 38 36 42 29 40M52 36L44 38 45 42 52 40M34 55Q41 58 47 54L45 59H35Z"/><path fill="#4a786d" d="M24 59L40 68 52 59 66 64 74 80H7L14 65Z"/></svg><span id="levelBadge">1</span></div>
+ <div class="player-info"><div class="unit-name"><span id="playerName">Странник</span><span id="className">Кремнеход · Воин</span></div><div class="bar health"><div id="hpFill"></div><span id="hpText">120 / 120</span></div><div class="bar rage" id="resourceBar" role="progressbar" aria-label="Ярость" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="rageFill"></div><span id="rageText">Ярость 0 / 100</span></div><div id="combatState">Готов к бою</div></div>
 </header>
 <div id="targetFrame" class="frame" hidden>
  <button id="targetClear" aria-label="Снять цель" title="Снять цель">×</button>
@@ -502,7 +502,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </div>
 <div id="allyFrame" class="frame" hidden aria-label="Выбранный игрок">
  <button type="button" id="allyClear" aria-label="Снять выбор союзника">×</button>
- <strong id="allyName">Игрок</strong><span id="allyLevel">Таурен · Воин</span>
+ <strong id="allyName">Игрок</strong><span id="allyLevel">Кремнеход · Воин</span>
  <div class="ally-health"><span id="allyHpFill"></span></div>
  <span id="allyHpText">HP —</span>
  <div class="wow-ally-actions"><button type="button" id="allyInvite">Пригласить в группу</button><button type="button" id="allyActions" aria-label="Действия игрока" aria-haspopup="menu">⋮</button></div>
@@ -546,7 +546,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </nav>
 
 
-<aside id="planetBuildWidget" data-build="0.6.46.41" aria-label="Версия сферической NexGameWorld">
+<aside id="planetBuildWidget" data-build="0.6.46.42" aria-label="Версия сферической NexGameWorld">
   <button id="planetVersionBadge" type="button" aria-expanded="false" aria-controls="planetBuildPanel" title="Версия и изменения NexGameWorld">
     <span>Alpha —</span>
     <span id="planetBuildNew" hidden></span>
@@ -683,7 +683,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <script src="./build-status.js?v=3" defer></script>
 <script type="module">
   // If a dependency fails to load, show a useful error instead of an endless sky.
-  import('./planet.js?v=64641').catch(error=>{
+  import('./planet.js?v=64642').catch(error=>{
     const loading=document.getElementById('loading');
     const failure=document.getElementById('failure');
     if(loading)loading.classList.add('is-done');
