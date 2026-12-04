@@ -3,7 +3,48 @@
 import {scatterMeadow} from '../meadow.js?v=0.3.7.1';
 import {createWeatheredStoneGeometry} from './stone-surface.js?v=1';
 import {sculptMeadowGrass} from './r2-vegetation.js?v=1';
-export function meadowGrassBladeData({r2=false}={}){
+// Narache's meadow reads at the fixed mobile camera as many repeats of
+// the same stiff arrowhead. Vary height, curl and colour within each tuft
+// without subdividing it or increasing scatter density.
+const NARACHE_BLADES=[
+ // angle, height, base radius, shoulder reach, tip reach, half width, sideways curl
+ [.14,.58,.11,.21,.53,.049,.075],
+ [1.01,.71,.075,.15,.37,.056,-.08],
+ [2.26,.46,.115,.25,.58,.049,.071],
+ [2.93,.62,.06,.15,.34,.044,-.066],
+ [4.06,.40,.145,.29,.61,.056,-.057],
+ [5.21,.56,.11,.19,.49,.050,.093]
+];
+const ROOT_TONES=[[.36,.51,.28],[.38,.53,.26],[.41,.56,.28]];
+const SHOULDER_TONES=[[.56,.69,.36],[.53,.67,.38],[.58,.69,.34]];
+const TIP_TONES=[[.70,.78,.45],[.64,.75,.44],[.74,.79,.43]];
+
+function naracheMeadowBladeData(){
+ const positions=[],colors=[],normals=[];
+ for(let i=0;i<NARACHE_BLADES.length;i++){
+  const [a,h,base,belly,reach,width,curve]=NARACHE_BLADES[i];
+  const dx=Math.cos(a),dz=Math.sin(a),tx=-dz,tz=dx;
+  const point=(radial,y,lateral)=>[dx*radial+tx*lateral,y,dz*radial+tz*lateral];
+  const lean=(radial,vertical)=>{
+   const inv=1/Math.hypot(radial,vertical);
+   return [-dx*vertical*inv,radial*inv,-dz*vertical*inv];
+  };
+  const bY=h*(i%2===0?.55:.61);
+  const ROOT=lean(belly-base,bY),BLEND=lean(reach-base,h),TIP=lean(reach-belly,h-bY);
+  const root=ROOT_TONES[i%3],mid=SHOULDER_TONES[i%3],tip=TIP_TONES[i%3];
+  const left=point(base,0,width*.71),right=point(base,0,-width*.71);
+  const l=point(belly,bY,curve*.34+width),r=point(belly,bY,curve*.34-width*.79);
+  const end=point(reach,h,curve);
+  const push=(p,c,n)=>{positions.push(...p);colors.push(...c);normals.push(...n);};
+  push(left,root,ROOT);push(l,mid,BLEND);push(right,root,ROOT);
+  push(right,root,ROOT);push(l,mid,BLEND);push(r,mid,BLEND);
+  push(l,mid,BLEND);push(end,tip,TIP);push(r,mid,BLEND);
+ }
+ return {positions,colors,normals,bladeCount:NARACHE_BLADES.length};
+}
+
+export function meadowGrassBladeData({r2=false,artRemaster=false}={}){
+ if(artRemaster&&r2)return naracheMeadowBladeData();
  const positions=[],colors=[],bladeCount=6;
  const emit=(v,c)=>{positions.push(...v);colors.push(...c)};
  const tri=(a,b,c,ca,cb,cc)=>{emit(a,ca);emit(b,cb);emit(c,cc)};
@@ -27,11 +68,13 @@ export function meadowGrassBladeData({r2=false}={}){
  const data={positions,colors,bladeCount};
  return r2?sculptMeadowGrass(data):data;
 }
-function clumpGeometry(THREE,r2=false){
- const data=meadowGrassBladeData({r2}),geometry=new THREE.BufferGeometry();
+function clumpGeometry(THREE,r2=false,artRemaster=false){
+ const data=meadowGrassBladeData({r2,artRemaster}),geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.Float32BufferAttribute(data.positions,3));
  geometry.setAttribute('color',new THREE.Float32BufferAttribute(data.colors,3));
- geometry.computeVertexNormals();return geometry;
+ if(data.normals)geometry.setAttribute('normal',new THREE.Float32BufferAttribute(data.normals,3));
+ else geometry.computeVertexNormals();
+ return geometry;
 }
 export function meadowShrubLeafData(){
  const positions=[],colors=[];
@@ -98,9 +141,10 @@ export function createSphericalMeadow(THREE,{scene,getRadius,toNormal,heightAt,a
  const allowed=(x,z)=>Math.hypot(x+5,z-4)>8&&accept(x,z);
  const grassPoints=scatterMeadow({count:2800,attempts:7800,seed:17031,extent:69,
   accept:(x,z)=>allowed(x,z)});
- const grass=new THREE.InstancedMesh(clumpGeometry(THREE,r2Vegetation),new THREE.MeshStandardMaterial({
+ const grass=new THREE.InstancedMesh(clumpGeometry(THREE,r2Vegetation,artRemaster),new THREE.MeshStandardMaterial({
   color:0xffffff,roughness:1,side:THREE.DoubleSide,vertexColors:true
  }),grassPoints.length);
+ grass.name='NaracheMeadowGrass';
  scene.add(grass);layers.push({mesh:grass,points:grassPoints,mode:'grass'});
  const flowerPoints=scatterMeadow({count:455,attempts:4100,seed:69241,extent:65,
   accept:(x,z)=>allowed(x,z)&&Math.hypot(x+5,z-4)>13&&
