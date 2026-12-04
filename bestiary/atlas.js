@@ -102,6 +102,7 @@ function setAnimation(name){
  for(const b of $('animations').querySelectorAll('button'))b.classList.toggle('active',b.dataset.clip===name);
 }
 async function selectEntry(id){
+ if(id==='tauren-axe')id='wanderer-axe'; // Preserve existing Atlas bookmarks.
  const entry=ATLAS_ENTRIES.find(e=>e.id===id);if(!entry)return;activeId=id;paintEntries();
  $('entryNumber').textContent='№ '+entry.number;$('entryVersion').textContent=(entry.category==='candidates'?'КАНДИДАТ · ВНЕ ИГРЫ':'ОРИГИНАЛ')+' · v'+entry.version;
  $('entryName').textContent=entry.name;$('entrySubtitle').textContent=entry.subtitle;
@@ -128,7 +129,7 @@ async function selectEntry(id){
   if(current){scene.remove(current);current.traverse(o=>{if(o.isMesh){/* shared GLB loader cache may reuse textures; avoid disposal */}})}
   current=gltf.scene;
   // The exported axe's local up direction is inverted; align it for display.
-  if(entry.id==='tauren-axe')current.rotation.x+=Math.PI;
+  if(entry.id==='wanderer-axe')current.rotation.x+=Math.PI;
   if(entry.previewScale)current.scale.setScalar(entry.previewScale);
   scene.add(current);
   const bounds=new THREE.Box3().setFromObject(current);bounds.getCenter(center);const size=bounds.getSize(new THREE.Vector3());radius=Math.max(size.length()*.68,.9);

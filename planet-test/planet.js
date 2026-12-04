@@ -1,3 +1,4 @@
+import {createCharacterAvatar} from './character-avatar.js?v=64642';
 import * as THREE from 'three';
 import {screenMoveVector,turnTowardsAngle} from '../movement-controls.js?v=0.3.7.0';
 import {readPlanetView,writePlanetView} from './world-save.js?v=3';
@@ -33,7 +34,7 @@ import {createForestLightPools,forestCanopyShadeAt,forestLightResponse} from './
 import {installTouchButtons,installSurfaceZoomGuard,createPointerJoystick} from './touch-input.js?v=2';
 import {installDraggableHudButton,SPELLBOOK_POSITION_KEY,MOUNT_POSITION_KEY} from './target-button-drag.js?v=3';
 import {createKeyboardMovement,isEditableTarget} from './keyboard-movement.js?v=1';
-import {createOfflineRpg} from './offline-rpg.js?v=64640';
+import {createOfflineRpg} from './offline-rpg.js?v=64642';
 import {questDockAllowsWorld} from './quest-dock.js?v=64639';
 import {createFishingHud} from './fishing-hud.js?v=3';
 import {createFishingScene} from './fishing-scene.js?v=3';
@@ -47,7 +48,7 @@ import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?
 import {sampleChargeMotion,chargeTravelHeading,easeChargeHeading} from './charge-motion.js?v=1';
 import {sampleSphericalFooting} from './foot-placement.js?v=2';
 import {GRAPHICS_PRESETS,resolveGraphicsPreset,effectivePixelRatio,graphicsDensity} from './graphics-quality.js?v=2';
-import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,createTauren,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64641';
+import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64641';
 initStartZoneMath(THREE);
 
 // Independent pointer streams for joystick, UI buttons and camera gestures.
@@ -405,9 +406,7 @@ try {
   const forestWildflowers=isPortalPreview?null:createForestWildflowers(THREE,{scene,radius:R,heightAt,grassLayout:forestGroundLife.layout.grass});
   const forestUnderstory=isPortalPreview?null:createForestUnderstory(THREE,{scene,radius:R,heightAt});
   relocateInstances();
-  const hero=isPortalPreview?
-   createTauren(THREE,scene,{player:true,raceId:accountProfile?.raceId,classId:accountProfile?.classId}):
-   createTauren(THREE,scene,{player:true,artStyle:'windswept',raceId:accountProfile?.raceId,classId:accountProfile?.classId});
+  const hero=createCharacterAvatar(THREE,scene,{player:!isPortalPreview,raceId:accountProfile?.raceId,classId:accountProfile?.classId});
   const actor=hero.root;
   // Only a newly created, untouched character gets the camp showcase angle.
   // Returning characters and later respawns retain the existing camera rules.
@@ -624,7 +623,7 @@ try {
   });
   applyGraphicsQuality();
   let saveClock=0;
-  const rpg=createOfflineRpg({THREE,scene,hero,makeTauren:options=>createTauren(THREE,scene,options),playerNormal:()=>state.normal,
+  const rpg=createOfflineRpg({THREE,scene,hero,makeCharacter:options=>createCharacterAvatar(THREE,scene,options),playerNormal:()=>state.normal,
    getRadius:()=>R,toNormal:(x,z,r)=>localToNormalAt(x,z,r),
    toLocal:normalToLocal,heightAt,camera,canvas,preview:isPortalPreview,
    authenticatedProfile:accountProfile,canShowCooking:()=>!state.orbit});
@@ -673,7 +672,7 @@ try {
   rpg.setMountControls(mountControls);
   let fishingUiClock=0;
   const fishingVisual=accountMode&&!isPortalPreview?createFishingScene({
-   THREE,scene,hero,toNormal:localToNormalAt,heightAt,createGuide:()=>createTauren(THREE,scene,{costume:'quiet-reed',fur:0x655e51,clothColor:0x587162})
+   THREE,scene,hero,toNormal:localToNormalAt,heightAt,createGuide:()=>createCharacterAvatar(THREE,scene,{costume:'quiet-reed',fur:0x655e51,clothColor:0x587162})
   }):null;
   const fishingHud=createFishingHud({document,
    send:(kind,data)=>onlinePresence?.economy(kind,data)===true,
@@ -684,7 +683,7 @@ try {
   });
   const onlinePresence=isPortalPreview?null:createSphericalPresence({
     THREE,scene,
-    createAvatar:options=>createTauren(THREE,scene,{...options,artStyle:'windswept'}),
+    createAvatar:options=>createCharacterAvatar(THREE,scene,options),
     animateAvatar:animateSphericalTauren,
     getPosition:()=>({normal:state.normal.toArray(),heading:state.heading,radius:R,moving:presenceMoving}),
     getCharacter:()=>accountMode?{}:rpg.networkCharacter(),

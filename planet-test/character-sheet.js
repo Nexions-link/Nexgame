@@ -1,3 +1,4 @@
+import {raceDisplayName} from './race-identity.js?v=64642';
 import {levelProgress} from './level-progression.js';
 import {effectiveShield} from '../items.js?v=64604';
 import {getClassDefinition,getClassAbilities} from '../skills.js?v=64604';
@@ -64,7 +65,7 @@ export function renderCharacterSheet({
  const hero=document.createElement('header');hero.className='character-identity';
  const name=document.createElement('strong');name.textContent=profile?.nickname||'Странник';
  const subtitle=document.createElement('span');
- subtitle.textContent=(raceId==='orc'?'ОРК':'ТАУРЕН')+' · '+getClassDefinition(classId).name.toLocaleUpperCase('ru-RU')+' · УРОВЕНЬ '+state.level;
+ subtitle.textContent=raceDisplayName(raceId).toLocaleUpperCase('ru-RU')+' · '+getClassDefinition(classId).name.toLocaleUpperCase('ru-RU')+' · УРОВЕНЬ '+state.level;
  const progress=document.createElement('small');progress.textContent='Опыт '+state.xp+' / '+xpRequired(state.level)+' · '+pretty(state.gold)+' монет';
  hero.append(name,subtitle,progress);
  // Make levels 1–10 and the level-eight Charge unlock predictable without

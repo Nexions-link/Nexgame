@@ -1,14 +1,15 @@
+import {raceDisplayName} from './race-identity.js?v=64642';
 import {NARACHE_FIRE,NARACHE_BROTH,CAMP_COOKING_CAP} from './camp-cooking-data.js';
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {createHunterProjectiles} from './hunter-projectiles.js?v=64608';
 import {getBowReleasePose} from './bow-visual.js?v=64609';
 import {BOW_COMBAT_HOLD_SECONDS} from './bow-pose.js?v=64609';
-import {createPartyInterface,partyClassInfo} from './party-interface.js?v=64611';
+import {createPartyInterface,partyClassInfo} from './party-interface.js?v=64642';
 import {defaultHotbarForClass} from '../hotbar.js?v=64604';
 import {createChestSheet} from './chest-sheet.js?v=3';
 import {createCharacterPreview} from './character-preview.js?v=64608';
 import {createPlayerTradeUi,TRADE_BAG_MIME} from './player-trade-ui.js?v=64612';
-import {renderCharacterSheet} from './character-sheet.js?v=64604';
+import {renderCharacterSheet} from './character-sheet.js?v=64642';
 import {renderChiefRewardChoice} from './quest-reward-choice.js?v=1';
 import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64626';
 import {createQuestTracking} from './quest-tracking-state.js?v=64609';
@@ -132,7 +133,7 @@ function restore(){
   return safe;
  }catch{return initial();}
 }
-export function createOfflineRpg({THREE,scene,hero,makeTauren,playerNormal,getRadius,toNormal,toLocal,heightAt,camera,canvas,preview=false,authenticatedProfile=null,canShowCooking=()=>true}){
+export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,getRadius,toNormal,toLocal,heightAt,camera,canvas,preview=false,authenticatedProfile=null,canShowCooking=()=>true}){
  const hunterProjectiles=createHunterProjectiles(THREE,scene);
  const classId=authenticatedProfile?.classId==='hunter'?'hunter':'warrior';
  const classHotbar=defaultHotbarForClass(classId);
@@ -465,7 +466,7 @@ export function createOfflineRpg({THREE,scene,hero,makeTauren,playerNormal,getRa
   if(!ally||!isOnline())return false;
   $('allyName').textContent=ally.name||'Игрок';
   $('allyLevel').textContent='Уровень '+(ally.level||1)+' · '+
-   (ally.raceId==='orc'?'Орк':ally.raceId==='hornfolk'?'Таурен':'Игрок')+' · '+partyClassInfo(ally.classId).name;
+   raceDisplayName(ally.raceId,'Игрок')+' · '+partyClassInfo(ally.classId).name;
   const max=Number(ally.maxHp)||0,hp=Math.max(0,Number(ally.hp)||0);
   $('allyHpFill').style.width=(max>0?clamp(hp/max*100,0,100):0)+'%';
   $('allyHpText').textContent=max>0?Math.ceil(hp)+' / '+max:'HP —';
@@ -1097,15 +1098,14 @@ export function createOfflineRpg({THREE,scene,hero,makeTauren,playerNormal,getRa
  }
  function npc(kind,x,z,name){
   const root=new THREE.Group();root.name='planet-'+kind;group.add(root);
-  // Share the Tauren rig; only the village mentor gets his own costume.
-  // Preserve the lightweight portal preview and default scout fallback.
+  // Residents share the lightweight rig but keep individual palettes and sizes.
   const looks={
    mentor:{fur:0x725438,clothColor:0x427b70,scale:.95},
    vendor:{fur:0x665043,clothColor:0x987046,scale:.94},
    herbalist:{fur:0x978064,clothColor:0x9d7d50,scale:.89}
   };
   const appearance=looks[kind]||looks.mentor;
-  const npcActor=makeTauren(kind==='mentor'&&!preview?{...appearance,costume:'stonehorn'}:appearance);
+  const npcActor=makeCharacter({...appearance,npcStyle:kind,costume:kind==='mentor'?'stonehorn':null});
   npcActor.root.scale.setScalar(appearance.scale);
   root.add(npcActor.root);
   const tag=makeLabel(name,'#d9e2a1',25);tag.position.y=4.45;
@@ -2034,7 +2034,7 @@ function resetCreatureImpact(mob){
  function draw(refreshInteractive=true){
   const s=stats();state.hp=clamp(state.hp,0,s.maxHp);
   nameEl.textContent=authenticatedProfile?.nickname||'Странник';$('levelBadge').textContent=state.level;
-  $('className').textContent=(authenticatedProfile?.raceId==='orc'?'Орк':'Таурен')+' · '+getClassDefinition(classId).name;
+  $('className').textContent=raceDisplayName(authenticatedProfile?.raceId)+' · '+getClassDefinition(classId).name;
   $('hpFill').style.width=clamp(state.hp/s.maxHp*100,0,100)+'%';
   $('hpText').textContent=Math.ceil(state.hp)+' / '+s.maxHp;
   $('rageFill').style.width=state.resource+'%';

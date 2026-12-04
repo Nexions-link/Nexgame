@@ -1,18 +1,19 @@
+import {raceDisplayName} from './race-identity.js?v=64642';
 import * as THREE from './vendor/three.module.js';
-import {createTauren} from './start-zone.js?v=64632';
+import {createCharacterAvatar} from './character-avatar.js?v=64642';
 import {animateSphericalTauren} from './tauren-animation.js?v=64609';
 export function mountCharacterCreation(form){
  const host=form.querySelector('.creation-stage'),race=form.elements.raceId,klass=form.elements.classId;
  let renderer,scene,actor,camera,angle=-.24,last=0;
  const describe=()=>{
-  form.querySelector('.creation-race-description').textContent=race.value==='orc'?'Орки — могучие воины с зелёной кожей, тяжёлой челюстью и клыками.':'Таурены — рослые хранители равнин с рогами и густой гривой.';
+  form.querySelector('.creation-race-description').textContent=race.value==='orc'?'Орки — могучие воины с зелёной кожей, тяжёлой челюстью и клыками.':'Кремнеходы — следопыты Нараче. Каменные пластины защищают их кожу, а босыми ногами они чувствуют дрожь земли.';
   form.querySelector('.creation-class-description').textContent=klass.value==='hunter'?'Лук • Мана • Дальний бой\nАвтовыстрел, чародейский и оглушающий выстрелы с первого уровня. Залп — с 4-го, прицельный выстрел — с 8-го.':'Оружие • Ярость • Ближний бой\nРубящий удар и громовая поступь с первого уровня. Рывок — с 8-го.';
-  form.querySelector('.creation-title').textContent=(race.value==='orc'?'Орк':'Таурен')+' · '+(klass.value==='hunter'?'Охотник':'Воин');
+  form.querySelector('.creation-title').textContent=raceDisplayName(race.value)+' · '+(klass.value==='hunter'?'Охотник':'Воин');
  };
  const build=()=>{
   describe();if(!scene)return;
   if(actor){actor.root.removeFromParent();actor.root.traverse(o=>{if(o.geometry&&!o.geometry.userData?.actorShared)o.geometry.dispose();if(o.material)for(const m of [o.material].flat())m.dispose();});}
-  actor=createTauren(THREE,scene,{raceId:race.value,classId:klass.value,player:true,artStyle:'windswept'});
+  actor=createCharacterAvatar(THREE,scene,{raceId:race.value,classId:klass.value,player:true});
   // Creation previews the hunter's starting equipment before a profile exists.
   if(actor.root.userData.hunterBow)actor.root.userData.hunterBow.visible=true;
   actor.root.rotation.y=angle;

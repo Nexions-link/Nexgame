@@ -19,6 +19,7 @@ try{
   await page.locator(`label:has(input[value="${race}"])`).click();
   await page.locator(`label:has(input[value="${klass}"])`).click();
   await page.waitForTimeout(350);
+  assert.match(await page.locator('.creation-title').textContent(),race==='orc'?/^Орк ·/:/^Кремнеход ·/);
   assert.equal(await page.locator('.creation-stage').getAttribute('data-failed'),null);
   await page.screenshot({path:`artifacts/create-${race}-${klass}.png`,fullPage:true});
  }

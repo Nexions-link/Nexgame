@@ -84,7 +84,7 @@ export function harness({x=TRAINING_DUMMY.x,z=TRAINING_DUMMY.z-3,save={},authent
   camera.updateMatrixWorld(true);
  }
  position(x,z);
- const rpg=createOfflineRpg({THREE,scene,hero,makeTauren:opts=>createTauren(THREE,scene,opts),playerNormal:()=>normal,
+ const rpg=createOfflineRpg({THREE,scene,hero,makeCharacter:opts=>createTauren(THREE,scene,opts),playerNormal:()=>normal,
   getRadius:()=>261,toNormal:localToNormal,toLocal:normalToLocal,heightAt:()=>0,camera,canvas,authenticatedProfile});
  const get=id=>document.getElementById(id);
  function selectDummy(){rpg.targetNearest();if(get('targetName').textContent!==TRAINING_DUMMY.name)throw Error('Dummy not selected')}
