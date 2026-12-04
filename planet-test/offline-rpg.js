@@ -24,7 +24,7 @@ import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-pa
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
 // abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
 import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64600';
-import {createItemIcon,backpackArtwork} from './inventory-art.js?v=64633';
+import {createItemIcon} from './inventory-art.js?v=64633';
 import {createItemTooltip} from './item-tooltip.js?v=64612';
 import {interfaceShortcut} from './interface-shortcuts.js?v=64612';
 import {getAbilityRangeIndicator,getAbilityResourceIndicator} from './ability-range-visuals.js?v=2';
@@ -2216,6 +2216,12 @@ function resetCreatureImpact(mob){
    // resource-starved casts are already refused by the shared combat validator.
   }
  }
+ function paintBagMoney(money){
+  const amount=pretty(state.gold);
+  if(!money||money.textContent===amount)return;
+  money.textContent=amount;
+  money.setAttribute('aria-label','Монеты: '+amount);
+ }
  function renderModal(){
   const kind=modal.dataset.kind,title=$('mtitle'),body=$('mbody');
   // Keep the focused iPhone input mounted through HUD redraws and server/roster refreshes.
@@ -2236,8 +2242,11 @@ function resetCreatureImpact(mob){
   }
   if(kind==='battlefuryTuner'&&body.querySelector('.battlefury-tuner'))return;
   if(kind==='bag'){
-   const snapshot=JSON.stringify([state.inventory,state.equipment,state.level,state.gold]);
-   if(bagRenderSnapshot===snapshot&&body.querySelector('.inventory-grid'))return;
+   const snapshot=JSON.stringify([state.inventory,state.equipment,state.level,playerTrade.active]);
+   if(bagRenderSnapshot===snapshot&&body.querySelector('.inventory-grid')){
+    paintBagMoney(body.querySelector('.wow-money'));
+    return;
+   }
    bagRenderSnapshot=snapshot;
   }
   if(kind==='banditQuest'&&authenticatedProfile&&state.banditChiefQuest?.stage===2){
@@ -2256,7 +2265,7 @@ function resetCreatureImpact(mob){
   }
   // Save the scroll offset before clearing DOM. On iOS the old contents
   // may be removed by a server refresh while the player is comparing gear.
-  const previousBagScroll=kind==='bag'?body.scrollTop:0;
+  const previousBagScroll=kind==='bag'?(body.querySelector('.inventory-detail')?.scrollTop||0):0;
   const characterReuse=kind==='character'?{
    viewport:body.querySelector('.character-preview-viewport'),
    gesture:body.querySelector('.character-rotate')}:null;
@@ -2617,18 +2626,22 @@ function resetCreatureImpact(mob){
     // inspected item selected, and preserve scroll position across redraws.
     const bagScroll=previousBagScroll;
     const summary=document.createElement('div');summary.className='inventory-summary';
-    const contents=document.createElement('span');contents.textContent='Рюкзак путника';
     const free=document.createElement('span');free.className='wow-bag-free';
     free.textContent='Свободно: '+Math.max(0,12-state.inventory.length)+' / 12';
-    summary.append(contents,free);
+    const money=document.createElement('span');money.className='wow-money';money.title='Монеты';
+    paintBagMoney(money);summary.append(free,money);
     const grid=document.createElement('div');grid.className='inventory-grid';
+    const card=document.createElement('section');card.className='inventory-card';
+    const heading=document.createElement('strong');heading.className='inventory-item-title';heading.hidden=true;
     const detail=document.createElement('div');detail.className='inventory-detail';
+    const actions=document.createElement('div');actions.className='inventory-actions';actions.hidden=true;
+    card.append(heading,detail,actions);
     detail.textContent='Нажми на предмет, чтобы узнать подробности.';
     const dropHelp=document.createElement('small');
     dropHelp.className='ngw-bag-discard-help';
     dropHelp.textContent=playerTrade.active?
-     'Для обмена перетащите предмет в своё предложение или выберите его в окне обмена.':
-     'Удерживай предмет и перетащи за пределы рюкзака, чтобы удалить всю стопку.';
+     'Перетащи предмет в окно обмена.':
+     'Удержи и перетащи за край, чтобы выбросить.';
     for(let i=0;i<12;i++){
       const item=state.inventory[i],def=item&&ITEM_CATALOG[item.id];
       const cell=document.createElement('button');cell.type='button';
@@ -2637,6 +2650,7 @@ function resetCreatureImpact(mob){
        cell.style.setProperty('--item-quality-color',QUALITY_VISUALS[itemRarity(def.rarity)].color);}
       cell.setAttribute('aria-label',item?(def?.name||'Лечебный настой'):'Пустая ячейка '+(i+1));
       if(item){
+        cell.setAttribute('aria-pressed','false');
         const icon=createItemIcon(document,item.id,def,'slot-icon');
         if(item.id===BATTLEFURY_ITEM_ID){icon.classList.add('battlefury-icon');icon.innerHTML='';}
         const qty=document.createElement('span');qty.className='slot-count';qty.textContent=item.qty>1?item.qty:'';
@@ -2702,10 +2716,10 @@ function resetCreatureImpact(mob){
         cell.addEventListener('click',()=>{
           selectedBagSlot=i;selectedBagItemId=item.id;
           detail.replaceChildren();detail.scrollTop=0;
-          const name=document.createElement('strong');name.textContent=def?.name||'Лечебный настой';
-     if(def)name.style.color=QUALITY_VISUALS[itemRarity(def.rarity)].color;
+          actions.replaceChildren();
+          heading.hidden=false;heading.textContent=def?.name||'Лечебный настой';
+          heading.style.color=def?QUALITY_VISUALS[itemRarity(def.rarity)].color:'';
           const description=document.createElement('p');description.textContent=def?.description||'Восстанавливает здоровье';
-          detail.append(name);
           if(def?.slot){
            const comparison=compareEquipment(item.id,state.level,state.equipment);
            const stats=document.createElement('div');stats.className='ngw-item-stats';
@@ -2742,37 +2756,24 @@ function resetCreatureImpact(mob){
           for(const [label,action] of commands){
             const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=label;
             if(label==='Надеть')b.disabled=!compareEquipment(item.id,state.level,state.equipment).requirementsMet;
-            b.addEventListener('click',action);detail.append(b);
+            b.addEventListener('click',action);actions.append(b);
           }
-          for(const el of grid.children)el.classList.remove('active');
-          cell.classList.add('active');
+          actions.hidden=!commands.length;
+          for(const el of grid.children){
+           if(!el.classList.contains('active'))continue;
+           el.classList.remove('active');el.setAttribute('aria-pressed','false');
+          }
+          cell.classList.add('active');cell.setAttribute('aria-pressed','true');
         });
       }else{const dot=document.createElement('span');dot.className='slot-empty-mark';dot.textContent='·';cell.append(dot);}
       grid.append(cell);
     }
-    const footer=document.createElement('footer');footer.className='wow-bag-footer';
-    const currentBag=document.createElement('div');currentBag.className='wow-bag-current';
-    const bagIcon=document.createElement('span');bagIcon.className='wow-item-icon';
-    bagIcon.innerHTML=backpackArtwork;bagIcon.setAttribute('aria-hidden','true');
-    const bagLabel=document.createElement('span');
-    const bagName=document.createElement('strong');bagName.textContent='Рюкзак';
-    const capacity=document.createElement('small');capacity.textContent='12 ячеек';
-    bagLabel.append(bagName,capacity);currentBag.append(bagIcon,bagLabel);
-    const money=document.createElement('span');money.className='wow-money';money.textContent=pretty(state.gold);
-    money.setAttribute('aria-label','Монеты: '+pretty(state.gold));money.title='Монеты';
-    footer.append(currentBag,money);
-    body.append(summary,grid,footer,detail,dropHelp);
+    body.append(summary,grid,card,dropHelp);
     const selected=state.inventory[selectedBagSlot];
-    if(selected&&selected.id===selectedBagItemId)
+    if(selected&&selected.id===selectedBagItemId){
      grid.children[selectedBagSlot]?.click();
-    else{selectedBagSlot=-1;selectedBagItemId=null;}
-    body.scrollTop=bagScroll;
-    // Safari may perform scroll anchoring during the next layout pass.
-    // Restore only if this is still the same open bag, not after a user closes it.
-    if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{
-      if(!modal.hidden&&modal.dataset.kind==='bag'&&Math.abs(body.scrollTop-bagScroll)>1)
-       body.scrollTop=bagScroll;
-    });
+     detail.scrollTop=bagScroll;
+    }else{selectedBagSlot=-1;selectedBagItemId=null;}
   }else if(kind==='character'){
     renderCharacterSheet({
      document,body,profile:authenticatedProfile,state,stats:stats(),items:ITEM_CATALOG,

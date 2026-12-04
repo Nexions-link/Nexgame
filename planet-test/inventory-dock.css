@@ -1,0 +1,113 @@
+/* Backpack shares the quest dock palette without intercepting the rest of the world. */
+#modal:has(#panel.inventory-modal):not([hidden]){
+ display:block!important;background:transparent!important;backdrop-filter:none!important;pointer-events:none!important;
+}
+#modal #panel.inventory-modal{
+ position:fixed!important;inset:auto;left:var(--bag-left,50%)!important;top:var(--bag-top,50%)!important;
+ transform:translate(-50%,-50%)!important;display:flex!important;flex-direction:column;
+ box-sizing:border-box;width:min(256px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;
+ max-height:min(65dvh,430px)!important;margin:0!important;padding:0!important;
+ background:#18251fee!important;color:#f4eedc;border:1px solid #ad9d68!important;border-radius:12px!important;
+ box-shadow:0 7px 22px #080f0db3!important;animation:none!important;overflow:hidden!important;pointer-events:auto!important;
+}
+#modal #panel.inventory-modal::before,#modal #panel.inventory-modal::after,
+#panel.inventory-modal>.eyebrow,#panel.inventory-modal .ornament,#panel.inventory-modal .panel-corner{display:none!important}
+#modal #panel.inventory-modal #mtitle{
+ position:relative!important;inset:auto!important;display:flex!important;align-items:center;gap:8px;flex:none;box-sizing:border-box;
+ width:calc(100% - 46px)!important;min-height:44px!important;margin:0!important;padding:0 6px 0 12px!important;
+ color:#f5e8bd!important;background:transparent!important;border:0!important;box-shadow:none!important;
+ font:700 15px/1.2 system-ui,sans-serif!important;text-shadow:none!important;
+ cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+#modal #panel.inventory-modal #mtitle::after{content:"⋮⋮";margin-left:auto;letter-spacing:-2px;color:#b8cdb7;opacity:.8;pointer-events:none}
+#modal #panel.inventory-modal #mtitle:active{cursor:grabbing}
+#modal #panel.inventory-modal #modalClose{
+ position:absolute!important;inset:0 0 auto auto!important;display:grid!important;place-items:center;
+ width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;
+ padding:0!important;margin:0!important;box-sizing:border-box;border:0!important;border-radius:8px!important;
+ background:transparent!important;color:#e4ddc1!important;font:500 24px/1 system-ui,sans-serif!important;
+ box-shadow:none!important;text-shadow:none!important;z-index:2;touch-action:manipulation;
+}
+#modal #panel.inventory-modal #modalClose:focus-visible,#modal #panel.inventory-modal #modalClose:active{background:#b4c3a32b!important}
+#modal #panel.inventory-modal #mbody{
+ display:flex!important;flex-direction:column;flex:0 1 auto;min-height:0;gap:0;box-sizing:border-box;
+ width:100%;max-height:none!important;overflow:hidden!important;padding:0 10px 9px!important;
+}
+#modal #panel.inventory-modal .inventory-summary{
+ flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;
+ border-top:1px solid #afad7c55!important;margin:0!important;padding:6px 2px!important;
+ color:#c3cdb3!important;font:600 11px/1.3 system-ui,sans-serif!important;
+}
+#modal #panel.inventory-modal .wow-bag-free{color:inherit}
+#modal #panel.inventory-modal .wow-money{
+ flex:none;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;
+ color:#f1d894!important;font:700 12px/1.3 system-ui,sans-serif!important;font-variant-numeric:tabular-nums;
+}
+#modal #panel.inventory-modal .wow-money::after{
+ width:8px;height:8px;border-color:#e6ba64;background:#a77431;box-shadow:none;
+}
+#modal #panel.inventory-modal .inventory-grid{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;flex:none;
+ box-sizing:border-box;width:100%!important;gap:4px!important;justify-items:stretch!important;
+ border:0!important;background:none!important;box-shadow:none!important;margin:0 0 7px!important;padding:0!important;
+}
+#modal #panel.inventory-modal .inventory-slot{
+ box-sizing:border-box;width:100%!important;min-width:0!important;max-width:none!important;
+ height:auto!important;min-height:0!important;aspect-ratio:1.13;
+ padding:3px!important;flex-direction:row!important;gap:0!important;
+ border:1px solid var(--item-quality-color,#66745f)!important;border-radius:7px!important;
+ background:#111c17!important;box-shadow:none!important;
+}
+#modal #panel.inventory-modal .inventory-slot.empty{border-color:#63795e55!important;background:#202c22!important}
+#modal #panel.inventory-modal .slot-icon{width:100%!important;height:100%!important}
+#modal #panel.inventory-modal .slot-icon svg{object-fit:contain}
+#modal #panel.inventory-modal .slot-item-name{display:none!important}
+#modal #panel.inventory-modal .slot-count{
+ padding:0 3px;border-radius:3px;background:#111a14e8;color:#faf1d5;font:750 11px/1.25 system-ui,sans-serif;
+}
+#modal #panel.inventory-modal .inventory-slot.active{outline:2px solid #f9df9b!important;outline-offset:-2px}
+#modal #panel.inventory-modal .inventory-card{
+ display:flex;flex-direction:column;flex:0 1 auto;min-height:0;overflow:hidden;
+ border:1px solid #80927566;border-radius:7px;background:#223126;
+}
+#modal #panel.inventory-modal .inventory-item-title{
+ display:block;flex:none;padding:6px 7px 4px;color:#f5e8bd;
+ font:750 13px/1.25 system-ui,sans-serif;overflow-wrap:anywhere;
+}
+#modal #panel.inventory-modal .inventory-item-title[hidden],#modal #panel.inventory-modal .inventory-actions[hidden]{display:none}
+#modal #panel.inventory-modal .inventory-detail{
+ flex:0 1 auto;min-height:0!important;max-height:none;min-width:0;width:100%;box-sizing:border-box;
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;
+ -webkit-overflow-scrolling:touch;touch-action:pan-y;overflow-wrap:anywhere;
+ padding:5px 7px!important;background:transparent!important;border:0!important;box-shadow:none!important;
+ color:#d5ddc8!important;font:12px/1.35 system-ui,sans-serif!important;
+}
+#modal #panel.inventory-modal .inventory-detail p{color:#d5ddc8!important;font:12px/1.35 system-ui,sans-serif!important;margin:2px 0!important}
+#modal #panel.inventory-modal .ngw-item-stats{
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:2px 5px!important;
+ padding:0!important;margin:0 0 3px!important;
+}
+#modal #panel.inventory-modal .ngw-item-stat{font:11px/1.3 system-ui,sans-serif!important}
+#modal #panel.inventory-modal .ngw-gear-compare{
+ margin:3px 0!important;padding:4px 5px!important;background:#131f17!important;border-color:#63795e80!important;
+ font:11px/1.3 system-ui,sans-serif!important;
+}
+#modal #panel.inventory-modal .ngw-compare-row{display:block!important;padding:1px 0!important}
+#modal #panel.inventory-modal .inventory-actions{display:flex;flex:none;gap:5px;padding:3px 5px 5px}
+#modal #panel.inventory-modal .inventory-actions .choice{
+ flex:1 1 0;min-width:0;min-height:44px!important;margin:0!important;padding:4px!important;
+ border:1px solid #819872!important;border-radius:6px!important;background:#354a36!important;color:#f6eed5!important;
+ font:700 12px/1.15 system-ui,sans-serif!important;text-align:center;touch-action:manipulation;
+}
+#modal #panel.inventory-modal .inventory-actions .choice:disabled{opacity:.55}
+#modal #panel.inventory-modal .ngw-bag-discard-help{
+ flex:none;margin:5px 0 0!important;color:#b7c4a9!important;font:10px/1.25 system-ui,sans-serif!important;
+}
+@media (max-height:560px){
+ #modal #panel.inventory-modal{max-height:min(80dvh,430px)!important}
+ #modal #panel.inventory-modal .inventory-slot{aspect-ratio:1.4}
+}
+/* Touch already opens the details below the grid; don't stack a hover card over it. */
+@media (hover:none){
+ body:has(#modal:not([hidden]) #panel.inventory-modal) > #ngwItemTooltip{display:none!important}
+}
