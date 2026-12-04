@@ -66,7 +66,7 @@ test('bag comparison survives periodic HUD rerenders and server progress without
  first().click();
  const compare=()=>descendants(bag()).filter(x=>x.className?.includes('ngw-gear-compare'));
  assert.equal(compare().length,1);
- bag().scrollTop=165;
+ bag().querySelector('.inventory-detail').scrollTop=165;
  const preservedGrid=bag().querySelector('.inventory-grid');
  const preservedDetail=bag().querySelector('.inventory-detail');
  for(let i=0;i<20;i++){
@@ -74,7 +74,7 @@ test('bag comparison survives periodic HUD rerenders and server progress without
   h.rpg.draw();
   assert.equal(compare().length,1,'comparison must not vanish at refresh '+i);
   assert.equal(first().className.includes('active'),true);
-  assert.equal(bag().scrollTop,165);
+  assert.equal(preservedDetail.scrollTop,165);
   assert.equal(bag().querySelector('.inventory-grid'),preservedGrid,
    'Safari inventory nodes must never be detached during unchanged HUD refreshes');
   assert.equal(bag().querySelector('.inventory-detail'),preservedDetail,
@@ -123,4 +123,29 @@ test('potion charges show 0 and disable action then recover when inventory has s
  assert.equal(potion().querySelector('.planetItemQuantity').textContent,'3');
  assert.equal(potion().attributes['aria-disabled'],'false');
  assert.equal(potion().className.includes('is-unavailable'),false);
+});
+
+test('gold keeps bag nodes mounted and stack updates preserve the actual detail scroll',()=>{
+ const h=harness({save:{level:10,inventory:[{id:'feebleSword',qty:1},{id:'feather',qty:2}]}});
+ h.get('bag').click();
+ const body=h.get('mbody'),grid=()=>body.querySelector('.inventory-grid'),detail=()=>body.querySelector('.inventory-detail');
+ grid().children[0].click();
+ detail().scrollTop=53;
+ const mounted=detail();
+ h.rpg.state.gold+=3;h.rpg.draw();
+ assert.equal(detail(),mounted);
+ assert.equal(body.querySelector('.wow-money').textContent,'33');
+ assert.equal(detail().scrollTop,53);
+ h.rpg.state.inventory[1].qty=3;h.rpg.draw();
+ assert.notEqual(detail(),mounted);
+ assert.equal(detail().scrollTop,53);
+ assert.equal(grid().children[0].attributes['aria-pressed'],'true');
+ assert.ok(descendants(body.querySelector('.inventory-actions')).some(node=>node.textContent==='Надеть'));
+ grid().children[1].click();
+ assert.equal(detail().scrollTop,0);
+ assert.equal(grid().children[0].attributes['aria-pressed'],'false');
+ assert.equal(grid().children[1].attributes['aria-pressed'],'true');
+ h.rpg.state.inventory.pop();h.rpg.draw();
+ assert.equal(body.querySelector('.inventory-actions').hidden,true);
+ assert.match(detail().textContent,/Нажми/);
 });

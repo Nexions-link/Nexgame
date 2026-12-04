@@ -14,7 +14,7 @@ class Element {
   this.dataset={};this.hidden=false;this.textContent='';this.className='';this.events={};this.attributes={};
   const tokens=()=>new Set(this.className.split(' ').filter(Boolean));
   this.classList={add:(...v)=>{this.className=[...new Set([...tokens(),...v])].join(' ')},
-   remove:(...v)=>{this.className=[...tokens()].filter(t=>!v.includes(t)).join(' ')},
+   remove:(...v)=>{this.className=[...tokens()].filter(t=>!v.includes(t)).join(' ')},contains:v=>tokens().has(v),
    toggle:(v,force)=>{const next=force??!tokens().has(v);this.classList[next?'add':'remove'](v);return next}};
  }
  append(...children){this.children.push(...children)}

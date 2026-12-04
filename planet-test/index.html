@@ -379,101 +379,7 @@ html.portal-preview body > :not(#viewport):not(#loading):not(#failure):not(scrip
 html.portal-preview #viewport,html.portal-preview #viewport canvas{position:fixed;inset:0;width:100%!important;height:100%!important;touch-action:none!important}
 html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </style>
-<style id="ngw-floating-bag-v1">
-/* Backpack is a non-blocking, draggable HUD sheet; other dialogs stay modal. */
-#modal:has(#panel.inventory-modal):not([hidden]){background:transparent!important;backdrop-filter:none!important;pointer-events:none!important;display:block!important}
-#modal #panel.inventory-modal{position:fixed!important;left:var(--bag-left,50%)!important;top:var(--bag-top,50%)!important;transform:translate(-50%,-50%)!important;width:min(290px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important;max-height:min(68dvh,480px)!important;margin:0!important;padding:12px!important;pointer-events:auto!important;overflow:auto!important;touch-action:pan-y}
-#panel.inventory-modal #mtitle{font-size:17px!important;margin:0 35px 7px 0!important;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-#panel.inventory-modal #mtitle:active{cursor:grabbing}
-#panel.inventory-modal .eyebrow,#panel.inventory-modal .ornament,#panel.inventory-modal .panel-corner{display:none!important}
-#panel.inventory-modal #mbody{max-height:calc(min(68dvh,480px) - 54px)!important;overflow-y:auto!important}
-#panel.inventory-modal .inventory-summary{font-size:11px!important;padding:5px!important}
-#panel.inventory-modal .inventory-grid{gap:4px!important}
-#panel.inventory-modal .inventory-slot{min-width:0!important}
-
-/* Compact 4-column inventory: slots stay inside panel; details alone scroll. */
-#modal #panel.inventory-modal{
- display:flex!important;flex-direction:column!important;
- box-sizing:border-box;width:min(244px,calc(100vw - 24px))!important;
- max-width:calc(100vw - 24px)!important;
- max-height:min(68dvh,480px)!important;
- padding:9px 10px!important;overflow:hidden!important;
-}
-#panel.inventory-modal #mtitle{flex:0 0 auto;font-size:14px!important;line-height:1.2!important;margin:0 36px 6px 0!important}
-#panel.inventory-modal #mbody{
- display:flex!important;flex-direction:column!important;
- flex:1 1 auto;min-height:0;width:100%;min-width:0;max-height:none!important;overflow:hidden!important;
-}
-#panel.inventory-modal .inventory-summary{
- flex:0 0 auto;font:11px/1.35 system-ui,sans-serif!important;
- margin:0 0 6px!important;padding:0 0 6px!important;overflow-wrap:anywhere;
-}
-#panel.inventory-modal .inventory-grid{
- display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
- flex:0 0 auto;box-sizing:border-box;width:100%!important;min-width:0!important;
- gap:4px!important;margin:0 0 8px!important;justify-items:stretch!important;
-}
-#panel.inventory-modal .inventory-slot{
- box-sizing:border-box;width:100%!important;max-width:none!important;
- height:auto!important;min-height:0!important;aspect-ratio:1;
- padding:2px!important;flex-direction:row!important;gap:0!important;
-}
-#panel.inventory-modal .inventory-slot .slot-icon{font-size:23px!important;flex-shrink:0}
-#panel.inventory-modal .inventory-slot .slot-item-name{display:none!important}
-#panel.inventory-modal .inventory-detail{
- box-sizing:border-box;flex:1 1 auto;min-height:0!important;min-width:0;width:100%;
- overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
- overscroll-behavior:contain;touch-action:pan-y;overflow-wrap:anywhere;
- padding:7px 8px!important;font:12px/1.35 system-ui,sans-serif!important;
-}
-#panel.inventory-modal .inventory-detail>strong{display:block;font:700 12px/1.3 system-ui,sans-serif;margin:0 0 3px}
-#panel.inventory-modal .inventory-detail p{font:11px/1.35 system-ui,sans-serif!important;margin:4px 0!important}
-#panel.inventory-modal .ngw-item-equipped{font:11px/1.3 system-ui,sans-serif!important;margin:4px 0!important}
-#panel.inventory-modal .ngw-item-stats{
- grid-template-columns:repeat(2,minmax(0,1fr))!important;
- gap:2px 5px!important;padding:5px 6px!important;margin:4px 0!important;
-}
-#panel.inventory-modal .ngw-item-stat{font:11px/1.25 system-ui,sans-serif!important}
-#panel.inventory-modal .ngw-gear-compare{margin:5px 0!important;padding:6px!important;font:11px/1.3 system-ui,sans-serif!important}
-#panel.inventory-modal .ngw-gear-compare>strong{display:block;margin:0 0 4px!important;font-size:11px!important}
-#panel.inventory-modal .ngw-compare-row{
- display:grid!important;grid-template-columns:minmax(0,1fr) auto;
- gap:4px!important;align-items:baseline;padding:2px 0!important;
-}
-#panel.inventory-modal .ngw-compare-row span{min-width:0}
-#panel.inventory-modal .ngw-compare-row span:last-child{white-space:normal;overflow-wrap:anywhere}
-#panel.inventory-modal .inventory-detail button.choice{
- min-height:32px!important;margin:5px 0 0!important;padding:5px 9px!important;font-size:12px!important;
-}
-/* Clear grab handle: the whole decorated title strip is draggable, never the contents. */
-#panel.inventory-modal #mtitle{
- position:relative;box-sizing:border-box;display:flex!important;align-items:center;
- flex:0 0 auto;width:calc(100% - 31px)!important;min-height:30px!important;
- padding:5px 8px!important;margin:0 0 7px!important;
- border:1px solid #9a7a47;border-radius:3px;
- background:linear-gradient(180deg,#b69a62a6,#8b6a36a8);
- color:#3f2b19;font:normal 14px/1.2 Georgia,serif!important;
- cursor:grab;touch-action:none!important;
- user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-}
-#panel.inventory-modal #mtitle::after{
- content:"⋮⋮";margin-left:auto;letter-spacing:-2px;
- font:bold 13px/1 system-ui,sans-serif;color:#614925;
- opacity:.75;pointer-events:none;
-}
-#panel.inventory-modal #mtitle:active{cursor:grabbing}
-#panel.inventory-modal #modalClose{
- position:absolute!important;top:9px!important;right:10px!important;left:auto!important;
- float:none!important;display:grid!important;place-items:center;
- box-sizing:border-box;width:27px!important;height:27px!important;
- min-width:27px!important;max-width:27px!important;margin:0!important;padding:0!important;
- border:1px solid #b29059!important;border-radius:4px!important;
- background:linear-gradient(145deg,#7b4837,#442d27)!important;
- color:#f5ddad!important;font:bold 19px/1 system-ui,sans-serif!important;
- box-shadow:inset 0 1px 0 #c69a6b55,0 2px 5px #24160e66!important;
- touch-action:manipulation!important;z-index:20!important;
-}
-#panel.inventory-modal #modalClose:active{background:#8c3e32!important}
+<style id="ngw-bag-custom-icons">
 .slot-icon.battlefury-icon{display:inline-block!important;width:88%!important;height:88%!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff0b0%22%2F%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23e7a846%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237c321e%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M19%2059%2043%2010%22%20stroke%3D%22%233d231b%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M19%2059%2043%2010%22%20stroke%3D%22%23b98950%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M38%2014C25%205%2011%2013%205%2027c13-2%2021%206%2022%2017%209-8%2016-19%2011-30Z%22%20fill%3D%22url(%23m)%22%20stroke%3D%22%233b1b19%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M45%2010C54%208%2059%2017%2059%2026c-9-4-15%202-20%2011l-6-12Z%22%20fill%3D%22%23e9b65c%22%20stroke%3D%22%234a211b%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22m10%2026%2016%207M18%2015l15%209%22%20stroke%3D%22%23fff1b2%22%20stroke-width%3D%222%22%20opacity%3D%22.8%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat!important;font-size:0!important}
 </style>
 <script>
@@ -539,9 +445,11 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
   };
   handle.addEventListener('pointerup',finish);
   handle.addEventListener('pointercancel',finish);
-  addEventListener('resize',()=>{
+  const keepOnScreen=()=>{
    if(active())position=place(position?.x??innerWidth/2,position?.y??innerHeight/2);
-  });
+  };
+  addEventListener('resize',keepOnScreen);
+  if(typeof ResizeObserver==='function')new ResizeObserver(keepOnScreen).observe(panel);
   refresh();
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
@@ -552,6 +460,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <link rel="stylesheet" href="./party-interface.css?v=64611">
 <link rel="stylesheet" href="./quest-journal.css?v=64613">
 <link rel="stylesheet" href="./quest-dock.css?v=64639">
+<link rel="stylesheet" href="./inventory-dock.css?v=64640">
 <link rel="stylesheet" href="./player-trade.css?v=64612">
 </head>
 <body>
@@ -637,7 +546,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </nav>
 
 
-<aside id="planetBuildWidget" data-build="0.6.46.39" aria-label="Версия сферической NexGameWorld">
+<aside id="planetBuildWidget" data-build="0.6.46.40" aria-label="Версия сферической NexGameWorld">
   <button id="planetVersionBadge" type="button" aria-expanded="false" aria-controls="planetBuildPanel" title="Версия и изменения NexGameWorld">
     <span>Alpha —</span>
     <span id="planetBuildNew" hidden></span>
@@ -774,7 +683,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <script src="./build-status.js?v=3" defer></script>
 <script type="module">
   // If a dependency fails to load, show a useful error instead of an endless sky.
-  import('./planet.js?v=64639').catch(error=>{
+  import('./planet.js?v=64640').catch(error=>{
     const loading=document.getElementById('loading');
     const failure=document.getElementById('failure');
     if(loading)loading.classList.add('is-done');
