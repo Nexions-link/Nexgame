@@ -25,7 +25,7 @@ import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-pa
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
 // abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
 import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64600';
-import {createItemIcon} from './inventory-art.js?v=64649';
+import {createItemIcon} from './inventory-art.js?v=64650';
 import {createItemTooltip} from './item-tooltip.js?v=64612';
 import {interfaceShortcut} from './interface-shortcuts.js?v=64612';
 import {getAbilityRangeIndicator,getAbilityResourceIndicator} from './ability-range-visuals.js?v=2';
@@ -47,8 +47,8 @@ import {DAGGER_TUNER_DEFAULTS} from '../dagger-tuner.js?v=0.3.7.0';
 import {SHIELD_TUNER_DEFAULTS} from '../shield-tuner.js?v=0.3.7.0';
 import {GATHER_QUESTS,GATHER_RESPAWN_SECONDS,OFFLINE_CHEST,createGatherWorld} from './gather-world.js?v=64609';
 import {BANDIT_WEAPON_ITEM,BANDIT_WEAPON_REQUIRED,BANDIT_WEAPON_RESPAWN_SECONDS,createBanditWeaponWorld} from './bandit-weapons.js?v=1';
-import {createCampActions} from './camp-actions.js?v=64613';
-import {paintCastBar,hideCastBar} from './cast-bar.js?v=64613';
+import {createCampActions} from './camp-actions.js?v=64650';
+import {paintCastBar,hideCastBar} from './cast-bar.js?v=64650';
 import {createTargetAttackCue} from './target-attack-cue.js?v=1';
 import {createTargetAttackHud} from './target-attack-hud.js?v=1';
 import {OFFLINE_RPG_SAVE_KEY,clearOfflineProgress} from './progress-reset.js?v=1';
@@ -2668,7 +2668,6 @@ function resetCreatureImpact(mob){
       if(item){
         cell.setAttribute('aria-pressed','false');
         const icon=createItemIcon(document,item.id,def,'slot-icon');
-        if(item.id===BATTLEFURY_ITEM_ID){icon.classList.add('battlefury-icon');icon.innerHTML='';}
         const qty=document.createElement('span');qty.className='slot-count';qty.textContent=item.qty>1?item.qty:'';
         cell.append(icon,qty);
         if(authenticatedProfile){
