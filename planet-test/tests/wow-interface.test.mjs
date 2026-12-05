@@ -101,3 +101,20 @@ test('both cooked meals have distinct illustrations in actual backpack slots',()
  for(const drawing of drawings)assert.notEqual(drawing,itemArtwork('unknown'));
  assert.deepEqual(icons.map(icon=>icon.innerHTML),drawings);
 });
+
+test('approved Narache paintings are distinct local, lightweight WebP assets; other fish keep their SVGs',()=>{
+ const ids=['willowFishingRod','silverfinDace','naracheFishBroth','emberDace'];
+ const drawings=ids.map(id=>itemArtwork(id));
+ assert.equal(new Set(drawings).size,4);
+ let bytes=0;
+ for(const drawing of drawings){
+  const payload=drawing.match(/href="data:image\/webp;base64,([A-Za-z0-9+/=]+)"/)?.[1];
+  assert.ok(payload);
+  const buffer=Buffer.from(payload,'base64');
+  assert.equal(buffer.toString('ascii',0,4),'RIFF');
+  assert.equal(buffer.toString('ascii',8,12),'WEBP');
+  bytes+=buffer.length;
+ }
+ assert.ok(bytes<14_000);
+ for(const id of ['naracheLakePerch','reedCarp'])assert.doesNotMatch(itemArtwork(id),/data:image/);
+});
