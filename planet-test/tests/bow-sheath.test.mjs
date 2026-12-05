@@ -142,6 +142,21 @@ for(const raceId of ['orc','hornfolk']){
   }
  });
 
+ test(`${raceId}: mounted ankles stay near their stirrups at rest and in the gait`,()=>{
+  const {actor}=hunter(raceId);
+  for(const [time,travelled] of [[0,0],[.35,.10],[.75,.10]]){
+   pose(actor,{time});
+   syncForestWolfMount(THREE,actor,{riding:true,time,travelled,heading:.3});
+   actor.root.updateMatrixWorld(true);
+   const tack=actor.root.getObjectByName('SaddleAndHarness');
+   for(const [i,leg] of actor.legs.entries()){
+    const ankle=tack.worldToLocal(leg.foot.getWorldPosition(new THREE.Vector3()));
+    const stirrup=new THREE.Vector3(i===0?-.628:.628,1.185,-.19);
+    assert.ok(ankle.distanceTo(stirrup)<.19,'ankle remains close to the stirrup, not behind the blanket');
+   }
+  }
+ });
+
  test(`${raceId}: repeated back/hand switches do not drift transforms or duplicate anchors`,()=>{
   const {actor,bow,anchor}=hunter(raceId);
   pose(actor);

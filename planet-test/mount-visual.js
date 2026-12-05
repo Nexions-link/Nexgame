@@ -121,10 +121,12 @@ export function syncForestWolfMount(THREE,actor,{riding=false,time=0,travelled=0
   const leg=actor.legs[i],sign=i===0?-1:1;
   leg.hip.position.y+=offset;
   leg.hip.position.x=visual.originalHipX[i]+sign*.22;
-  leg.hip.rotation.x=.63;
-  leg.hip.rotation.z=sign*.19;
-  leg.knee.rotation.x=1.18;
-  leg.foot.rotation.x=-1.12;
+  // Point the knees forward and lower the ankles into the stirrups,
+  // rather than trailing both feet behind the saddle blanket.
+  leg.hip.rotation.x=-.40;
+  leg.hip.rotation.z=sign*.24;
+  leg.knee.rotation.x=1.56;
+  leg.foot.rotation.x=-1.05;
   leg.foot.rotation.z=0;
  }
  // The seated silhouette tilts forward into the saddle while the wolf runs.
