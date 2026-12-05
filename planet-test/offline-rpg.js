@@ -1,5 +1,6 @@
 import {raceDisplayName} from './race-identity.js?v=64642';
-import {NARACHE_FIRE,NARACHE_BROTH,NARACHE_DACE,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64647';
+import {NARACHE_FIRE,NARACHE_BROTH,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64647';
+import {COOKING_UI_RECIPES,cookingUiBlock,createProfessionsPanel} from './professions-panel.js?v=64651';
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {createHunterProjectiles} from './hunter-projectiles.js?v=64608';
 import {getBowReleasePose} from './bow-visual.js?v=64609';
@@ -27,7 +28,7 @@ import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-pa
 import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64600';
 import {createItemIcon} from './inventory-art.js?v=64650';
 import {createItemTooltip} from './item-tooltip.js?v=64612';
-import {interfaceShortcut} from './interface-shortcuts.js?v=64612';
+import {interfaceShortcut} from './interface-shortcuts.js?v=64651';
 import {getAbilityRangeIndicator,getAbilityResourceIndicator} from './ability-range-visuals.js?v=2';
 import {levelExperienceRequirement,earnedExperienceSince} from './level-progression.js?v=1';
 import {compareEquipment,itemStatRows,formatBagEquipmentChanges} from './equipment-comparison.js?v=64604';
@@ -174,24 +175,45 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  }
  let cookingSkill=0,cookingSerial=null,cookingPending=null,cookingDisplay='';
  const cookHud=$('campCooking'),cookDetail=$('campCookingDetail');
- const recipes=[
-  {food:NARACHE_BROTH,cook:'cookNaracheBroth',eat:'eatNaracheBroth',button:$('campCookingAction'),fish:['Окунь','карп']},
-  {food:NARACHE_DACE,cook:'cookNaracheDace',eat:'eatNaracheDace',button:$('campCookingDace'),fish:['Елец']}
- ];
+ const recipes=COOKING_UI_RECIPES.map(recipe=>({...recipe,
+  button:$(recipe.food.id===NARACHE_BROTH.id?'campCookingAction':'campCookingDace')}));
+ const professions=createProfessionsPanel({document,items:ITEM_CATALOG,cook:cookingAction});
+ let professionsReturnFocus=null,lastProfessionsState='';
+ function professionsSnapshot(){
+  const connected=!!(authenticatedProfile&&cookingSerial!==null&&isOnline());
+  const point=connected&&getRadius()===261&&state.hp>0&&canShowCooking()&&player();
+  const near=!!(point&&Math.hypot(point.x-NARACHE_FIRE.x,point.z-NARACHE_FIRE.z)<=NARACHE_FIRE.range);
+  return {connected,near,resting:near&&!inCombat()&&clock-lastCombatAt>=5,
+   learned:state.fishing?.stage===2,fishing:state.fishing,skill:cookingSkill,
+   count:itemCount,pending:cookingPending?.kind,refresh:professionsSnapshot};
+ }
+ function refreshProfessions(body,context=professionsSnapshot(),force=false){
+  const key=JSON.stringify([context.connected,context.near,context.resting,context.fishing?.stage,
+   context.fishing?.skill,context.fishing?.questFish,context.skill,context.pending,
+   ...recipes.flatMap(r=>r.food.ingredients.map(({id})=>itemCount(id)))]);
+  if(!force&&key===lastProfessionsState)return;
+  lastProfessionsState=key;
+  professions.update(body,context);
+ }
  for(const recipe of recipes){
   recipe.titleNode=recipe.button?.querySelector('span');recipe.noteNode=recipe.button?.querySelector('small');
  }
  const foodForItem=id=>recipes.find(({food})=>food.id===id);
  function paintCooking(){
   if(!cookHud)return;
-  const point=authenticatedProfile&&cookingSerial!==null&&isOnline()&&getRadius()===261&&
-   modal.hidden&&state.hp>0&&canShowCooking()&&player();
-  const near=point&&Math.hypot(point.x-NARACHE_FIRE.x,point.z-NARACHE_FIRE.z)<=NARACHE_FIRE.range;
-  const hidden=!near;
+  if(!modal.hidden&&modal.dataset.kind!=='professions'){
+   if(!cookHud.hidden)cookHud.hidden=true;
+   return;
+  }
+  const context=professionsSnapshot();
+  const hidden=!context.near||!modal.hidden;
   if(cookHud.hidden!==hidden)cookHud.hidden=hidden;
-  if(!near)return;
-  const ready=state.fishing?.stage===2;
-  const resting=!inCombat()&&clock-lastCombatAt>=5;
+  if(!modal.hidden){
+   const body=$('mbody');
+   if(body.querySelector('.ngw-professions'))refreshProfessions(body,context);
+  }
+  if(hidden)return;
+  const {learned:ready,resting}=context;
   const label=!ready?'Сначала заверши «Первую поклёвку».':
    'Кулинария '+cookingSkill+'/'+CAMP_COOKING_CAP+(resting?'':' · только вне боя');
   if(cookingDisplay!==label){cookDetail.textContent=label;cookingDisplay=label;}
@@ -199,19 +221,19 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
    if(!button)continue;
    const locked=cookingSkill<food.skillRequired;
    const counts=food.ingredients.map(({id})=>itemCount(id));
-   const disabled=!ready||!resting||locked||!!cookingPending||food.ingredients.some(({qty},i)=>counts[i]<qty);
+   const disabled=!!cookingUiBlock(food,context);
    const name=cookingPending?.kind===cook?'Готовим…':food.name+(food.yield>1?' ×'+food.yield:'');
    const note=locked?'Навык '+food.skillRequired:fish.map((label,i)=>label+' '+counts[i]+'/'+food.ingredients[i].qty).join(' · ');
    if(button.disabled!==disabled)button.disabled=disabled;
-   if(titleNode.textContent!==name)titleNode.textContent=name;
-   if(noteNode.textContent!==note)noteNode.textContent=note;
+   if(titleNode&&titleNode.textContent!==name)titleNode.textContent=name;
+   if(noteNode&&noteNode.textContent!==note)noteNode.textContent=note;
   }
  }
  function cookingAction(kind){
   if(cookingSerial===null||cookingPending)return;
   const recipe=recipes.find(r=>r.cook===kind||r.eat===kind);
   if(!recipe)return;
-  if(kind===recipe.cook&&(cookHud.hidden||recipe.button?.disabled!==false))return;
+  if(kind===recipe.cook&&cookingUiBlock(recipe.food,professionsSnapshot()))return;
   if(kind===recipe.eat){
    if(!itemCount(recipe.food.id))return;
    if(inCombat()||clock-lastCombatAt<5||state.hp<=0)return msg('Есть можно только вне боя');
@@ -220,6 +242,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   const requestId=crypto.randomUUID();
   if(sendAccountAction(kind,{requestId,serial:cookingSerial+1})!==true)return;
   cookingPending={kind,requestId};
+  professions.status('');
   paintCooking();
  }
  for(const recipe of recipes)recipe.button?.addEventListener('click',()=>cookingAction(recipe.cook));
@@ -701,8 +724,9 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
     cooking_requires_rest:'Готовить можно только вне боя.',food_requires_rest:'Есть можно только вне боя.',
     food_not_needed:'Здоровье уже полное.',inventory_full:'В рюкзаке нет места для еды.',
     item_not_owned:'В рюкзаке нет этой еды.',interaction_too_far:'Подойди ближе к костру.'};
-   if(!event.ok)msg(errors[event.reason]||'Действие не выполнено. Попробуй ещё раз.');
-   else if(event.applied)msg(event.kind===recipe.cook?recipe.food.name+' в рюкзаке':'Ты съел одну порцию');
+   const result=!event.ok?(errors[event.reason]||'Действие не выполнено. Попробуй ещё раз.'):
+    event.applied?(event.kind===recipe.cook?recipe.food.name+' в рюкзаке':'Ты съел одну порцию'):'';
+   if(result){if(event.kind===recipe.cook)professions.status(result);msg(result);}
    return;
   }
   if(event.kind==='lootTake')pendingLootTake=null;
@@ -911,7 +935,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   state.hotbar=normalizeHotbar(progress.actionBar?.length?progress.actionBar:classHotbar,classId,state.level);
   void updateEquipmentVisuals();
   draw();
-  if(!modal.hidden&&['merchant','mentor','herbalist','bag','character','quests','chest','banditQuest','expedition','mounts'].includes(modal.dataset.kind))renderModal();
+  if(!modal.hidden&&['merchant','mentor','herbalist','bag','character','quests','chest','banditQuest','expedition','mounts','professions'].includes(modal.dataset.kind))renderModal();
   // Every server-verified reward uses the same level curve, including quests.
   // Checkpoints, logins and duplicate broadcasts must not trigger fake popups.
   const newXp=earnedExperienceSince(previousLevel,previousXp,state.level,state.xp);
@@ -1801,6 +1825,8 @@ function resetCreatureImpact(mob){
   if(isQuestSpeaker(kind)&&!speaker)return;
   const openingJournal=kind==='quests'&&(modal.hidden||modal.dataset.kind!=='quests');
   if(openingJournal)journalReturnFocus=document.activeElement;
+  const openingProfessions=kind==='professions'&&(modal.hidden||modal.dataset.kind!=='professions');
+  if(openingProfessions){professionsReturnFocus=document.activeElement;professions.status('');}
   itemTooltip.hide();
   closeSpellbook();
   if(!modal.hidden&&modal.dataset.kind==='chest'&&kind!=='chest')closeWindow();
@@ -1829,9 +1855,11 @@ function resetCreatureImpact(mob){
   renderModal();
   layoutQuestDock();
   if(openingJournal)questJournal.focus();
+  if(openingProfessions)professions.focus();
  }
  function closeWindow(){
   const closingJournal=!modal.hidden&&modal.dataset.kind==='quests';
+  const closingProfessions=!modal.hidden&&modal.dataset.kind==='professions';
   itemTooltip.hide();
   pendingLootTake=null;
   characterPreview.release();
@@ -1846,6 +1874,10 @@ function resetCreatureImpact(mob){
    const target=journalReturnFocus&&journalReturnFocus!==document.body&&journalReturnFocus.isConnected!==false&&
     (!journalReturnFocus.getClientRects||journalReturnFocus.getClientRects().length)?journalReturnFocus:$('journal');
    target?.focus?.({preventScroll:true});journalReturnFocus=null;
+  }
+  if(closingProfessions){
+   const target=professionsReturnFocus&&professionsReturnFocus!==document.body&&professionsReturnFocus.isConnected!==false?professionsReturnFocus:$('professionsOpen');
+   target?.focus?.({preventScroll:true});professionsReturnFocus=null;
   }
  }
  let resetProgressView=null;
@@ -2256,6 +2288,7 @@ function resetCreatureImpact(mob){
    if(snapshot===mountCollectionSnapshot&&body.querySelector('.ngw-mount-grid'))return;
    mountCollectionSnapshot=snapshot;
   }
+  if(kind==='professions'&&body.querySelector('.ngw-professions')){refreshProfessions(body);return;}
   if(kind==='battlefuryTuner'&&body.querySelector('.battlefury-tuner'))return;
   if(kind==='bag'){
    const snapshot=JSON.stringify([state.inventory,state.equipment,state.level,playerTrade.active]);
@@ -2291,6 +2324,7 @@ function resetCreatureImpact(mob){
   $('panel').classList.toggle('chest-sheet',kind==='chest');
   $('panel').classList.toggle('character-modal',kind==='character');
   $('panel').classList.toggle('ngw-mount-modal',kind==='mounts');
+  $('panel').classList.toggle('ngw-professions-modal',kind==='professions');
   $('panel').classList.toggle('inventory-modal',kind==='bag');
   $('panel').classList.toggle('party-modal',kind==='party');
   $('panel').classList.toggle('battlefury-modal',kind==='battlefuryTuner');
@@ -2301,10 +2335,11 @@ function resetCreatureImpact(mob){
   $('graphicsControl').hidden=kind!=='settings';
   $('panel').classList.toggle('settings-modal',kind==='settings');
   $('panel').classList.toggle('game-menu-modal',kind==='menu');
-  title.textContent=({bag:'Рюкзак',character:'Персонаж',mounts:'Коллекция маунтов',quests:'Журнал заданий',
+  title.textContent=({bag:'Рюкзак',character:'Персонаж',mounts:'Коллекция маунтов',professions:'Профессии',quests:'Журнал заданий',
    merchant:'Торговец',loot:'Добыча',menu:'Меню',settings:'Настройки',herbalist:'Травница Тихая Заря',chest:'Сундук',gatherLoot:'Собранный ресурс',mentor:'Наставник Каменный Рог',banditQuest:'Следопыт Медная Стрела',expedition:'Следопыт Дальний Ветер',party:'Группа',battlefuryTuner:'Тюнер · Боевой гнев'})[kind]||'NexGameWorld';
   itemTooltip.hide();
   if(kind!=='quests'||!body.querySelector('.ngw-journal'))body.replaceChildren();
+  if(kind==='professions'){refreshProfessions(body,professionsSnapshot(),true);return;}
   const line=(label,caption,actions=[])=>{
    const row=document.createElement('div');row.className='rpgRow';
    const name=document.createElement('div');name.innerHTML='<strong></strong><small></small>';
@@ -3063,6 +3098,7 @@ function resetCreatureImpact(mob){
   ['targetNext',()=>targetNearest(1)],['interact',interact],
   ['bag',()=>openWindow('bag')],['character',()=>openWindow('character')],
   ['mountCollectionOpen',()=>openWindow('mounts')],
+  ['professionsOpen',()=>openWindow('professions')],
   ['journal',()=>openWindow('quests')],['questJournalOpen',()=>openWindow('quests')],
   ['untrackQuest',()=>{setTrackedQuest(null);draw(false);} ],
   ['spellbookButton',toggleSpellbook],
