@@ -121,13 +121,13 @@ for(const raceId of ['orc','hornfolk']){
    syncForestWolfMount(THREE,actor,{riding:true,time,travelled,heading:.3});
    actor.root.updateMatrixWorld(true);
    const tack=actor.root.getObjectByName('SaddleAndHarness'),boxes=[];
-   tack.traverse(object=>{
-    if(object.isMesh&&object.geometry.type==='BoxGeometry'){
-     object.geometry.computeBoundingBox();
-     boxes.push({bounds:object.geometry.boundingBox,inverse:object.matrixWorld.clone().invert()});
-    }
-   });
-   assert.ok(boxes.length>0,'the actual saddle and harness blocks are checked');
+   assert.ok(tack.isMesh&&tack.geometry.userData.tackParts.length>=8,'check all actual tack components');
+   const tackVertices=tack.geometry.attributes.position,inverse=tack.matrixWorld.clone().invert();
+   for(const [from,count] of tack.geometry.userData.tackParts){
+    const bounds=new THREE.Box3();
+    for(let i=from;i<from+count;i++)bounds.expandByPoint(local.fromBufferAttribute(tackVertices,i));
+    boxes.push({bounds,inverse});
+   }
    const positions=wood.geometry.attributes.position;
    let intersections=0;
    for(let i=0;i<positions.count;i++){
@@ -138,7 +138,22 @@ for(const raceId of ['orc','hornfolk']){
       local[axis]<bounds.max[axis]-1e-6))intersections++;
     }
    }
-   assert.equal(intersections,0,'the wooden bow must not penetrate saddle boxes at '+time+' seconds');
+   assert.equal(intersections,0,'the wooden bow must not penetrate the conservative bounds of the tack at '+time+' seconds');
+  }
+ });
+
+ test(`${raceId}: mounted ankles stay near their stirrups at rest and in the gait`,()=>{
+  const {actor}=hunter(raceId);
+  for(const [time,travelled] of [[0,0],[.35,.10],[.75,.10]]){
+   pose(actor,{time});
+   syncForestWolfMount(THREE,actor,{riding:true,time,travelled,heading:.3});
+   actor.root.updateMatrixWorld(true);
+   const tack=actor.root.getObjectByName('SaddleAndHarness');
+   for(const [i,leg] of actor.legs.entries()){
+    const ankle=tack.worldToLocal(leg.foot.getWorldPosition(new THREE.Vector3()));
+    const stirrup=new THREE.Vector3(i===0?-.628:.628,1.185,-.19);
+    assert.ok(ankle.distanceTo(stirrup)<.19,'ankle remains close to the stirrup, not behind the blanket');
+   }
   }
  });
 

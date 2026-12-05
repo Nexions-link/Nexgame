@@ -1,5 +1,5 @@
 import {consumeAnimationTime} from './animation-budget.js?v=1';
-import {syncForestWolfMount} from './mount-visual.js?v=64609';
+import {syncForestWolfMount} from './mount-visual.js?v=64646';
 import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?v=1';
 import {beginPlayerHitReaction} from './player-hit-reaction.js?v=1';
 import {sampleChargeMotion,chargeTravelHeading,easeChargeHeading} from './charge-motion.js?v=1';
@@ -64,6 +64,7 @@ function disposeActor(root){
   if(child.geometry&&!child.geometry.userData?.actorShared)child.geometry.dispose();
   if(child.material){
    for(const material of (Array.isArray(child.material)?child.material:[child.material])){
+    if(material.userData?.actorShared)continue;
     if(material.map&&!material.map.userData?.actorShared)material.map.dispose();
     material.dispose();
    }
