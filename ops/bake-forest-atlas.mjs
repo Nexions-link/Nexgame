@@ -25,11 +25,21 @@ function detailedSoil(rgb,lon,lat){
  const a=dx*Math.cos(angle)+dy*Math.sin(angle),c=dy*Math.cos(angle)-dx*Math.sin(angle);
  const chip=(1-smooth(.12,.25,Math.hypot(a,c*1.7)))*(seed>.72?1:0);
  const pore=(1-smooth(.08,.19,Math.hypot(dx,dy)))*(seed<.15?1:0);
- const leaf=(1-smooth(.14,.29,Math.hypot(a,c*2.2)))*(seed>.42&&seed<.59?1:0)*(1-road.wear);
+ // Broken leaves show a curved central fold and a darker edge. The
+ // coloured clusters stay off the existing path and away from the meadow.
+ const offPath=smooth(5.8,9.3,road.dist)*smooth(.60,.71,lon);
+ const folded=c+.24*a*a;
+ const leaflet=1-smooth(.15,.29,Math.hypot(a,folded*1.95));
+ const vein=1-smooth(.02,.07,Math.abs(folded));
+ const leaf=leaflet*(seed>.35&&seed<.62?1:0)*offPath;
+ const palette=seed<.46?[40,16,-1]:[31,24,7];
+ const oldLeaf=(1-smooth(.14,.29,Math.hypot(a,c*2.2)))*
+  (seed>.42&&seed<.59?1:0)*(1-road.wear)*(1-offPath);
+ const leaves=palette.map((value,i)=>value*(.58+.42*vein)*leaf+oldLeaf*[22,8,-5][i]);
  const grain=(hash(Math.floor(x*6),Math.floor(z*6))-.5)*5;
  const strength=smooth(.36,.55,lon);
  return rgb.map((v,i)=>i===3?255:Math.max(0,Math.min(255,v+strength*(
-  chip*[28,25,19][i]*(.4+.6*road.wear)-pore*13+leaf*[22,8,-5][i]+grain))));
+  chip*[28,25,19][i]*(.4+.6*road.wear)-pore*13+leaves[i]+grain))));
 }
 const canvas=createCanvas(b.width,b.height),ctx=canvas.getContext('2d');
 const image=ctx.createImageData(b.width,b.height);
@@ -52,7 +62,7 @@ for(let y=0;y<b.height;y++)for(let x=0;x<b.width;x++){
 }
 ctx.putImageData(image,0,0);
 const out=new URL('../planet-test/assets/terrain/forest-ground-v64616.webp',import.meta.url);
-writeFileSync(out,canvas.toBuffer('image/webp',92));
+writeFileSync(out,canvas.toBuffer('image/webp',89));
 console.log('Baked local forest atlas',b.width,b.height,
  'rocks',propContact.anchors.filter(p=>p.kind==='rock').length,
  'shrubs',propContact.anchors.filter(p=>p.kind==='shrub').length);
