@@ -2,7 +2,7 @@ import {createNaracheTotem} from './narache-totem-art.js?v=1';
 import {createOrc,equipHunterVisual} from './orc-avatar.js?v=64609';
 import {getActorOutfitMaps} from './actor-outfit-materials.js?v=1';
 import {createSmoothActorForm,getSmoothActorPrimitives} from './smooth-actor-geometry.js?v=1';
-import {createLandscapeMap} from '../landscape.js?v=0.6.46.41';
+import {createLandscapeMap} from '../landscape.js?v=0.6.46.44';
 import {forestEntranceTilePixel} from './forest-ground-texture.js?v=10';
 import {createR2MaterialMaps} from './r2-materials.js?v=1';
 import {forestLocalPoint,forestTrailLatitude} from './whispering-forest.js?v=21';
@@ -349,7 +349,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  // Eastern road art fades out before the separate entrance rim (68–84 m),
  // where the start tile follows the globe's woodland ground.
  const paintedMap=createLandscapeMap(THREE,routeSegments,1280,{
-  r2:r2Materials,art:artRemaster,
+  r2:r2Materials,art:artRemaster,naracheMeadow:artRemaster?{shore:LAKE}:null,
   surfacePaint:artRemaster?(x,z,pixel)=>{
    if(x>-8.8&&x<-3.2&&z>4.2&&z<9.8)return paintNaracheHearthGround(x,z,pixel);
    if(Math.abs(x-LAKE.x)>LAKE.radiusX*1.35||Math.abs(z-LAKE.z)>LAKE.radiusZ*1.35)return pixel;
