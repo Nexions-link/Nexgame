@@ -46,6 +46,22 @@ export function forestRoadProfile(lon,lat){
  const edge=smooth(2.0,3.4,rough)*(1-smooth(4.0,5.65,rough));
  return {wear,ruts,edge,dist};
 }
+// Painted, partly decomposed leaf drifts. Mix broad patches and torn edges
+// rather than filling the floor with evenly spaced high-contrast grains.
+export function paintWoodlandLitter(rgb,{forestBlend,roadDistance,canopy,patch,wet,fine,cross,grit,dry}){
+ const land=smooth(.74,.98,forestBlend)*smooth(5.8,9.3,roadDistance);
+ if(land<=.001)return rgb;
+ const pockets=smooth(.34,.73,patch*.67+fine*.20+cross*.13);
+ const mat=smooth(.35,.76,patch*.44+grit*.13+fine*.43);
+ const copper=land*pockets*(.19+.44*mat)*(1-.37*wet);
+ const moss=land*smooth(.42,.82,wet*.70+cross*.30)*(1-pockets*.58)*.44;
+ const exposed=land*smooth(.49,.81,(1-patch)*.50+cross*.27+dry*.23)*.45;
+ const shade=1-canopy*.68;
+ const dryLeaves=[(145+32*fine+17*grit)*shade,(87+25*fine+11*grit)*shade,(48+19*cross)*shade];
+ const dampMoss=[(63+15*fine)*shade,(90+29*cross)*shade,(48+14*cross)*shade];
+ const openSoil=[(106+22*grit)*shade,(76+19*fine)*shade,(55+13*fine)*shade];
+ return rgb.map((c,i)=>mix(mix(mix(c,openSoil[i],exposed),dampMoss[i],moss),dryLeaves[i],copper));
+}
 export function forestGroundPixel(lon,lat,{r2=false,art=false}={}){
  const mask=forestTextureMask(lon,lat);
  if(mask<=.001)return [255,255,255,255];
@@ -142,8 +158,11 @@ export function forestGroundPixel(lon,lat,{r2=false,art=false}={}){
   Math.min(.16,(light?.canopy??0)*.68+(light?.contact??0)*.36+
    .018*forestBlend)*smooth(.39,.83,grit*.47+fine*.33+cross*.20):0;
  const litterTint=[151+10*fine,105+8*grit,60+7*cross];
- const detailedFloor=floorCover>0?
+ const granularFloor=floorCover>0?
   forestDetritus.map((c,i)=>mix(c,litterTint[i],floorCover)):forestDetritus;
+ const detailedFloor=art?paintWoodlandLitter(granularFloor,{
+  forestBlend,roadDistance:road.dist,canopy,patch,wet,fine,cross,grit,dry
+ }):granularFloor;
  return [Math.round(mix(255,clamp(detailedFloor[0]/255)*255,mask)),
   Math.round(mix(255,clamp(detailedFloor[1]/255)*255,mask)),
   Math.round(mix(255,clamp(detailedFloor[2]/255)*255,mask)),255];
