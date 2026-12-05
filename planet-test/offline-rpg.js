@@ -25,7 +25,7 @@ import {forestCampPoint,forestLocalPoint} from './whispering-forest.js';
 import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64626';
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
 // abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
-import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64600';
+import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64652';
 import {createItemIcon} from './inventory-art.js?v=64650';
 import {createItemTooltip} from './item-tooltip.js?v=64612';
 import {interfaceShortcut} from './interface-shortcuts.js?v=64651';
