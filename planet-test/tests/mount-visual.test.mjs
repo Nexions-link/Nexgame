@@ -82,6 +82,8 @@ test('mount tack shares one indexed draw, in place on both animated spines',()=>
  assert.notEqual(t[0],t[1]);
  assert.equal(t[0].geometry,t[1].geometry);
  assert.equal(t[0].material,t[1].material);
+ assert.equal(t[0].geometry.userData.actorShared,true);
+ assert.equal(t[0].material.userData.actorShared,true);
  assert.equal(t[0].children.length,0);
  assert.equal(t[0].material.map,null);
  assert.equal(t[0].material.vertexColors,true);

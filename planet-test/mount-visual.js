@@ -18,7 +18,7 @@ const tackCache=new WeakMap();
 function saddleTack(THREE){
  let assets=tackCache.get(THREE);
  if(!assets){
-  const pos=[],norm=[],rgb=[],indices=[];
+  const pos=[],norm=[],rgb=[],indices=[],parts=[];
   function append(geo,hex){
    const color=new THREE.Color(hex),p=geo.attributes.position,n=geo.attributes.normal,base=pos.length/3;
    for(let i=0;i<p.count;i++){
@@ -26,6 +26,7 @@ function saddleTack(THREE){
     rgb.push(color.r,color.g,color.b);
    }
    for(const i of geo.index.array)indices.push(base+i);
+   parts.push([base,p.count]);
    geo.dispose();
   }
   const pad=(x,y,z,rx,ry,rz,hex,tilt=0)=>
@@ -51,7 +52,7 @@ function saddleTack(THREE){
   blanket(.234,.309,true);
   pad(0,1.70,-.24,.53,.17,.55,0x563323);
   pad(0,1.775,-.23,.43,.09,.43,0x81503a);
-  pad(0,1.83,-.64,.41,.13,.14,0x65402b,.20);
+  pad(0,1.765,-.62,.41,.107,.14,0x65402b,.20);
   pad(0,1.826,.177,.29,.12,.17,0x67412a,-.25);
   for(const side of [-1,1]){
    append(new THREE.BoxGeometry(.045,.4,.105).rotateZ(side*.16).translate(side*.592,1.412,-.19),0x533727);
@@ -63,7 +64,11 @@ function saddleTack(THREE){
   geo.setAttribute('normal',new THREE.Float32BufferAttribute(norm,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
   geo.setIndex(indices);geo.computeBoundingSphere();
-  assets={geo,material:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.83})};
+  geo.userData.actorShared=true;
+  geo.userData.tackParts=parts;
+  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.83});
+  material.userData.actorShared=true;
+  assets={geo,material};
   tackCache.set(THREE,assets);
  }
  const mesh=new THREE.Mesh(assets.geo,assets.material);
