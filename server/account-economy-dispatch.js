@@ -54,19 +54,21 @@ export function createAccountEconomyDispatcher({
      item:result.item??null,skill:result.skill??null});
     return;
    }
-   if(kind==='cookNaracheBroth'||kind==='eatNaracheBroth'){
+   if(['cookNaracheBroth','eatNaracheBroth','cookNaracheDace','eatNaracheDace'].includes(kind)){
+    const eating=kind==='eatNaracheBroth'||kind==='eatNaracheDace';
     const args={...params,requestId:message.requestId,serial:message.serial,liveContext:()=>({
      normal:[...player.normal],radius:player.radius,currentHp:player.hp,maxHp:player.maxHp,
      inCombat:player.hp<=0||Date.now()-(player.lastCombatAt||0)<5000})};
-    result=kind==='cookNaracheBroth'?await economyStore.cookNaracheBroth(args):
-     await economyStore.consumeNaracheBroth(args);
+    const handlers={cookNaracheBroth:economyStore.cookNaracheBroth,eatNaracheBroth:economyStore.consumeNaracheBroth,
+     cookNaracheDace:economyStore.cookNaracheDace,eatNaracheDace:economyStore.consumeNaracheDace};
+    result=await handlers[kind](args);
     if(result.applied){
      // An incoming hit while SQL committed must not be overwritten by the
      // saved health snapshot, and a meal cannot resurrect a dead player.
-     if(kind==='eatNaracheBroth'&&player.hp>0)
+     if(eating&&player.hp>0)
       player.hp=Math.min(player.maxHp,player.hp+result.healed);
      publishProgress(result,kind);
-     if(kind==='eatNaracheBroth')
+     if(eating)
       send({type:'playerVitals',hp:player.hp,maxHp:player.maxHp,resource:player.resource});
     }
     send({type:'economyResult',ok:true,kind,requestId:message.requestId,

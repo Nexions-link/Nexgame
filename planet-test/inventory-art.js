@@ -29,6 +29,13 @@ const ART={
   '<ellipse cx="32" cy="33" rx="23" ry="9" fill="#e1af55" stroke="#f1d8a2" stroke-width="2"/>'+
   '<path d="m23 32 8-2 7 3-7 3z" fill="#fff0b5"/><path d="m15 33 4-2m24 3 5-2m-13-3 4 1" stroke="#779447" stroke-width="2" stroke-linecap="round"/>'+
   '<path d="M14 43q18 14 36 0" fill="none" stroke="#ab7f45" stroke-width="2"/>','#53432f'),
+ emberDace:wrap(
+  '<path d="M7 39q19 15 50 0l-8 13-27 4z" fill="#72804a" stroke="#bbc082" stroke-width="2"/>'+
+  '<path d="M8 53 53 9" stroke="#1b2020" stroke-width="8" stroke-linecap="round"/>'+
+  '<path d="M8 53 53 9" stroke="#cd9b55" stroke-width="4" stroke-linecap="round"/>'+
+  '<path d="M13 30q-2-9 13-11c12-4 23-5 24 2 2 6-7 12-17 16q-13 6-20-7Z" fill="#d6924e" stroke="#ffdc8c" stroke-width="2"/>'+
+  '<path d="m22 24 6 9m2-12 6 9m3-12 5 7" stroke="#6b402a" stroke-width="2.7" stroke-linecap="round"/>'+
+  '<path d="M17 13 14 9m15 4 2-6m17 24 5 3" stroke="#f8be5b" stroke-width="2" stroke-linecap="round"/>','#51402f'),
  willowFishingRod:wrap(
   '<path d="M37 51q9-4 20 0m-16 5q7-2 14 0" fill="none" stroke="#74a39b" stroke-width="2" opacity=".8"/>'+
   '<path d="M11 55 31 32q14-18 25-23" fill="none" stroke="#241c16" stroke-width="8" stroke-linecap="round"/>'+
@@ -63,7 +70,7 @@ const ART={
   '<path d="m21 48 10 1m5-35 10 2" stroke="#6a91a6" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>','#2d4256'),
  bag:wrap('<path d="M20 16V12q12-14 24 0v5" fill="none" stroke="#c19b5e" stroke-width="5"/><path d="M14 16h36l6 39H8Z" fill="#7e5637" stroke="#bc9a60" stroke-width="3"/><path d="M13 24q19 8 39-1M17 34H47v17H17Z" fill="#a57a45" stroke="#412d1f" stroke-width="2"/><path d="M29 24h8v15h-8Z" fill="#dfc07c"/>','#42372b')
 };
-const MATERIAL={naracheFishBroth:'naracheFishBroth',willowFishingRod:'willowFishingRod',naracheLakePerch:'naracheLakePerch',reedCarp:'reedCarp',silverfinDace:'silverfinDace',feather:'feather',giantFeather:'feather',down:'feather',beak:'fang',wolfFang:'fang',wolfPelt:'pelt',banditCloth:'cloth',meadowFlower:'flower',sunRoot:'root',moonMushroom:'mushroom',charm:'gem',banditSeal:'coins',coins:'coins',banditDagger:'dagger'};
+const MATERIAL={emberDace:'emberDace',naracheFishBroth:'naracheFishBroth',willowFishingRod:'willowFishingRod',naracheLakePerch:'naracheLakePerch',reedCarp:'reedCarp',silverfinDace:'silverfinDace',feather:'feather',giantFeather:'feather',down:'feather',beak:'fang',wolfFang:'fang',wolfPelt:'pelt',banditCloth:'cloth',meadowFlower:'flower',sunRoot:'root',moonMushroom:'mushroom',charm:'gem',banditSeal:'coins',coins:'coins',banditDagger:'dagger'};
 export function itemArtwork(id,definition={}){
  if(id==='healingPotion')return wrap('<path d="M24 7h16v16q17 12 11 29-18 10-35 0-6-18 8-29Z" fill="#6a282f" stroke="#d7b37c" stroke-width="2"/><path d="M19 35h28l1 13q-15 8-30 0Z" fill="#c45453"/><path d="M23 8h18" stroke="#b89359" stroke-width="6"/><path d="M24 29q-8 9-5 16" fill="none" stroke="#f0bd99" stroke-width="3"/>','#49343c');
  return ART[MATERIAL[id]||definition.weaponKind||definition.slot]||ART.gem;

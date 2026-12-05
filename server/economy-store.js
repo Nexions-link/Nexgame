@@ -4,7 +4,8 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {acceptExpedition,arriveExpedition,discoverExpedition,finishExpedition} from './expedition-quest.js';
 import {acceptForestHunt,reportForestHunt,inspectForestDen,finishForestHunt} from './forest-hunt-quest.js';
-import {brewNaracheBroth,eatNaracheBroth} from './camp-cooking-rules.js';
+import {NARACHE_BROTH,NARACHE_DACE} from '../planet-test/camp-cooking-data.js';
+import {brewNaracheBroth,eatNaracheBroth,grillNaracheDace,eatNaracheDace} from './camp-cooking-rules.js';
 import {learnFishing,requireFishingShore,startFishingCast,reelFishingCast,finishFishingQuest} from './fishing-rules.js';
 import {acceptMountQuest,inspectMountTracks,finishMountQuest} from './mount-quest.js';
 import {createResilientPgPool} from './postgres-pool.js';
@@ -333,7 +334,7 @@ export function createEconomyStore({pool:externalPool,
  // The generic SQL receipt table has a fixed action-kind constraint.
  // Use the same monotonic per-character JSON receipt pattern as fishing:
  // old attempts stay stale forever without growing the row on each meal.
- async function executeCooking(args,kind,perform){
+ async function executeCooking(args,kind,food,perform){
   const {requestId,serial}=args;
   if(typeof requestId!=='string'||!UUID.test(requestId)||
      !Number.isSafeInteger(serial)||serial<1)fail('invalid_cooking_request',400);
@@ -341,27 +342,33 @@ export function createEconomyStore({pool:externalPool,
    const prior=state.quests?.campCookingReceipt;
    if(prior!==undefined&&(!prior||!Number.isSafeInteger(prior.serial)||prior.serial<1||
       typeof prior.id!=='string'||!UUID.test(prior.id)||
-      !['brew','eat'].includes(prior.kind)))fail('corrupt_cooking_receipt');
-   if(serial===prior?.serial&&requestId===prior.id&&kind===prior.kind)
+      !['brew','eat'].includes(prior.kind)||
+      (prior.food!==undefined&&prior.food!==NARACHE_DACE.id)))fail('corrupt_cooking_receipt');
+   if(serial===prior?.serial&&requestId===prior.id&&kind===prior.kind&&food===(prior.food??NARACHE_BROTH.id))
     return {applied:false,progress:state};
    if(serial!==(prior?.serial??0)+1||requestId===prior?.id)fail('stale_cooking_request');
    revision(state,args.expectedRevision);
    const {next,...result}=perform(state,args.liveContext());
    const progress=await save({...next,quests:{
-    ...next.quests,campCookingReceipt:{serial,id:requestId,kind}
+    ...next.quests,campCookingReceipt:{serial,id:requestId,kind,...(food===NARACHE_BROTH.id?{}:{food})}
    }});
    return {applied:true,progress,...result};
   });
  }
  async function cookNaracheBroth(args){
-  return executeCooking(args,'brew',brewNaracheBroth);
+  return executeCooking(args,'brew',NARACHE_BROTH.id,brewNaracheBroth);
  }
- async function consumeNaracheBroth(args){
-  return executeCooking(args,'eat',(state,context)=>{
-   const next=eatNaracheBroth(state,context);
+ async function cookNaracheDace(args){
+  return executeCooking(args,'brew',NARACHE_DACE.id,grillNaracheDace);
+ }
+ function consumeCookedFood(args,food,eat){
+  return executeCooking(args,'eat',food,(state,context)=>{
+   const next=eat(state,context);
    return {next,healed:Math.max(0,next.health-context.currentHp)};
   });
  }
+ const consumeNaracheBroth=args=>consumeCookedFood(args,NARACHE_BROTH.id,eatNaracheBroth);
+ const consumeNaracheDace=args=>consumeCookedFood(args,NARACHE_DACE.id,eatNaracheDace);
  async function startBanditQuest(args){
   return transaction(args,async({state,save})=>{
    revision(state,args.expectedRevision);
@@ -624,7 +631,7 @@ export function createEconomyStore({pool:externalPool,
  return {
   ping,schemaReady:ready,buy,sell,discard,exchangePlayers,readCorpseLoot,takeCorpseLoot,readChest,readChestStatus,moveChest,
   acceptGather,startGather,finishGather,turnInGather,
-  learnLakeFishing,inspectLakeShore,startLakeFishing,landLakeFish,turnInLakeFishing,cookNaracheBroth,consumeNaracheBroth,
+  learnLakeFishing,inspectLakeShore,startLakeFishing,landLakeFish,turnInLakeFishing,cookNaracheBroth,consumeNaracheBroth,cookNaracheDace,consumeNaracheDace,
   startMentor,mentorInteract,recordMentorKill,turnInMentor,
   expeditionAccept,expeditionArrive,expeditionDiscover,expeditionTurnIn,
   forestHuntAccept,forestHuntReport,forestHuntInspect,forestHuntTurnIn,

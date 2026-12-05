@@ -357,8 +357,11 @@
 #campCooking strong,#fishingHud strong{display:block;color:#a6e2d5;font-size:12px;line-height:1.2;padding:0 18px}
 #campCooking p,#fishingHud p{margin:4px 0 7px;font-size:11px;line-height:1.25;color:#faf0d7}
 #campCooking button,#fishingHud button{box-sizing:border-box;pointer-events:auto;touch-action:manipulation;font:inherit;color:inherit}
-#campCookingAction,#fishingHudAction{width:100%;min-height:44px;background:#284e46;border:1px solid #7cc9b8;border-radius:8px;font-weight:700!important}
-#campCookingAction:disabled,#fishingHudAction:disabled{opacity:.55}
+#campCooking button.camp-recipe,#fishingHudAction{width:100%;min-height:44px;background:#284e46;border:1px solid #7cc9b8;border-radius:8px;font-weight:700!important}
+#campCooking button.camp-recipe:disabled,#fishingHudAction:disabled{opacity:.55}
+#campCooking .camp-recipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#campCooking button.camp-recipe{font-size:11px;line-height:1.15;padding:6px 3px}
+#campCooking .camp-recipe small{display:block;color:#f8dfaf;font-size:10px;font-weight:500;line-height:1.2;margin-top:3px}
 #fishingHudCancel{width:60px;min-height:44px;vertical-align:middle;border:1px solid #6caa9d66;border-radius:8px;background:#142522;color:#a6e2d5!important}
 #fishingHud:not([data-phase="idle"]) #fishingHudAction:not([hidden]){width:calc(100% - 68px);margin-right:4px;vertical-align:middle}
 @media(max-width:849px) and (orientation:portrait){#campCooking,#fishingHud{left:auto;right:12px;bottom:calc(max(162px,18.3dvh) + env(safe-area-inset-bottom,0px));transform:none;width:min(254px,calc(100% - 122px))}}
@@ -546,7 +549,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </nav>
 
 
-<aside id="planetBuildWidget" data-build="0.6.46.46" aria-label="Версия сферической NexGameWorld">
+<aside id="planetBuildWidget" data-build="0.6.46.47" aria-label="Версия сферической NexGameWorld">
   <button id="planetVersionBadge" type="button" aria-expanded="false" aria-controls="planetBuildPanel" title="Версия и изменения NexGameWorld">
     <span>Alpha —</span>
     <span id="planetBuildNew" hidden></span>
@@ -572,7 +575,10 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <button id="interact" hidden>Поговорить <kbd>E</kbd></button>
 <section id="campCooking" hidden aria-label="Кулинария">
  <strong>Костёр Нараче</strong><p id="campCookingDetail"></p>
- <button id="campCookingAction" type="button" disabled>Приготовить уху</button>
+ <div class="camp-recipes">
+  <button class="camp-recipe" id="campCookingAction" type="button" disabled><span>Нарачская уха</span><small></small></button>
+  <button class="camp-recipe" id="campCookingDace" type="button" disabled><span>Елец на углях</span><small></small></button>
+ </div>
 </section>
 <section id="fishingHud" hidden aria-label="Рыбалка">
  <strong id="fishingHudTitle">Рыбалка</strong><p id="fishingHudDetail" role="status"></p>
@@ -683,7 +689,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <script src="./build-status.js?v=3" defer></script>
 <script type="module">
   // If a dependency fails to load, show a useful error instead of an endless sky.
-  import('./planet.js?v=64646').catch(error=>{
+  import('./planet.js?v=64647').catch(error=>{
     const loading=document.getElementById('loading');
     const failure=document.getElementById('failure');
     if(loading)loading.classList.add('is-done');
