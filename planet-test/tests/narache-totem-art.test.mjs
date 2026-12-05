@@ -31,7 +31,7 @@ test('Narache waymark is one bounded, deterministic opaque mesh without picking 
  assert.ok(min.z>=-.65&&max.z<=.65);
 });
 
-test('only mentor waymark is replaced, with the original spherical anchor and portal fallback',()=>{
+test('mentor waymark keeps its original spherical anchor and portal fallback',()=>{
  installDom();
  const old=new THREE.Scene(),game=new THREE.Scene();
  const portal=createStartZone(THREE,old,()=>87,()=>0,{artRemaster:false});
@@ -43,7 +43,7 @@ test('only mentor waymark is replaced, with the original spherical anchor and po
   assert.ok(a.equals(b));
  assert.equal(old.getObjectByName('narache-carved-waymark'),undefined);
  const count=scene=>scene.children.filter(g=>g.name==='camp-totem').map(g=>g.children.length);
- assert.deepEqual(count(game),[10,10,10]);assert.deepEqual(count(game),count(old));
+ assert.deepEqual(count(game),[10,10]);assert.deepEqual(count(old),[10,10,10]);
  assert.doesNotThrow(()=>portal.rebuild());
  assert.doesNotThrow(()=>world.rebuild());
  assert.ok(modern.position.equals(legacy.position));
