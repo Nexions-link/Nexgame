@@ -16,7 +16,19 @@ export function prepareLandscapeRoutes(segments=[]){
   minZ:Math.min(s.az,s.bz)-6,maxZ:Math.max(s.az,s.bz)+6
  }));
 }
-export function landscapeGroundPixel(x,z,preparedRoutes=[],{r2=false,art=false}={}){
+// Local tint for the village atlas. The radial fade ends before the
+// 68m woodland feather; the shore retains its own sand and reed palette.
+function naracheMeadowMask(x,z,shore){
+ const radius2=x*x+z*z;
+ if(radius2>=63*63)return 0;
+ let mask=1-smooth(44*44,63*63,radius2);
+ if(shore&&Math.abs(x-shore.x)<shore.radiusX*1.65&&Math.abs(z-shore.z)<shore.radiusZ*1.65){
+  const u=(x-shore.x)/shore.radiusX,v=(z-shore.z)/shore.radiusZ;
+  mask*=smooth(1.33**2,1.65**2,u*u+v*v);
+ }
+ return mask;
+}
+export function landscapeGroundPixel(x,z,preparedRoutes=[],{r2=false,art=false,naracheMeadow=null}={}){
  // World-space frequencies, so quality remains consistent when map resolution
  // changes and the old grass/earth colour bands never repeat like a tiled rug.
  const broad=noise(x*.057,z*.057),clump=noise(x*.18+31,z*.18-17);
@@ -73,6 +85,25 @@ export function landscapeGroundPixel(x,z,preparedRoutes=[],{r2=false,art=false}=
  const painted=art?paintVillageGround(base,{worn,earth,moss,dry,moisture,clump,
   mineral,flecks,grit,roadEdge}):null;
  const rgb=art?painted.map((v,i)=>v*.88+base[i]*.12):base;
+ // A lived-in meadow: spring-green mats in the hollows, worn straw-coloured
+ // breaks and small directional grass streaks. Reuse the soil noise signals,
+ // so only one extra low-frequency sample is needed in the painted interior.
+ if(art&&naracheMeadow&&worn<.96&&approachDistance>5.2){
+  const land=naracheMeadowMask(x,z,naracheMeadow.shore)*(1-smooth(.02,.96,worn));
+  if(land>.001){
+   const weave=noise(x*1.58+z*.44+17,z*.72-13);
+   const lush=smooth(.34,.72,moisture*.45+broad*.34+clump*.21);
+   const fresh=land*lush*(.32+.24*weave)*(1-.69*earth);
+   const bare=land*smooth(.37,.79,(1-moisture)*.39+clump*.34+mineral*.27)*
+    (.34+.21*dry)*(1-.65*lush);
+   const seed=land*Math.max(0,1-bare*1.3)*smooth(.58,.88,weave*.63+flecks*.37);
+   const scale=(weave-.5)*8+seed*9;
+   rgb[0]=mix(mix(rgb[0],153+9*weave,bare),69+12*weave,fresh)+scale*.86*land;
+   rgb[1]=mix(mix(rgb[1],113+12*weave,bare),135+17*weave,fresh)+scale*land;
+   rgb[2]=mix(mix(rgb[2],65+8*weave,bare),55+8*weave,fresh)+scale*.55*land;
+  }
+ }
+
  // Only the eastern road to the forest. Fade back to the untouched surface
  // before the spherical entrance blend starts; keep the track width and UVs.
  if(approachDistance<5.2){
@@ -103,13 +134,13 @@ export function landscapeGroundPixel(x,z,preparedRoutes=[],{r2=false,art=false}=
   Math.round(Math.max(0,Math.min(255,rgb[1]))),
   Math.round(Math.max(0,Math.min(255,rgb[2]))),255];
 }
-export function createLandscapeMap(THREE,segments,size=1024,{r2=false,art=false,edgePaint=null,surfacePaint=null}={}){
+export function createLandscapeMap(THREE,segments,size=1024,{r2=false,art=false,edgePaint=null,surfacePaint=null,naracheMeadow=null}={}){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
  const context=canvas.getContext('2d'),image=context.createImageData(size,size),pixels=image.data;
- const prepared=prepareLandscapeRoutes(segments);
+ const prepared=prepareLandscapeRoutes(segments),style={r2,art,naracheMeadow};
  for(let py=0;py<size;py++)for(let px=0;px<size;px++){
   const x=(px+.5)/size*190-95,z=(py+.5)/size*190-95;
-  const original=landscapeGroundPixel(x,z,prepared,{r2,art});
+  const original=landscapeGroundPixel(x,z,prepared,style);
   // Only the narrow eastern edge of the existing starting terrain needs
   // cross-biome painting; 99% of the baked map follows the original path.
   const pixel=edgePaint&&x>49&&x*x+z*z>68*68
