@@ -15,10 +15,11 @@ test('trail sign is one opaque mesh with shaded geometry and two painted faces',
  assert.equal(obj.material.transparent,false);
  assert.equal(obj.material.map,null);
  assert.equal(obj.material.vertexColors,true);
- assert.ok(g.attributes.position.count/3<=220);
+ assert.ok(g.attributes.position.count/3<=250);
  assert.ok(g.boundingBox.max.x>2&&g.boundingBox.max.y<5.4&&g.boundingBox.min.y>-.11);
  assert.ok(g.attributes.normal.array.filter((n,i)=>i%3===2&&n===1).length>35);
  assert.ok(g.attributes.normal.array.filter((n,i)=>i%3===2&&n===-1).length>35);
+ for(const sign of [-1,1])assert.ok(g.attributes.normal.array.filter((n,i)=>i%3===0&&n===sign).length>35);
 });
 test('replace one eastern post at the same anchor, point towards the forest, and retain portal',()=>{
  installDom();

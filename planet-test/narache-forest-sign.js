@@ -18,14 +18,16 @@ export function createNaracheForestSign(THREE){
   }
   geo.dispose();
  }
- function paint(outline,z,hex){
-  const c=new THREE.Color(hex),side=Math.sign(z);
+ function paint(outline,plane,hex,axisX=false){
+  const c=new THREE.Color(hex),side=Math.sign(plane),winding=axisX?-side:side;
   const pts=outline.map(([x,y])=>new THREE.Vector2(x,y));
   for(const [a,b,d] of THREE.ShapeUtils.triangulateShape(pts,[])){
    const v=pts[a],w=pts[b],t=pts[d];
    const sign=Math.sign((w.x-v.x)*(t.y-v.y)-(w.y-v.y)*(t.x-v.x));
-   for(const p of sign===side?[v,w,t]:[v,t,w]){
-    position.push(p.x,p.y,z);normal.push(0,0,side);color.push(c.r,c.g,c.b);
+   for(const p of sign===winding?[v,w,t]:[v,t,w]){
+    if(axisX){position.push(plane,p.y,p.x);normal.push(side,0,0);}
+    else{position.push(p.x,p.y,plane);normal.push(0,0,side);}
+    color.push(c.r,c.g,c.b);
    }
   }
  }
@@ -51,6 +53,16 @@ export function createNaracheForestSign(THREE){
   paint([[.22,3.63],[.91,3.63],[.91,3.51],[1.37,3.75],[.91,3.98],[.91,3.86],[.22,3.86]],at(.232),'#f1cb80');
   for(const [x,y] of [[-1.08,3.76],[.24,2.58],[-.19,2.58]])
    paint([[x-.07,y],[x,y-.061],[x+.07,y],[x,y+.061]],at(y>3?.232:.371),brass);
+ }
+ // A frontal blaze on the post makes the route marker identifiable when
+ // approached end-on, before the pointed head and its broad side come into view.
+ const badge=[[-.31,2.75],[-.24,2.39],[.24,2.39],[.31,2.75],[.24,3.13],[-.24,3.13]];
+ const fir=[[-.16,2.79],[0,3.02],[.16,2.79],[.085,2.79],[.23,2.59],[.04,2.59],
+  [.04,2.49],[-.04,2.49],[-.04,2.59],[-.23,2.59],[-.085,2.79]];
+ for(const face of [-1,1]){
+  paint(badge,face*.395,endGrain,true);
+  paint(badge.map(([x,y])=>[x*.86,2.76+(y-2.76)*.88]),face*.397,jade,true);
+  paint(fir,face*.399,'#f1cb80',true);
  }
  const geometry=new THREE.BufferGeometry();
  for(const [name,values] of [['position',position],['normal',normal],['color',color]])
