@@ -477,5 +477,39 @@ test('PostgreSQL: cooking and meals persist atomically and old receipts remain s
   assert.ok(saved.inventory.every(row=>row===null));
   assert.deepEqual(saved.quests.fishing,fishing);
   assert.equal(saved.quests.campCooking.skill,1);
+  // Resume with an old-format receipt: two more broths reach cooking 3.
+  const {NARACHE_DACE}=await import('../../planet-test/camp-cooking-data.js');
+  const ingredients=[...NARACHE_BROTH.ingredients.map(row=>({...row,qty:2})),
+   {id:'silverfinDace',qty:1},...Array(9).fill(null)];
+  await pool.query('UPDATE ngw_character_progress SET inventory=$1::jsonb WHERE character_id=$2',
+   [JSON.stringify(ingredients),characterId]);
+  let revision=saved.revision;
+  const camp=(serial)=>({...brew,expectedRevision:revision,serial,requestId:randomUUID()});
+  await assert.rejects(()=>store.cookNaracheDace(camp(3)),e=>e.code==='cooking_skill_too_low');
+  for(const serial of [3,4]){
+   const more=await store.cookNaracheBroth(camp(serial));
+   revision=more.progress.revision;
+  }
+  const grill=camp(5);
+  const two=await Promise.all([store.cookNaracheDace(grill),store.cookNaracheDace(grill)]);
+  assert.equal(two.filter(x=>x.applied).length,1);
+  await assert.rejects(()=>store.cookNaracheBroth(grill),e=>e.code==='stale_cooking_request');
+  // Simulate reconnect by constructing new store instances against unchanged DB.
+  const resumed=createEconomyStore({pool});
+  assert.equal((await resumed.cookNaracheDace(grill)).applied,false);
+  const grilled=await progress.load(accountId,characterId);
+  assert.equal(grilled.quests.campCooking.skill,4);
+  assert.deepEqual(grilled.inventory.find(row=>row?.id===NARACHE_DACE.id),{id:NARACHE_DACE.id,qty:2});
+  assert.equal(grilled.inventory.find(row=>row?.id==='silverfinDace'),undefined);
+  revision=grilled.revision;
+  const eatOne={...camp(6),liveContext:()=>({inCombat:false,currentHp:50,maxHp:100})};
+  assert.equal((await resumed.consumeNaracheDace(eatOne)).healed,25);
+  assert.equal((await resumed.consumeNaracheDace(eatOne)).applied,false);
+  await assert.rejects(()=>resumed.consumeNaracheBroth(eatOne),e=>e.code==='stale_cooking_request');
+  await assert.rejects(()=>resumed.cookNaracheDace(grill),e=>e.code==='stale_cooking_request');
+  const afterMeal=await progress.load(accountId,characterId);
+  assert.equal(afterMeal.health,75);
+  assert.equal(afterMeal.inventory.find(row=>row?.id===NARACHE_DACE.id).qty,1);
+  assert.deepEqual(afterMeal.quests.fishing,fishing);
  }finally{await pool.end()}
 });

@@ -90,3 +90,14 @@ test('existing fishing items have four distinct illustrations in actual backpack
  }
  assert.deepEqual(icons.map(icon=>icon.innerHTML),drawings);
 });
+
+test('both cooked meals have distinct illustrations in actual backpack slots',()=>{
+ const ids=['naracheFishBroth','emberDace'];
+ const h=harness({authenticatedProfile:{...hunter(4),inventory:ids.map(id=>({id,qty:1}))}});
+ h.get('bag').click();
+ const icons=byClass(h.get('mbody'),'slot-icon').slice(0,2);
+ const drawings=ids.map(id=>itemArtwork(id));
+ assert.equal(new Set(drawings).size,2);
+ for(const drawing of drawings)assert.notEqual(drawing,itemArtwork('unknown'));
+ assert.deepEqual(icons.map(icon=>icon.innerHTML),drawings);
+});

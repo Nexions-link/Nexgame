@@ -1,5 +1,5 @@
 import {raceDisplayName} from './race-identity.js?v=64642';
-import {NARACHE_FIRE,NARACHE_BROTH,CAMP_COOKING_CAP} from './camp-cooking-data.js';
+import {NARACHE_FIRE,NARACHE_BROTH,NARACHE_DACE,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64647';
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {createHunterProjectiles} from './hunter-projectiles.js?v=64608';
 import {getBowReleasePose} from './bow-visual.js?v=64609';
@@ -25,13 +25,13 @@ import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-pa
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
 // abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
 import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64600';
-import {createItemIcon} from './inventory-art.js?v=64633';
+import {createItemIcon} from './inventory-art.js?v=64647';
 import {createItemTooltip} from './item-tooltip.js?v=64612';
 import {interfaceShortcut} from './interface-shortcuts.js?v=64612';
 import {getAbilityRangeIndicator,getAbilityResourceIndicator} from './ability-range-visuals.js?v=2';
 import {levelExperienceRequirement,earnedExperienceSince} from './level-progression.js?v=1';
 import {compareEquipment,itemStatRows,formatBagEquipmentChanges} from './equipment-comparison.js?v=64604';
-import {ITEM_CATALOG,MERCHANT_STOCK,deriveStats,itemStackLimit,effectiveShield} from '../items.js?v=64633';
+import {ITEM_CATALOG,MERCHANT_STOCK,deriveStats,itemStackLimit,effectiveShield} from '../items.js?v=64647';
 import {equipBowVisual} from './orc-avatar.js?v=64609';
 import {ABILITY_DEFINITIONS,getAbilityDefinition,getClassDefinition,getClassAbilities,rollHunterDamage,createAbilityRuntime,tickAbilityRuntime,abilityFailure,activateAbility,changeResource,WARRIOR_RAGE_ON_HURT,WARRIOR_RAGE_DECAY} from '../skills.js?v=64604';
 import {DEFAULT_HOTBAR,normalizeHotbar,assignHotbarSlot,availableHotbarActions,actionDefinition} from '../hotbar.js?v=64604';
@@ -173,7 +173,15 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   return true;
  }
  let cookingSkill=0,cookingSerial=null,cookingPending=null,cookingDisplay='';
- const cookHud=$('campCooking'),cookDetail=$('campCookingDetail'),cookButton=$('campCookingAction');
+ const cookHud=$('campCooking'),cookDetail=$('campCookingDetail');
+ const recipes=[
+  {food:NARACHE_BROTH,cook:'cookNaracheBroth',eat:'eatNaracheBroth',button:$('campCookingAction'),fish:['Окунь','карп']},
+  {food:NARACHE_DACE,cook:'cookNaracheDace',eat:'eatNaracheDace',button:$('campCookingDace'),fish:['Елец']}
+ ];
+ for(const recipe of recipes){
+  recipe.titleNode=recipe.button?.querySelector('span');recipe.noteNode=recipe.button?.querySelector('small');
+ }
+ const foodForItem=id=>recipes.find(({food})=>food.id===id);
  function paintCooking(){
   if(!cookHud)return;
   const point=authenticatedProfile&&cookingSerial!==null&&isOnline()&&getRadius()===261&&
@@ -183,23 +191,30 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   if(cookHud.hidden!==hidden)cookHud.hidden=hidden;
   if(!near)return;
   const ready=state.fishing?.stage===2;
-  const supplies=NARACHE_BROTH.ingredients.map(({id})=>itemCount(id));
   const resting=!inCombat()&&clock-lastCombatAt>=5;
   const label=!ready?'Сначала заверши «Первую поклёвку».':
-   'Окунь '+supplies[0]+'/1 · карп '+supplies[1]+'/1 · навык '+cookingSkill+'/'+CAMP_COOKING_CAP+
-   (resting?'':' · только вне боя');
+   'Кулинария '+cookingSkill+'/'+CAMP_COOKING_CAP+(resting?'':' · только вне боя');
   if(cookingDisplay!==label){cookDetail.textContent=label;cookingDisplay=label;}
-  const disabled=!ready||!resting||supplies.some(q=>q<1)||!!cookingPending;
-  const cta=cookingPending?.kind==='cookNaracheBroth'?'Готовим…':'Приготовить уху';
-  if(cookButton.disabled!==disabled)cookButton.disabled=disabled;
-  if(cookButton.textContent!==cta)cookButton.textContent=cta;
+  for(const {food,cook,button,fish,titleNode,noteNode} of recipes){
+   if(!button)continue;
+   const locked=cookingSkill<food.skillRequired;
+   const counts=food.ingredients.map(({id})=>itemCount(id));
+   const disabled=!ready||!resting||locked||!!cookingPending||food.ingredients.some(({qty},i)=>counts[i]<qty);
+   const name=cookingPending?.kind===cook?'Готовим…':food.name+(food.yield>1?' ×'+food.yield:'');
+   const note=locked?'Навык '+food.skillRequired:fish.map((label,i)=>label+' '+counts[i]+'/'+food.ingredients[i].qty).join(' · ');
+   if(button.disabled!==disabled)button.disabled=disabled;
+   if(titleNode.textContent!==name)titleNode.textContent=name;
+   if(noteNode.textContent!==note)noteNode.textContent=note;
+  }
  }
  function cookingAction(kind){
   if(cookingSerial===null||cookingPending)return;
-  if(kind==='cookNaracheBroth'&&(cookHud.hidden||cookButton.disabled))return;
-  if(kind==='eatNaracheBroth'){
-   if(!itemCount(NARACHE_BROTH.id))return;
-   if(inCombat()||clock-lastCombatAt<5||state.hp<=0)return msg('Уху можно есть только вне боя');
+  const recipe=recipes.find(r=>r.cook===kind||r.eat===kind);
+  if(!recipe)return;
+  if(kind===recipe.cook&&(cookHud.hidden||recipe.button?.disabled!==false))return;
+  if(kind===recipe.eat){
+   if(!itemCount(recipe.food.id))return;
+   if(inCombat()||clock-lastCombatAt<5||state.hp<=0)return msg('Есть можно только вне боя');
    if(state.hp>=stats().maxHp)return msg('Здоровье уже полное');
   }
   const requestId=crypto.randomUUID();
@@ -207,7 +222,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   cookingPending={kind,requestId};
   paintCooking();
  }
- cookButton?.addEventListener('click',()=>cookingAction('cookNaracheBroth'));
+ for(const recipe of recipes)recipe.button?.addEventListener('click',()=>cookingAction(recipe.cook));
  const isAccountHero=()=>!!authenticatedProfile;
  const serverBagSlot=(clientIndex)=>{
   const row=state.inventory[clientIndex];if(!row)return -1;
@@ -677,16 +692,17 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  function onEconomyResult(event){
   if(event?.kind==='inventoryDiscard')pendingBagDiscard=false;
   if(!authenticatedProfile||!event)return;
-  if(['cookNaracheBroth','eatNaracheBroth'].includes(event.kind)){
+  const recipe=recipes.find(r=>r.cook===event.kind||r.eat===event.kind);
+  if(recipe){
    if(cookingPending?.requestId!==event.requestId)return;
    cookingPending=null;paintCooking();
-   const errors={cooking_missing_fish:'Не хватает окуня или карпа.',
+   const errors={cooking_missing_fish:'Для рецепта не хватает рыбы.',cooking_skill_too_low:'Нужен навык кулинарии '+recipe.food.skillRequired+'.',
     cooking_requires_fishing_lesson:'Сначала заверши «Первую поклёвку».',
-    cooking_requires_rest:'Готовить можно только вне боя.',food_requires_rest:'Уху можно есть только вне боя.',
-    food_not_needed:'Здоровье уже полное.',inventory_full:'В рюкзаке нет места для ухи.',
-    item_not_owned:'В рюкзаке нет ухи.',interaction_too_far:'Подойди ближе к костру.'};
+    cooking_requires_rest:'Готовить можно только вне боя.',food_requires_rest:'Есть можно только вне боя.',
+    food_not_needed:'Здоровье уже полное.',inventory_full:'В рюкзаке нет места для еды.',
+    item_not_owned:'В рюкзаке нет этой еды.',interaction_too_far:'Подойди ближе к костру.'};
    if(!event.ok)msg(errors[event.reason]||'Действие не выполнено. Попробуй ещё раз.');
-   else if(event.applied)msg(event.kind==='cookNaracheBroth'?'Нарачская уха в рюкзаке':'Ты съел порцию нарачской ухи');
+   else if(event.applied)msg(event.kind===recipe.cook?recipe.food.name+' в рюкзаке':'Ты съел одну порцию');
    return;
   }
   if(event.kind==='lootTake')pendingLootTake=null;
@@ -2681,7 +2697,7 @@ function resetCreatureImpact(mob){
           if(!comparison.requirementsMet){msg(comparison.requirementMessage);return;}
           equip(item.id);
          }else if(item.id==='healingPotion')castAction('healingPotion',{fromBag:true});
-         else if(authenticatedProfile&&item.id===NARACHE_BROTH.id)cookingAction('eatNaracheBroth');
+         else if(authenticatedProfile&&foodForItem(item.id))cookingAction(foodForItem(item.id).eat);
         });
         attachBagDiscardDrag(cell,{document,panel:$('panel'),
          canDiscard:()=>!playerTrade.active,
@@ -2750,8 +2766,9 @@ function resetCreatureImpact(mob){
            detail.append(box);
           }
           detail.append(description);
-          const commands=[...(authenticatedProfile&&item.id===NARACHE_BROTH.id?
-            [['Съесть',()=>cookingAction('eatNaracheBroth')]]:[]),...(def?.slot?[['Надеть',()=>equip(item.id)]]:[]),
+          const food=foodForItem(item.id);
+          const commands=[...(authenticatedProfile&&food?
+            [['Съесть',()=>cookingAction(food.eat)]]:[]),...(def?.slot?[['Надеть',()=>equip(item.id)]]:[]),
             ...(authenticatedProfile?[]:[['🗑 Удалить',()=>{takeItem(item.id,1);draw();}]])];
           for(const [label,action] of commands){
             const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=label;

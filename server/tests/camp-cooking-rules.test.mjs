@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ITEM_CATALOG} from '../../items.js';
-import {NARACHE_BROTH,NARACHE_FIRE,CAMP_COOKING_CAP} from '../../planet-test/camp-cooking-data.js';
+import {NARACHE_BROTH,NARACHE_DACE,NARACHE_FIRE,CAMP_COOKING_CAP} from '../../planet-test/camp-cooking-data.js';
 import {canWalkCamp} from '../../planet-test/sphere-physics.js';
 import {localToNormal} from '../spherical-pve.js';
-import {brewNaracheBroth,eatNaracheBroth} from '../camp-cooking-rules.js';
+import {brewNaracheBroth,eatNaracheBroth,grillNaracheDace,eatNaracheDace} from '../camp-cooking-rules.js';
 
 const at=(x=NARACHE_FIRE.x,z=NARACHE_FIRE.z)=>({normal:localToNormal(x,z,261),radius:261,inCombat:false});
 const state=(qty=1)=>({worldRadius:261,gold:3,experience:12,
@@ -48,4 +48,26 @@ test('broth spends one owned portion, caps health, and cannot be used in combat 
  rejects(()=>eatNaracheBroth(p,{...ctx,inCombat:true}),'food_requires_rest');
  rejects(()=>eatNaracheBroth(p,{...ctx,currentHp:100}),'food_not_needed');
  rejects(()=>eatNaracheBroth(result,ctx),'item_not_owned');
+});
+test('ember dace unlocks at cooking 3 and turns one rare fish into two small portions',()=>{
+ const p={...state(),inventory:[{id:'silverfinDace',qty:1},...Array(11).fill(null)]};
+ rejects(()=>grillNaracheDace(p,at()),'cooking_skill_too_low');
+ p.quests.campCooking={skill:2};
+ rejects(()=>grillNaracheDace(p,at()),'cooking_skill_too_low');
+ p.quests.campCooking={skill:3};
+ rejects(()=>grillNaracheDace(p,at(10,20)),'interaction_too_far');
+ rejects(()=>grillNaracheDace(p,{...at(),inCombat:true}),'cooking_requires_rest');
+ rejects(()=>grillNaracheDace({...p,quests:{campCooking:{skill:3}}},at()),'cooking_requires_fishing_lesson');
+ const {next,item,skill}=grillNaracheDace(p,at());
+ assert.deepEqual(item,{id:NARACHE_DACE.id,qty:2});assert.equal(skill,4);
+ assert.deepEqual(next.inventory[0],item);assert.equal(p.inventory[0].qty,1);
+ rejects(()=>grillNaracheDace(next,at()),'cooking_missing_fish');
+ assert.ok(ITEM_CATALOG[item.id].sell*item.qty<=ITEM_CATALOG.silverfinDace.sell);
+ const meal={currentHp:12,maxHp:100,inCombat:false};
+ const ate=eatNaracheDace(next,meal);
+ assert.equal(ate.health,37);assert.equal(ate.inventory[0].qty,1);
+ assert.equal(eatNaracheDace(ate,{...meal,currentHp:95}).health,100);
+ rejects(()=>eatNaracheDace(next,{...meal,inCombat:true}),'food_requires_rest');
+ rejects(()=>eatNaracheDace(next,{...meal,currentHp:0}),'food_not_needed');
+ rejects(()=>eatNaracheBroth(next,meal),'item_not_owned');
 });
