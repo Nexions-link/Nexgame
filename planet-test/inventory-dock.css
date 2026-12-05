@@ -63,7 +63,10 @@
 #modal #panel.inventory-modal .slot-icon svg{object-fit:contain}
 #modal #panel.inventory-modal .slot-item-name{display:none!important}
 #modal #panel.inventory-modal .slot-count{
- padding:0 3px;border-radius:3px;background:#111a14e8;color:#faf1d5;font:750 11px/1.25 system-ui,sans-serif;
+ /* The old root top and panel bottom both applied, stretching the
+    counter's background across the right side instead of just the text. */
+ top:2px;right:3px;bottom:auto;padding:0;background:none;pointer-events:none;
+ color:#faf1d5;font:750 11px/1.25 system-ui,sans-serif;text-shadow:0 1px 2px #000,0 0 2px #000;
 }
 #modal #panel.inventory-modal .inventory-slot.active{outline:2px solid #f9df9b!important;outline-offset:-2px}
 #modal #panel.inventory-modal .inventory-card{

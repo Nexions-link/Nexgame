@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {harness,descendants} from './harness.mjs';
 import {itemArtwork} from '../inventory-art.js';
+import {ITEM_CATALOG} from '../../items.js';
 
 const byClass=(root,name)=>descendants(root).filter(node=>String(node.className).split(' ').includes(name));
 const hunter=level=>({nickname:'Следопыт',raceId:'orc',classId:'hunter',level,health:120,resource:100,
@@ -102,10 +103,11 @@ test('both cooked meals have distinct illustrations in actual backpack slots',()
  assert.deepEqual(icons.map(icon=>icon.innerHTML),drawings);
 });
 
-test('approved Narache paintings are distinct local, lightweight WebP assets; other fish keep their SVGs',()=>{
- const ids=['willowFishingRod','silverfinDace','naracheFishBroth','emberDace'];
+test('approved paintings are distinct local, lightweight WebP assets; legacy SVGs still work',()=>{
+ const ids=['willowFishingRod','silverfinDace','naracheFishBroth','emberDace','naracheLakePerch','reedCarp','wornAxe','batteredBuckler'];
+ assert.ok(ids.every(id=>Object.hasOwn(ITEM_CATALOG,id)));
  const drawings=ids.map(id=>itemArtwork(id));
- assert.equal(new Set(drawings).size,4);
+ assert.equal(new Set(drawings).size,ids.length);
  let bytes=0;
  for(const drawing of drawings){
   const payload=drawing.match(/href="data:image\/webp;base64,([A-Za-z0-9+/=]+)"/)?.[1];
@@ -115,6 +117,6 @@ test('approved Narache paintings are distinct local, lightweight WebP assets; ot
   assert.equal(buffer.toString('ascii',8,12),'WEBP');
   bytes+=buffer.length;
  }
- assert.ok(bytes<14_000);
- for(const id of ['naracheLakePerch','reedCarp'])assert.doesNotMatch(itemArtwork(id),/data:image/);
+ assert.ok(bytes<18_000);
+ assert.doesNotMatch(itemArtwork('trailbreakerAxe',{weaponKind:'axe'}),/data:image/);
 });
