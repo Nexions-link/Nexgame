@@ -36,3 +36,10 @@ test('equipment actions do not move with scrolling stats',()=>{
  assert.match(css,/\.inventory-actions\s*\{[^}]*flex:none/s);
  assert.match(css,/\.inventory-actions \.choice\s*\{[^}]*min-height:44px/s);
 });
+
+test('stack count occupies only its text and cannot shade the right edge',()=>{
+ const rule=css.match(/\.slot-count\s*\{([^}]+)\}/)?.[1];
+ assert.ok(rule);
+ for(const declaration of ['top:2px','bottom:auto','background:none','pointer-events:none'])
+  assert.ok(rule.includes(declaration),declaration);
+});
