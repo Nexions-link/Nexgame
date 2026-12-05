@@ -12,29 +12,70 @@ export function mountRiderOffset(time=0,travelled=0,gaitPose=null){
  const motion=Math.min(1,Math.max(0,Number.isFinite(travelled)?travelled/.13:0));
  return RIDER_RAISE+Math.sin((Number.isFinite(time)?time:0)*9)*.023*motion;
 }
+// One shared, texture-free draw for the tack, including both stirrups.
+// Shapes are baked once; subsequent mounts only allocate a mesh and use the wolf spine.
+const tackCache=new WeakMap();
+function saddleTack(THREE){
+ let assets=tackCache.get(THREE);
+ if(!assets){
+  const pos=[],norm=[],rgb=[],indices=[];
+  function append(geo,hex){
+   const color=new THREE.Color(hex),p=geo.attributes.position,n=geo.attributes.normal,base=pos.length/3;
+   for(let i=0;i<p.count;i++){
+    pos.push(p.getX(i),p.getY(i),p.getZ(i));norm.push(n.getX(i),n.getY(i),n.getZ(i));
+    rgb.push(color.r,color.g,color.b);
+   }
+   for(const i of geo.index.array)indices.push(base+i);
+   geo.dispose();
+  }
+  const pad=(x,y,z,rx,ry,rz,hex,tilt=0)=>
+   append(new THREE.SphereGeometry(1,10,5).scale(rx,ry,rz).rotateX(tilt).translate(x,y,z),hex);
+  function blanket(start,end,hem){
+   const vertices=[],faces=[],cols=8,rows=3;
+   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+    const u=i/cols*2-1,v=j/rows,z=start+(end-start)*v;
+    const edge=Math.abs(u),width=.66-(.055*Math.abs((z+.87)/1.18-.5)*2);
+    vertices.push(width*u,1.716-.48*edge**2+(hem ? .008 : 0),z+.066*edge**3*(z<-.22?1:-1));
+   }
+   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const a=j*(cols+1)+i,b=a+cols+1;
+    faces.push(a,b,a+1,a+1,b,b+1);
+   }
+   const geo=new THREE.BufferGeometry();
+   geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+   geo.setIndex(faces);geo.computeVertexNormals();
+   append(geo,hem?0xd4a859:0x187d75);
+  }
+  blanket(-.87,.31,false);
+  blanket(-.875,-.79,true);
+  blanket(.234,.309,true);
+  pad(0,1.70,-.24,.53,.17,.55,0x563323);
+  pad(0,1.775,-.23,.43,.09,.43,0x81503a);
+  pad(0,1.83,-.64,.41,.13,.14,0x65402b,.20);
+  pad(0,1.826,.177,.29,.12,.17,0x67412a,-.25);
+  for(const side of [-1,1]){
+   append(new THREE.BoxGeometry(.045,.4,.105).rotateZ(side*.16).translate(side*.592,1.412,-.19),0x533727);
+   append(new THREE.TorusGeometry(1,.15,4,10).scale(.115,.145,.16).rotateY(Math.PI/2)
+     .translate(side*.628,1.185,-.19),0xac8245);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('normal',new THREE.Float32BufferAttribute(norm,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  geo.setIndex(indices);geo.computeBoundingSphere();
+  assets={geo,material:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.83})};
+  tackCache.set(THREE,assets);
+ }
+ const mesh=new THREE.Mesh(assets.geo,assets.material);
+ mesh.name='SaddleAndHarness';mesh.castShadow=true;mesh.receiveShadow=true;
+ return mesh;
+}
 function createVisual(THREE,actor){
  const wolf=createForestWolfVisual(THREE,0);
  wolf.root.scale.setScalar(WOLF_MOUNT_SCALE);
  wolf.root.name='NexGameWorldForestWolfMount';
  actor.root.add(wolf.root);
- const brown=new THREE.MeshStandardMaterial({color:0x4a3223,roughness:.89}),
-  trim=new THREE.MeshStandardMaterial({color:0xb39158,metalness:.12,roughness:.6}),
-  dark=new THREE.MeshStandardMaterial({color:0x2b261e,roughness:1});
- const block=(parent,w,h,d,x,y,z,mat)=>{
-  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
-  mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;
-  parent.add(mesh);return mesh;
- };
- // Saddle follows the wolf's back without changing its combat rig.
- const tack=new THREE.Group();tack.name='SaddleAndHarness';wolf.body.add(tack);
- block(tack,1.06,.17,1.07,0,1.74,-.18,brown);
- block(tack,1.15,.065,.20,0,1.85,.30,trim);
- block(tack,1.18,.065,.18,0,1.85,-.65,trim);
- for(const side of [-1,1]){
-  block(tack,.11,.56,.20,side*.59,1.45,-.13,dark);
-  block(tack,.28,.055,.24,side*.64,1.16,-.13,trim);
-  block(tack,.085,.30,.55,side*.49,1.39,.13,brown);
- }
+ wolf.body.add(saddleTack(THREE));
  // A separate mount body only; never reparent the original player's model.
  const originalHipX=actor.legs.map(leg=>leg.hip.position.x);
  return {wolf,originalHipX,wasRiding:false,root:wolf.root,lastHeading:null,lastTime:null};

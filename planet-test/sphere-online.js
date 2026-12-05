@@ -1,5 +1,5 @@
 import {consumeAnimationTime} from './animation-budget.js?v=1';
-import {syncForestWolfMount} from './mount-visual.js?v=64609';
+import {syncForestWolfMount} from './mount-visual.js?v=64646';
 import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?v=1';
 import {beginPlayerHitReaction} from './player-hit-reaction.js?v=1';
 import {sampleChargeMotion,chargeTravelHeading,easeChargeHeading} from './charge-motion.js?v=1';

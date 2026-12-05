@@ -74,3 +74,20 @@ test('riding turns use actual heading changes and never move the root or camera'
  syncForestWolfMount(THREE,a,{riding:true,time:3,travelled:0,heading:2.5});
  assert.ok(Math.abs(m.wolf.body.rotation.z)<.04,'remount heading starts without a snap');
 });
+
+test('mount tack shares one indexed draw, in place on both animated spines',()=>{
+ const first=actor(),second=actor();
+ for(const a of [first,second])syncForestWolfMount(THREE,a,{riding:true,time:1});
+ const t=[first,second].map(a=>a.root.getObjectByName('SaddleAndHarness'));
+ assert.notEqual(t[0],t[1]);
+ assert.equal(t[0].geometry,t[1].geometry);
+ assert.equal(t[0].material,t[1].material);
+ assert.equal(t[0].children.length,0);
+ assert.equal(t[0].material.map,null);
+ assert.equal(t[0].material.vertexColors,true);
+ assert.ok(t[0].geometry.index.count/3<=760);
+ assert.equal(t[0].geometry.attributes.color.count,t[0].geometry.attributes.position.count);
+ assert.ok(t[0].geometry.attributes.normal.array.every(Number.isFinite));
+ syncForestWolfMount(THREE,first,{riding:false});
+ assert.ok(second.root.userData.ngwMountVisual.root.visible);
+});
