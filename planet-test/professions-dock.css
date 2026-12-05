@@ -1,0 +1,100 @@
+/* Own NGW artwork and palette; profession list and recipe detail are separate. */
+#modal:has(#panel.ngw-professions-modal):not([hidden]){
+ background:#08100c35;backdrop-filter:none;
+}
+#modal #panel.ngw-professions-modal{
+ box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-width:100%;
+ max-height:min(76dvh,540px);margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden;
+ border:1px solid #a48d59;border-radius:12px;background:#18251f;color:#f4eedc;
+ box-shadow:0 10px 38px #050a07b3;animation:none;
+}
+#panel.ngw-professions-modal::before,#panel.ngw-professions-modal::after,
+#panel.ngw-professions-modal>.eyebrow,#panel.ngw-professions-modal .ornament,
+#panel.ngw-professions-modal .panel-corner{display:none!important}
+#panel.ngw-professions-modal #mtitle{
+ box-sizing:border-box;width:calc(100% - 44px);min-height:44px;
+ margin:0;padding:0 12px;display:flex;align-items:center;
+ color:#f5e8bd;background:transparent;border:0;box-shadow:none;
+ font:750 17px/1.2 system-ui,sans-serif;text-shadow:none;
+}
+#panel.ngw-professions-modal #modalClose{
+ position:absolute;inset:0 0 auto auto;width:44px;height:44px;min-width:44px;padding:0;margin:0;box-sizing:border-box;
+ display:grid;place-items:center;border:0;border-radius:8px;
+ background:transparent;color:#e4ddc1;font:500 24px/1 system-ui,sans-serif;box-shadow:none;z-index:2;
+}
+#panel.ngw-professions-modal #mbody{
+ box-sizing:border-box;width:100%;margin:0;padding:0 10px 10px;display:block;
+ overflow:auto;max-height:none;min-height:0;overscroll-behavior:contain;touch-action:pan-y;
+}
+.ngw-professions{
+ --pf-border:#83957365;--pf-text:#f4eedc;--pf-muted:#beccb3;
+ color:var(--pf-text);font:13px/1.4 system-ui,sans-serif;
+}
+.ngw-professions .ngw-profession-tabs,.ngw-professions .ngw-profession-list{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+}
+.ngw-professions button{
+ display:flex;align-items:center;gap:6px;min-height:44px;min-width:0;max-width:none;
+ width:100%;padding:5px 7px;margin:0;text-align:left;overflow-wrap:anywhere;white-space:normal;
+ border:1px solid var(--pf-border);border-radius:8px;background:#223126;
+ color:var(--pf-text);font:650 13px/1.2 system-ui,sans-serif;text-shadow:none;box-shadow:none;
+ touch-action:manipulation;
+}
+.ngw-professions button:focus-visible,#panel.ngw-professions-modal #modalClose:focus-visible{
+ outline:2px solid #f4d28a;outline-offset:-2px;
+}
+.ngw-professions button[aria-selected="true"],.ngw-professions button[aria-pressed="true"]{
+ background:#3a432c;border-color:#c5a568;
+}
+.ngw-professions button[data-learned="false"] span:last-child{color:#c6ba9d}
+.ngw-profession-icon{
+ display:inline-flex;flex:0 0 25px;width:25px;height:25px;align-items:center;justify-content:center;
+ border:1px solid #93875a70;border-radius:5px;overflow:hidden;background:#142018;
+}
+.ngw-profession-icon svg{display:block;width:100%;height:100%}
+.ngw-profession-skill{display:grid;gap:4px;padding:8px 1px;color:#f1db9e}
+.ngw-profession-skill progress{
+ display:block;width:100%;height:7px;appearance:none;border:0;border-radius:8px;
+ background:#102017;accent-color:#7f9b57;
+}
+.ngw-profession-skill progress::-webkit-progress-bar{background:#102017;border-radius:8px}
+.ngw-profession-skill progress::-webkit-progress-value{background:#8caa61;border-radius:8px}
+.ngw-profession-skill progress::-moz-progress-bar{background:#8caa61;border-radius:8px}
+.ngw-profession-recipes{display:grid;grid-template-columns:minmax(135px,2fr) minmax(0,3fr);gap:7px;align-items:start}
+.ngw-professions .ngw-profession-recipes .ngw-profession-list{grid-template-columns:minmax(0,1fr)}
+.ngw-profession-card{
+ min-width:0;padding:7px;border:1px solid var(--pf-border);border-radius:8px;background:#202e24;
+}
+.ngw-professions .ngw-profession-recipe-title{display:flex;align-items:center;gap:7px}
+.ngw-professions h3,.ngw-professions p{padding:0;margin:0;color:inherit;font:inherit}
+.ngw-professions h3{font-weight:750;color:#f2dda7}
+.ngw-professions p{margin:5px 0}
+.ngw-professions .ngw-profession-muted{display:block;color:var(--pf-muted);font:12px/1.3 system-ui,sans-serif}
+.ngw-profession-ingredients{list-style:none;padding:0;margin:6px 0}
+.ngw-profession-ingredients li{
+ display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:6px;align-items:center;
+ min-height:28px;color:#e8eada;
+}
+.ngw-profession-ingredients strong{font-variant-numeric:tabular-nums;color:#dfeabc}
+.ngw-profession-ingredients li[data-missing="true"] strong{color:#f3a889}
+.ngw-professions .ngw-profession-cook{justify-content:center;margin-top:5px;background:#3c5134;border-color:#98a97a}
+.ngw-professions .ngw-profession-cook:disabled{background:#252e25;color:#b1b8a7;border-color:var(--pf-border);opacity:1}
+.ngw-professions .ngw-profession-feedback{color:#f0d7a1;min-height:0;margin:4px 0 0}
+.ngw-professions .ngw-profession-feedback:empty{margin:0}
+@media (max-width:520px){
+ #modal #panel.ngw-professions-modal{width:min(360px,calc(100vw - 24px))}
+ .ngw-profession-recipes{grid-template-columns:minmax(0,1fr)}
+ .ngw-professions .ngw-profession-recipes .ngw-profession-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#top #professionsOpen{
+ grid-column:span 2;display:flex;flex-direction:column;justify-content:center;align-items:center;
+ gap:2px;box-sizing:border-box;min-height:44px;font:700 10px/1 system-ui,sans-serif;
+}
+#top #professionsOpen svg{width:18px;height:18px}
+/* The version badge used to fit beside the one short button on the second
+   row. Keep its hit area below the two-row toolbar on narrow screens. */
+@media(max-width:760px){
+ #planetBuildWidget{
+  top:calc(112px + var(--safe-top,0px) + var(--hud-row-height,90px));
+ }
+}
