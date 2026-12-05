@@ -1,6 +1,6 @@
 // Presentation for real gathering and summon casts. Timers and completion stay
 // with their existing gameplay controllers; a full bar never grants anything.
-import {itemArtwork} from './inventory-art.js';
+import {itemArtwork} from './inventory-art.js?v=64650';
 
 export const CAST_HOTBAR_GAP=20;
 export function castBarBottom(viewportHeight,hotbarTop){

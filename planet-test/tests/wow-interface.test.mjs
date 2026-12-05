@@ -103,20 +103,28 @@ test('both cooked meals have distinct illustrations in actual backpack slots',()
  assert.deepEqual(icons.map(icon=>icon.innerHTML),drawings);
 });
 
-test('approved paintings are distinct local, lightweight WebP assets; legacy SVGs still work',()=>{
- const ids=['willowFishingRod','silverfinDace','naracheFishBroth','emberDace','naracheLakePerch','reedCarp','wornAxe','batteredBuckler'];
- assert.ok(ids.every(id=>Object.hasOwn(ITEM_CATALOG,id)));
+test('all catalog items and the healing potion have explicit, distinct, lightweight painted assets in actual bag slots',()=>{
+ const ids=[...Object.keys(ITEM_CATALOG),'healingPotion'];
+ assert.equal(ids.length,45);
  const drawings=ids.map(id=>itemArtwork(id));
  assert.equal(new Set(drawings).size,ids.length);
  let bytes=0;
- for(const drawing of drawings){
+ for(const [i,drawing] of drawings.entries()){
   const payload=drawing.match(/href="data:image\/webp;base64,([A-Za-z0-9+/=]+)"/)?.[1];
-  assert.ok(payload);
+  assert.ok(payload,ids[i]);
   const buffer=Buffer.from(payload,'base64');
-  assert.equal(buffer.toString('ascii',0,4),'RIFF');
-  assert.equal(buffer.toString('ascii',8,12),'WEBP');
+  assert.equal(buffer.toString('ascii',0,4),'RIFF',ids[i]);
+  assert.equal(buffer.toString('ascii',8,12),'WEBP',ids[i]);
+  assert.ok(buffer.length<3_000,ids[i]);
   bytes+=buffer.length;
  }
- assert.ok(bytes<18_000);
- assert.doesNotMatch(itemArtwork('trailbreakerAxe',{weaponKind:'axe'}),/data:image/);
+ assert.ok(bytes<95_000);
+ for(let start=0;start<ids.length;start+=12){
+  const inv=ids.slice(start,start+12).map(id=>({id,qty:1}));
+  const h=harness({authenticatedProfile:{...hunter(8),inventory:inv},isAdmin:true});
+  h.get('bag').click();
+  const icons=byClass(h.get('mbody'),'slot-icon');
+  assert.deepEqual(icons.map(icon=>icon.innerHTML),drawings.slice(start,start+12),inv.map(x=>x.id).join(','));
+ }
+ assert.doesNotMatch(itemArtwork('unknown'),/data:image/);
 });
