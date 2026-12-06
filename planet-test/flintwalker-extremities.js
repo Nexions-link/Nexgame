@@ -1,3 +1,5 @@
+import {sculptFlintHand} from './flintwalker-hand.js?v=64657';
+
 // Vertex-coloured, closed skin meshes. One draw each for a whole hand or foot;
 // there are no separate nail/finger/foot-texture draw calls.
 export const FLINT_PALM_Y=-.17;
@@ -11,6 +13,10 @@ export function flintExtremity(THREE,part,side,detail){
  if(!entries){entries=new Map();cache.set(THREE,entries);}
  const key=[part,side,detail].join(':');
  if(entries.has(key))return entries.get(key);
+ if(part!=='foot'){
+  const hand=sculptFlintHand(THREE,part,side,detail);
+  entries.set(key,hand);return hand;
+ }
  const pos=[],rgb=[],idx=[];
  // Rows along a local vertical/depth axis: center along axis, width, second
  // radius, x offset, second-axis offset, skin tone. Zero-radius ends are caps.
@@ -48,7 +54,6 @@ export function flintExtremity(THREE,part,side,detail){
    }
   });
  }
- if(part==='foot'){
   // Heel → ankle → instep → ball. Flat, wide support and five graded toes;
   // the largest toe is medial on either foot.
   const floor=FLINT_SOLE;
@@ -68,35 +73,6 @@ export function flintExtremity(THREE,part,side,detail){
   }
   // Joint pivot is already placed 0.205 m above terrain by the foot IK.
   for(let i=1;i<pos.length;i+=3)pos[i]=Math.max(floor,pos[i]);
- }else{
-  const open=part==='rest',bow=part==='bow';
-  section([[.082,.001,.001,0,.005,skin],[.062,.056,.055,0,.005,skin],
-   [.002,.067,.063,0,0,skin],[-.055,.084,.063,-side*.007,-.009,knuckle],
-   [-.114,.105,.060,-side*.009,-.026,skin],[-.166,.109,.052,-side*.009,-.035,knuckle],
-   [-.186,.080,.037,-side*.006,-.011,skin],[-.202,.042,.026,-side*.006,-.007,skin],[-.210,.001,.001,-side*.006,-.007,skin]],
-   detail?18:8);
-  for(let i=0;i<4;i++){
-   const x=side*(-.070+i*.050),length=[.114,.137,.128,.097][i],w=.026-i*.0013;
-   if(bow){
-    // Unlike the bar of the sword or axe, the bow grip runs along hand +Z.
-    // The fingers curl over its outside; the thumb stays on the near side.
-    const z=-.064+i*.046;
-    digit([[side*.060,-.137,z],[side*.068,-.177,z],
-     [side*.018,-.204,z],[-side*.028,-.181,z],[-side*.037,-.146,z]],
-     [w*.78,w,w*.94,w*.75,.001],detail?10:5);
-   }else{
-    digit([[x,-.154,-.035],[x,-.209,-.003],
-     [x,-.227-(open?length*.53:.019),.037+(open?0:.026)],
-     [x-side*.004,-.219-(open?length*.68:0),.067+(open?0:.055)],
-     [x-side*.007,-.202-(open?length*.69:0),.063+(open?0:.079)]],
-     [w*.78,w,w*.93,w*.78,.001],detail?10:5);
-   }
-  }
-  digit([[-side*.059,-.060,-.008],[-side*.121,-.091,.033],
-   [-side*.112,-.145,open?.079:.102],[-side*(open?.104:.060),open?-.182:-.169,open?.093:.127],
-   [-side*(open?.093:.052),open?-.194:-.170,open?.084:.113]],
-   [.037,.041,.039,.028,.001],detail?10:5);
- }
  const geometry=new THREE.BufferGeometry();
  geometry.setIndex(idx);geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geometry.computeVertexNormals();

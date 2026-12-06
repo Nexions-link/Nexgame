@@ -1,8 +1,8 @@
 // Browser-local pose tuner for ONE exceptional item. Does not edit GLB, stats, or other axes.
 import {AXE_TUNER_DEFAULTS} from '../axe-tuner.js';
-import {applyEquipmentTransform} from './equipment-grip.js?v=64655';
+import {applyEquipmentTransform} from './equipment-grip.js?v=64657';
 
-import {FLINT_PALM_Y,FLINT_GRIP_Z} from './flintwalker-extremities.js?v=64655';
+import {FLINT_PALM_Y,FLINT_GRIP_Z} from './flintwalker-extremities.js?v=64657';
 
 export const BATTLEFURY_ITEM_ID='adminBattlefury';
 export const BATTLEFURY_TUNER_STORAGE_KEY='ngw-admin-battlefury-pose-v1';

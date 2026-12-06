@@ -1,4 +1,4 @@
-import {createCharacterAvatar} from './character-avatar.js?v=64655';
+import {createCharacterAvatar} from './character-avatar.js?v=64657';
 import * as THREE from 'three';
 import {screenMoveVector,turnTowardsAngle} from '../movement-controls.js?v=0.3.7.0';
 import {readPlanetView,writePlanetView} from './world-save.js?v=3';
@@ -34,16 +34,16 @@ import {createForestLightPools,forestCanopyShadeAt,forestLightResponse} from './
 import {installTouchButtons,installSurfaceZoomGuard,createPointerJoystick} from './touch-input.js?v=2';
 import {installDraggableHudButton,SPELLBOOK_POSITION_KEY,MOUNT_POSITION_KEY} from './target-button-drag.js?v=3';
 import {createKeyboardMovement,isEditableTarget} from './keyboard-movement.js?v=1';
-import {createOfflineRpg} from './offline-rpg.js?v=64656';
+import {createOfflineRpg} from './offline-rpg.js?v=64657';
 import {questDockAllowsWorld} from './quest-dock.js?v=64639';
 import {createFishingHud} from './fishing-hud.js?v=3';
 import {createFishingScene} from './fishing-scene.js?v=3';
-import {createSphericalPresence} from './sphere-online.js?v=64655';
+import {createSphericalPresence} from './sphere-online.js?v=64657';
 import {createConnectionIndicator} from './connection-indicator.js?v=1';
 import {syncForestWolfMount} from './mount-visual.js?v=64646';
 import {createMountControls} from './mount-controls.js?v=64650';
 import {getAccountLaunch,fetchAuthenticatedProfile,AUTH_WORLD_URL} from './account-session.js?v=2';
-import {animateSphericalTauren} from './tauren-animation.js?v=64655';
+import {animateSphericalTauren} from './tauren-animation.js?v=64657';
 import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?v=1';
 import {sampleChargeMotion,chargeTravelHeading,easeChargeHeading} from './charge-motion.js?v=1';
 import {sampleSphericalFooting} from './foot-placement.js?v=2';

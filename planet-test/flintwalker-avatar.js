@@ -1,7 +1,7 @@
 // Original Flintwalker model reconstructed from front/profile concept art.
 // The meshes have real depth and move on NGW joints. Projection weights and
 // UVs are attached to the vertices, so the appearance follows animation.
-import {flintExtremity} from './flintwalker-extremities.js?v=64655';
+import {flintExtremity} from './flintwalker-extremities.js?v=64657';
 
 const SCALE=.0032, ORIGIN_X=482, ORIGIN_Y=927, PROFILE_X=1055;
 const Y=y=>(ORIGIN_Y-y)*SCALE;
@@ -165,7 +165,8 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
   const gripShapes={
    rest:flintExtremity(THREE,'rest',s,detail),
    fist:flintExtremity(THREE,'fist',s,detail),
-   bow:flintExtremity(THREE,'bow',s,detail)
+   bow:flintExtremity(THREE,'bow',s,detail),
+   string:flintExtremity(THREE,'string',s,detail)
   };
   const palm=new THREE.Mesh(gripShapes.rest,skin);
   palm.name='flint-hand-skin';palm.flintGripShapes=gripShapes;palm.castShadow=palm.receiveShadow=true;hand.add(palm);
