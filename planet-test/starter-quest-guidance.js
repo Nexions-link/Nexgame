@@ -9,6 +9,7 @@ import {RELIC_POSITION,SCOUT_POSITION,BOSS_POSITION} from './mentor-chain.js';
 import {readExpedition,expeditionNextPoint,EXPEDITION_SITES} from './expedition-quest.js';
 import {readForestHunt,forestHuntNextPoint,FOREST_DEN_SITES} from './forest-hunt-quest.js';
 import {readMountQuest,mountQuestWaypoint,MOUNT_QUEST_SITES} from './mount-quest.js';
+import {FOREST_CACHE_ID,FOREST_CACHE_SCOUT,FOREST_CACHE_WATCH,forestCacheStage} from './forest-cache-quest.js?v=64659';
 import {FOREST_WOLF_SPAWNS} from './forest-wolf-spawns.js';
 export const QUEST_GIVERS=Object.freeze({
  mentor:Object.freeze({x:-1.5,z:-5}),herbalist:Object.freeze({x:8,z:1}),
@@ -34,6 +35,12 @@ export function questWaypoint(id,state,inventory=[],position={x:0,z:0}){
      count(inventory,FISHING_GUIDE_QUEST.item)>=FISHING_GUIDE_QUEST.count))
    return arrived(FISHING_GUIDE.name,FISHING_GUIDE);
   return arrived('Место ловли',closest(FISHING_SPOTS,position));
+ }
+ if(id===FOREST_CACHE_ID){
+  const stage=forestCacheStage(state?.forestCache);
+  if(stage===1)return arrived(FOREST_CACHE_WATCH.title,FOREST_CACHE_WATCH);
+  if(stage===2)return arrived('Следопыт Дальний Ветер',FOREST_CACHE_SCOUT);
+  return null;
  }
  const mentor=state.quest,bandit=state.banditQuest?.stage??0;
  if(id==='forest-wolf'){
@@ -125,12 +132,13 @@ export function preferredQuestId(state,inventory=[]){
 // An offer is NOT an active objective. Only accepted quests can be pinned.
 // This predicate is client-only; gameplay rewards remain server authoritative.
 export function acceptedQuestIds(state){
- const ids=['mentor','gather-'+(state?.gatherStage??0),'bandit-trail','bandit-weapons','bandit-chief','expedition','forest-hunt','forest-wolf','first-bite'];
+ const ids=['mentor','gather-'+(state?.gatherStage??0),'bandit-trail','bandit-weapons','bandit-chief','expedition','forest-hunt','forest-wolf','first-bite',FOREST_CACHE_ID];
  return ids.filter(id=>isAcceptedQuest(id,state));
 }
 export function isAcceptedQuest(id,state){
  const mentor=state?.quest??0,bandit=state?.banditQuest?.stage??0,
   weapons=state?.banditWeaponsQuest?.stage??0,chief=state?.banditChiefQuest?.stage??0;
+ if(id===FOREST_CACHE_ID){const stage=forestCacheStage(state?.forestCache);return stage===1||stage===2;}
  if(id==='first-bite')return state?.fishing?.stage===1;
  if(id==='mentor')return [1,2,4,5,7,8,10,11].includes(mentor);
  if(id==='expedition'){const stage=readExpedition(state?.expedition).stage;return stage>=1&&stage<=3;}

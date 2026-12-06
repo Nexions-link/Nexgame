@@ -4,9 +4,10 @@ import {FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {GATHER_QUESTS} from './gather-world.js?v=64609';
 import {BANDIT_QUEST_KILLS} from './creature-registry.js';
 import {BANDIT_WEAPON_ITEM,BANDIT_WEAPON_REQUIRED} from './bandit-weapons.js';
-import {isAcceptedQuest} from './starter-quest-guidance.js?v=64626';
+import {isAcceptedQuest} from './starter-quest-guidance.js?v=64659';
 import {readExpedition} from './expedition-quest.js';
 import {readForestHunt,FOREST_HUNT_KILLS} from './forest-hunt-quest.js';
+import {FOREST_CACHE_ID,FOREST_CACHE_TITLE,forestCacheStage} from './forest-cache-quest.js?v=64659';
 import {readMountQuest} from './mount-quest.js';
 const amount=(inventory,id)=>(Array.isArray(inventory)?inventory:[])
  .reduce((n,row)=>n+(row?.id===id?Math.max(0,Number(row.qty)||0):0),0);
@@ -17,6 +18,10 @@ const progress=(id,title,verb,done,total,after)=>({
 });
 export function questProgressSummary(id,state,inventory=state?.inventory||[]){
  if(!isAcceptedQuest(id,state))return null;
+ if(id===FOREST_CACHE_ID){
+  const complete=forestCacheStage(state.forestCache)===2;
+  return {id,title:FOREST_CACHE_TITLE,detail:complete?'Письмо найдено · Сдать':'Обыскать Забытый дозор',complete};
+ }
  if(id==='first-bite'){
   const q=FISHING_GUIDE_QUEST;
   return progress(id,q.title,'Поймано',Math.min(state.fishing.questFish,amount(inventory,q.item)),q.count,'Сдать');

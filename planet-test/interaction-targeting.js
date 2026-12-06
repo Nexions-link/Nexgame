@@ -1,14 +1,15 @@
 // Planet Test PT 0.5.1: keep friendly proximity interaction and combat targeting
 // independent, mirroring the behaviour of the stable NexGame.
 import {TARGET_ACQUISITION_RADIUS} from '../target-selection.js?v=0.3.7.1';
+import {FOREST_CACHE_SITE} from './forest-cache-quest.js?v=64659';
 import {HOUSE_CHEST} from './hearth-house.js?v=10';
 // Last legal melee blow is 3.45m + 0.35m network tolerance.
 export const CORPSE_LOOT_RANGE=4.5;
-export const INTERACTION_RANGE=Object.freeze({gather:2.8,banditWeapon:2.8,chest:HOUSE_CHEST.range-.5,mentor:4.7,vendor:4.7,herbalist:4.7,banditQuest:4.7,expedition:4.7,expeditionSite:4.2,forestDen:3.9,corpse:CORPSE_LOOT_RANGE});
+export const INTERACTION_RANGE=Object.freeze({gather:2.8,banditWeapon:2.8,chest:HOUSE_CHEST.range-.5,mentor:4.7,vendor:4.7,herbalist:4.7,banditQuest:4.7,expedition:4.7,expeditionSite:4.2,forestDen:3.9,forestCache:FOREST_CACHE_SITE.range,corpse:CORPSE_LOOT_RANGE});
 export function nearbyInteractable(entities,dist,resourceReady,allowUnknownCorpse=false){
  const rows=[];
  for(const entity of entities){
-  if(!entity?.root?.visible)continue;
+  if(!entity?.root?.visible||entity.questEnabled===false)continue;
   let range=0;
   if(entity.kind==='relic'){
    range=2.8;
