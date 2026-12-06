@@ -28,7 +28,7 @@ export function createNaracheHearth(THREE){
  for(let i=0;i<10;i++){
   const a=i/10*tau+.07*Math.sin(i*17.1),r=1.03+.09*Math.sin(i*8.3);
   const x=Math.sin(a)*r,z=Math.cos(a)*r;
-  const g=new THREE.IcosahedronGeometry(1,1);
+  const g=new THREE.IcosahedronGeometry(1,i%2&&i!==9?1:0);
   // Irregular worn stones, with warm inner faces and soot nearer the bed.
   g.scale(.34+.06*Math.sin(i*4.6),.26+.07*Math.sin(i*6.8),.32+.04*Math.cos(i*2.7));
   g.rotateY(a+.25*Math.sin(i));g.rotateZ(.18*Math.sin(i*2.4));
@@ -57,6 +57,44 @@ export function createNaracheHearth(THREE){
   g.scale(1,.50,1);g.translate(Math.cos(a)*r,.16+.07*Math.cos(i*4),Math.sin(a)*r);
   add(g,(out,_v,nm)=>out.copy(coal).lerp(glow,Math.max(0,nm.y)*(.24+.53*(i%4)/3)));
  }
+ // Cookware shares the opaque bed mesh. Replace six high-detail stones with
+ // their coarser shapes to pay for the tripod and pot within the old triangle budget.
+ const woodHoney=new THREE.Color('#a2794b'),woodDeep=new THREE.Color('#573421');
+ const copper=new THREE.Color('#b86130'),copperLight=new THREE.Color('#e0a878');
+ const soot=new THREE.Color('#503026'),linen=new THREE.Color('#c7a779');
+ const pottery=new THREE.Color('#566f59');
+ function rod(ax,ay,az,bx,by,bz,top,bottom,facets,shade){
+  const axis=new THREE.Vector3(bx-ax,by-ay,bz-az);
+  const g=new THREE.CylinderGeometry(top,bottom,axis.length(),facets,1,true);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize()));
+  g.translate((ax+bx)/2,(ay+by)/2,(az+bz)/2);
+  add(g,shade);
+ }
+ for(let i=0;i<3;i++){
+  const a=.57+i*tau/3,r=1.38;
+  rod(Math.cos(a)*r,-.08,Math.sin(a)*r,-.15*Math.cos(a),3.12,-.15*Math.sin(a),.067,.105,6,
+   (out,v,nm)=>out.copy(woodDeep).lerp(woodHoney,.30+.23*Math.max(0,nm.y)+.11*Math.sin(v.y*18+i)));
+ }
+ const binding=new THREE.CylinderGeometry(.13,.17,.22,6,1,true);
+ binding.translate(0,2.88,0);
+ add(binding,(out,v,nm)=>out.copy(woodDeep).lerp(linen,.57+.17*Math.sin(v.y*129)+.13*Math.max(0,nm.y)));
+ rod(0,2.84,0,0,2.43,0,.026,.026,4,(out)=>out.copy(soot));
+ // An open copper pot with a rolled lip and a dark, inward-facing rim.
+ const points=[[0,1.52],[.27,1.54],[.46,1.64],[.50,1.97],[.48,2.04],[.42,2.04],[.39,1.88],[0,1.84]];
+ const pot=new THREE.LatheGeometry(points.map(([r,y])=>new THREE.Vector2(r,y)),10);
+ add(pot,(out,v,nm)=>{
+  if(Math.hypot(v.x,v.z)<.43&&v.y>1.82&&nm.y>.05&&v.y<2.025){out.copy(soot);return;}
+  const rim=v.y>=2.03;
+  out.copy(soot).lerp(rim?copperLight:copper,(rim?.93:.25+.58*Math.min(1,(v.y-1.51)/.52))+.06*Math.sin(v.x*8+v.z*11));
+ });
+ for(const sign of [-1,1]){
+  rod(0,2.45,0,sign*.40,2.25,0,.024,.024,4,(out)=>out.copy(soot));
+  rod(sign*.40,2.25,0,sign*.50,1.96,0,.024,.024,4,(out)=>out.copy(soot));
+ }
+ const crock=new THREE.LatheGeometry([[0,.01],[.24,.015],[.34,.20],[.29,.43],[.19,.47],[.16,.52],[0,.52]]
+  .map(([r,y])=>new THREE.Vector2(r,y)),7);
+ crock.translate(-.45,0,1.68);
+ add(crock,(out,v,nm)=>out.copy(soot).lerp(v.y>.43?linen:pottery,.58+.28*Math.max(0,nm.y)));
  const staticGeometry=new THREE.BufferGeometry();
  for(const [name,data] of [['position',p],['normal',n],['color',c]]){
   staticGeometry.setAttribute(name,new THREE.Float32BufferAttribute(data,3));
