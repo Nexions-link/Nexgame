@@ -1,3 +1,4 @@
+import {createExpeditionLandmarkArt} from './expedition-landmark-art.js?v=64656';
 import {raceDisplayName} from './race-identity.js?v=64642';
 import {NARACHE_FIRE,NARACHE_BROTH,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64647';
 import {COOKING_UI_RECIPES,cookingUiBlock,createProfessionsPanel} from './professions-panel.js?v=64651';
@@ -1165,17 +1166,8 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  if(expeditionScout)for(const glyph of ['!','?','·'])expeditionScout.root.add(questMarkers.create(glyph,5.58));
  const expeditionSites=authenticatedProfile?EXPEDITION_SITES.map(site=>{
   const root=new THREE.Group();group.add(root);
-  const stone=new THREE.MeshStandardMaterial({color:'#6a7970',roughness:1});
-  const rune=new THREE.MeshStandardMaterial({color:'#b0c9ac',emissive:'#204735',emissiveIntensity:.27});
-  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.48,.74,3.8,7),stone);
-  pillar.position.y=1.9;pillar.rotation.z=.08*(site.index-1);root.add(pillar);
-  const crown=new THREE.Mesh(new THREE.DodecahedronGeometry(.85,0),stone);
-  crown.position.y=3.9;root.add(crown);
-  for(let k=0;k<3;k++){
-   const glyph=new THREE.Mesh(new THREE.BoxGeometry(.52,.12,.065),rune);
-   glyph.position.set(0,1.4+k*.59,.56);glyph.rotation.z=(k-1)*.23;root.add(glyph);
-  }
-  const label=makeLabel(site.title,'#c3d1b5',23);label.position.y=5;root.add(label);
+  root.add(createExpeditionLandmarkArt(THREE,site.index));
+  const label=makeLabel(site.title,'#c3d1b5',23);label.position.y=[4.55,3.08,4.45][site.index];root.add(label);
   const entity={kind:'expeditionSite',name:site.title,index:site.index,
     x:site.x,z:site.z,root,radius:1.1,yaw:.1};
   entities.push(entity);setModelAt(entity);return entity;
@@ -2176,7 +2168,7 @@ function resetCreatureImpact(mob){
   $('interact').hidden=!nearby||!!pendingServerGather;
   if(nearby)$('interact').textContent=nearby.kind==='banditWeapon'?'Собрать кинжал':nearby.kind==='gather'?
     (nearby.pending?'Забрать':'Собрать'):nearby.kind==='relic'?'Взять перо':nearby.kind==='chest'?'Открыть сундук':
-    nearby.kind==='mob'?'Обыскать':nearby.kind==='vendor'?'Торговец':'Поговорить';
+    nearby.kind==='mob'?'Обыскать':nearby.kind==='expeditionSite'?'Осмотреть':nearby.kind==='vendor'?'Торговец':'Поговорить';
   $('targetNext')?.classList.toggle('target-selected',!!target&&target.hp>0&&!target.dead);
   if(refreshInteractive){
   hotbar.replaceChildren();
@@ -2522,7 +2514,7 @@ function resetCreatureImpact(mob){
     'Наш лагерь держится в тени древних деревьев. Помоги нанести на карту три ориентира.',
     [['Начать разведку',()=>sendAccountAction('expeditionArrive')]]);
    else if(q.stage===2)line('Три лесных ориентира',
-    'В лесу есть древние камни. Осмотри все три; найдено '+q.visited.filter(Boolean).length+' / 3.');
+    'Отыщи расколотый камень, корни великана и развалины дозора. Найдено '+q.visited.filter(Boolean).length+' / 3.');
    else if(q.stage===3)line('Путь открыт',
     'Теперь дорога известна! Награда: '+EXPEDITION_REWARD.xp+' опыта и '+EXPEDITION_REWARD.gold+' монет.',
     [['Сдать донесение',()=>sendAccountAction('expeditionTurnIn')]]);

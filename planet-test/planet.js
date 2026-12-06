@@ -34,7 +34,7 @@ import {createForestLightPools,forestCanopyShadeAt,forestLightResponse} from './
 import {installTouchButtons,installSurfaceZoomGuard,createPointerJoystick} from './touch-input.js?v=2';
 import {installDraggableHudButton,SPELLBOOK_POSITION_KEY,MOUNT_POSITION_KEY} from './target-button-drag.js?v=3';
 import {createKeyboardMovement,isEditableTarget} from './keyboard-movement.js?v=1';
-import {createOfflineRpg} from './offline-rpg.js?v=64655';
+import {createOfflineRpg} from './offline-rpg.js?v=64656';
 import {questDockAllowsWorld} from './quest-dock.js?v=64639';
 import {createFishingHud} from './fishing-hud.js?v=3';
 import {createFishingScene} from './fishing-scene.js?v=3';
