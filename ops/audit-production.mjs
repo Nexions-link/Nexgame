@@ -99,6 +99,10 @@ export async function auditProduction({
     !meadowCode.includes('createSphericalMeadow'))
   throw Error('Public playable JS module graph is incomplete or stale');
  const raceFactory=entryCode.match(/from ['"]\.\/(character-avatar\.js\?v=\d+)['"]/);
+ const actorRevision=manifest.flintwalkerRevision??'ngw-flintwalker-v1';
+ if(!/^ngw-flintwalker-v[1-9]\d*$/.test(actorRevision))
+  throw Error('Invalid Flintwalker model marker in release manifest');
+ if(manifest.flintwalkerRevision&&!raceFactory)throw Error('Live entry is missing its declared Flintwalker factory');
  if(raceFactory){
   const prefix='/nexgameworld/planet-test/';
   const factory=await get(siteOrigin,prefix+raceFactory[1],'script');
@@ -109,7 +113,15 @@ export async function auditProduction({
    get(siteOrigin,prefix+model[1],'script'),
    get(siteOrigin,prefix+'assets/characters/flintwalker-views.webp','webp')
   ]);
-  if(!avatar.includes('ngw-flintwalker-v1'))throw Error('Live Flintwalker avatar is stale');
+  if(!avatar.includes("'"+actorRevision+"'")&&!avatar.includes('"'+actorRevision+'"'))
+   throw Error('Live Flintwalker avatar is stale: expected '+actorRevision);
+  if(actorRevision!=='ngw-flintwalker-v1'){
+   const rig=avatar.match(/from ['"]\.\/(flintwalker-extremities\.js\?v=\d+)['"]/);
+   if(!rig)throw Error('Live Flintwalker limb module is missing');
+   const body=await get(siteOrigin,prefix+rig[1],'script');
+   if(!body.includes('export function flintExtremity')||!body.includes('export function setFlintHandPose'))
+    throw Error('Live Flintwalker limb module is stale');
+  }
  }
  if(!launcherHtml.includes("const local='./planet-test/'")||!launcherHtml.includes('account-play'))
   throw Error('Live Nexions.ru launcher is not the same-domain authenticated game');
