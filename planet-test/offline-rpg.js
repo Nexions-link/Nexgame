@@ -13,17 +13,19 @@ import {createCharacterPreview} from './character-preview.js?v=64608';
 import {createPlayerTradeUi,TRADE_BAG_MIME} from './player-trade-ui.js?v=64612';
 import {renderCharacterSheet} from './character-sheet.js?v=64642';
 import {renderChiefRewardChoice} from './quest-reward-choice.js?v=1';
-import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64626';
-import {createQuestTracking} from './quest-tracking-state.js?v=64609';
+import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64659';
+import {createQuestTracking} from './quest-tracking-state.js?v=64659';
 import {createQuestJournal} from './quest-journal.js?v=64613';
 import {forestMoodAt} from './whispering-forest.js';
 import {createForestAmbience} from './forest-ambience.js?v=1';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,EXPEDITION_LEVEL,EXPEDITION_REWARD,readExpedition,expeditionJournal} from './expedition-quest.js?v=1';
 import {FOREST_DEN_SITES,FOREST_HUNT_KILLS,FOREST_HUNT_REWARD,readForestHunt,forestHuntJournal,forestHuntAvailable} from './forest-hunt-quest.js?v=1';
+import {FOREST_CACHE_SITE,FOREST_CACHE_WATCH,FOREST_CACHE_TITLE,FOREST_CACHE_REWARD,FOREST_CACHE_CLUE,forestCacheStage,forestCacheAvailable,forestCacheJournal} from './forest-cache-quest.js?v=64659';
+import {createForestCacheArt} from './forest-cache-art.js?v=64659';
 import {readMountQuest,mountQuestOffer,mountQuestJournal} from './mount-quest.js?v=1';
 import {renderMountCollection} from './mount-collection.js?v=1';
 import {forestCampPoint,forestLocalPoint} from './whispering-forest.js';
-import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64626';
+import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64659';
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
 // abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
 import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64652';
@@ -61,7 +63,7 @@ import {createLevelUpFeedback} from './level-up-feedback.js?v=64604';
 import {createSphericalCombatVfx} from './sphere-combat-vfx.js?v=2';
 import {createQuestMarkerFactory} from './quest-markers.js?v=3';
 import {createCameraTargetFilter} from './camera-targeting.js?v=1';
-import {createHostileTargetCycle,nearbyInteractable,CORPSE_LOOT_RANGE} from './interaction-targeting.js?v=24';
+import {createHostileTargetCycle,nearbyInteractable,CORPSE_LOOT_RANGE} from './interaction-targeting.js?v=64659';
 import {isQuestDock,isQuestSpeaker,isQuestSpeakerInReach,positionQuestDock,questDockAllowsWorld} from './quest-dock.js?v=64639';
 import {sphereFacingYaw,turnSphereYaw,sphereFacingError} from './mob-facing.js?v=1';
 import {BOSS_POSITION,SCOUT_POSITION,RELIC_POSITION,QUEST_LINES,mentorChainNumber,mentorGlyph,mentorJournalRows,migrateMentorQuest,createMentorChain} from './mentor-chain.js?v=1';
@@ -155,6 +157,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   safe.banditChiefQuest=row.quests?.banditChief||{stage:0};
   safe.expedition=readExpedition(row.quests?.expedition);
   safe.forestHunt=readForestHunt(row.quests?.forestHunt);
+  safe.forestCache={stage:forestCacheStage(row.quests?.forestCache)};
   safe.mountQuest=readMountQuest(row.quests?.mountQuest);
   safe.mounts=Array.isArray(row.quests?.mounts)?[...row.quests.mounts]:[];
   safe.banditWeaponsQuest=row.quests?.banditWeapons||{stage:row.quests?.banditChief?.stage>0?2:0};
@@ -828,6 +831,9 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
    mentorInteract:'Цель задания выполнена',mentorTurnIn:'Награда наставника получена',
    equip:'Предмет экипирован',unequip:'Предмет снят',
    usePotion:'Зелье использовано и сохранено',
+   forestCacheAccept:'Письмо из Забытого дозора: ищи ящик с бирюзовой перевязью.',
+   forestCacheOpen:'Письмо найдено. Отнеси его Дальнему Ветру.',
+   forestCacheTurnIn:'Письмо доставлено. Награда получена!',
    mountQuestAccept:'Задание «Верность леса» принято!',
    mountQuestInspect:'Волчьи следы изучены.',
    mountQuestTurnIn:'Лесной волк получен! Теперь доступен его призыв.'
@@ -919,6 +925,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   if(progress.quests?.bandit)state.banditQuest={...progress.quests.bandit};
   state.expedition=readExpedition(progress.quests?.expedition);
   state.forestHunt=readForestHunt(progress.quests?.forestHunt);
+  state.forestCache={stage:forestCacheStage(progress.quests?.forestCache)};
   state.mountQuest=readMountQuest(progress.quests?.mountQuest);
   state.fishing=progress.quests?.fishing??null;
   cookingSkill=progress.quests?.campCooking?.skill??0;
@@ -1172,6 +1179,16 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
     x:site.x,z:site.z,root,radius:1.1,yaw:.1};
   entities.push(entity);setModelAt(entity);return entity;
  }):[];
+ const forestCacheProp=authenticatedProfile?(()=>{
+  const root=new THREE.Group();
+  root.name='forgotten-watch-cache';root.visible=false;group.add(root);
+  root.add(createForestCacheArt(THREE));
+  const label=makeLabel(FOREST_CACHE_SITE.title,'#d7e3bb',22);
+  label.position.y=1.48;root.add(label);
+  const entity={kind:'forestCache',name:FOREST_CACHE_SITE.title,x:FOREST_CACHE_SITE.x,
+   z:FOREST_CACHE_SITE.z,radius:1,root,yaw:.51};
+  entities.push(entity);setModelAt(entity);return entity;
+ })():null;
  // Wolves' visible den traces; these intentionally add NO world collision volumes.
  const forestDenSites=authenticatedProfile?FOREST_DEN_SITES.map(site=>{
   const root=new THREE.Group();group.add(root);
@@ -1922,6 +1939,7 @@ function resetCreatureImpact(mob){
     }
     return msg('Следы уже изучены');
    }
+   if(nearby.kind==='forestCache'){sendAccountAction('forestCacheOpen');return}
    if(nearby.kind==='expeditionSite'){sendAccountAction('expeditionDiscover',{index:nearby.index});return}
    if(nearby.kind==='expedition'){openWindow('expedition');return}
    if(nearby.kind==='mentor'){openWindow('mentor');return}
@@ -2129,13 +2147,19 @@ function resetCreatureImpact(mob){
     (authenticatedProfile&&readExpedition(state.expedition).stage===0&&state.level>=EXPEDITION_LEVEL?'!':null));
   if(expeditionScout){
    const q=readExpedition(state.expedition),hunt=readForestHunt(state.forestHunt),mount=readMountQuest(state.mountQuest);
-   const mark=mount.stage===0&&mountQuestOffer(state)?'!':mount.stage===2?'?':mount.stage===1?'·':
+   const cache=forestCacheStage(state.forestCache);
+   const mark=cache===2?'?':mount.stage===0&&mountQuestOffer(state)?'!':mount.stage===2?'?':mount.stage===1?'·':
     hunt.stage===0&&forestHuntAvailable(state)?'!':
     hunt.stage===2||hunt.stage===4?'?':
     q.stage===1?'!':q.stage===2?'·':q.stage===3?'?':
-    hunt.stage===1||hunt.stage===3?'·':null;
+    forestCacheAvailable(state)?'!':hunt.stage===1||hunt.stage===3||cache===1?'·':null;
    for(const child of expeditionScout.root.children)if(child.userData.questMarker)child.visible=child.userData.glyph===mark;
-   for(const site of expeditionSites)site.root.visible=q.stage>=1&&q.stage<4&&!q.visited[site.index];
+   for(const site of expeditionSites){
+    site.root.visible=q.stage>=1&&q.stage<4&&!q.visited[site.index];
+    site.questEnabled=site.root.visible;
+    if(cache===1&&site.index===FOREST_CACHE_WATCH.index)site.root.visible=true;
+   }
+   if(forestCacheProp)forestCacheProp.root.visible=cache===1;
    for(const site of forestDenSites)site.root.visible=
     hunt.stage===3&&!hunt.traces[site.index]||mount.stage===1&&!mount.traces[site.index];
    if(forestCampUpgrade)forestCampUpgrade.visible=hunt.stage===5;
@@ -2168,7 +2192,7 @@ function resetCreatureImpact(mob){
   $('interact').hidden=!nearby||!!pendingServerGather;
   if(nearby)$('interact').textContent=nearby.kind==='banditWeapon'?'Собрать кинжал':nearby.kind==='gather'?
     (nearby.pending?'Забрать':'Собрать'):nearby.kind==='relic'?'Взять перо':nearby.kind==='chest'?'Открыть сундук':
-    nearby.kind==='mob'?'Обыскать':nearby.kind==='expeditionSite'?'Осмотреть':nearby.kind==='vendor'?'Торговец':'Поговорить';
+    nearby.kind==='mob'?'Обыскать':nearby.kind==='forestCache'?'Открыть тайник':nearby.kind==='expeditionSite'?'Осмотреть':nearby.kind==='vendor'?'Торговец':'Поговорить';
   $('targetNext')?.classList.toggle('target-selected',!!target&&target.hp>0&&!target.dead);
   if(refreshInteractive){
   hotbar.replaceChildren();
@@ -2300,7 +2324,7 @@ function resetCreatureImpact(mob){
    questTracking.sync();
    const snapshot=JSON.stringify([journalTab,questTracking.trackedIds,state.quest,state.kills,state.level,
     state.gatherStage,state.gatherAvailable,state.banditQuest,state.banditWeaponsQuest,
-    state.banditChiefQuest,state.expedition,state.forestHunt,state.mountQuest,state.mounts,state.fishing,state.inventory]);
+    state.banditChiefQuest,state.expedition,state.forestHunt,state.mountQuest,state.forestCache,state.mounts,state.fishing,state.inventory]);
    if(journalRenderSnapshot===snapshot&&body.querySelector('.ngw-journal'))return;
    journalRenderSnapshot=snapshot;
   }
@@ -2520,6 +2544,15 @@ function resetCreatureImpact(mob){
     [['Сдать донесение',()=>sendAccountAction('expeditionTurnIn')]]);
    else line('Первый маршрут нанесён на карту',
     'Ты открыл Шепчущий лес. Наши разведчики готовят новую экспедицию.');
+   const cache=forestCacheStage(state.forestCache);
+   if(forestCacheAvailable(state))
+    line(FOREST_CACHE_TITLE,'Дозорные оставили одно письмо и так и не вернулись за ним. '+FOREST_CACHE_CLUE,
+     [['Искать письмо',()=>sendAccountAction('forestCacheAccept')]]);
+   else if(cache===1)line(FOREST_CACHE_TITLE,FOREST_CACHE_CLUE);
+   else if(cache===2)line(FOREST_CACHE_TITLE,
+    'Здесь записан путь, которым дозорные вышли из чащи. Отмечу его на нашей карте. Награда: '+FOREST_CACHE_REWARD.xp+
+    ' опыта и '+FOREST_CACHE_REWARD.gold+' монеты.',
+    [['Передать письмо',()=>sendAccountAction('forestCacheTurnIn')]]);
    const hunt=readForestHunt(state.forestHunt);
    if(hunt.stage===0&&forestHuntAvailable(state))
     line('Тени между стволами · ур. 5',
@@ -2863,6 +2896,8 @@ function resetCreatureImpact(mob){
       reward:FOREST_HUNT_REWARD.xp+' опыта · '+FOREST_HUNT_REWARD.gold+' монеты',
       region:'Шепчущий лес',level:5,description:'Волки угрожают лесной стоянке. Помоги следопыту защитить лагерь и изучить следы стаи.',
       npc:'Следопыт Дальний Ветер'});
+    const cacheJournal=forestCacheJournal(state);
+    if(cacheJournal.status!=='locked')entries.push(cacheJournal);
     const mountJournal=mountQuestJournal(state.mountQuest,state);
     if(mountJournal.status!=='locked')entries.push({...mountJournal,region:'Шепчущий лес',level:10,description:'Следопыт Дальний Ветер поможет заслужить доверие лесного волка. Изучи следы и вернись к нему.',npc:'Следопыт Дальний Ветер'});
     const q=state.banditQuest||{stage:0,kills:0};

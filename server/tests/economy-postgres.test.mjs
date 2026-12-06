@@ -9,6 +9,7 @@ import {createEconomyStore} from '../economy-store.js';
 import {createProgressStore} from '../progress-store.js';
 import {gatherNode,ECONOMY_VENDOR,ECONOMY_HERBALIST,ECONOMY_CHEST,ECONOMY_MENTOR} from '../economy-rules.js';
 import {localToNormal} from '../spherical-pve.js';
+import {FOREST_CACHE_SCOUT,FOREST_CACHE_SITE} from '../../planet-test/forest-cache-quest.js';
 import {RELIC_POSITION,SCOUT_POSITION} from '../../planet-test/mentor-chain.js';
 const connectionString=process.env.NGW_PROGRESS_TEST_DATABASE;
 const ctx=(point,extra={})=>({
@@ -47,6 +48,31 @@ test('PostgreSQL: owner-bound economy, receipt replay, shared chest, gather cast
   await assert.rejects(()=>store.buy(base(a,alice,0,ctx({x:100,z:100}),{
    itemId:'wornAxe',qty:1
   })),e=>e.code==='interaction_too_far');
+  // A full bag does not consume or block the letter. Verify persisted stage
+  // through a fresh store and race two turn-ins against the same revision.
+  const finder=await hero(a,'Дозорный');
+  const filled=Array.from({length:12},()=>({id:'healingPotion',qty:1}));
+  await pool.query('UPDATE ngw_character_progress SET level=4,inventory=$2::jsonb,quests=$3::jsonb WHERE character_id=$1',
+   [finder,JSON.stringify(filled),JSON.stringify({expedition:{stage:4,visited:[true,true,true]}})]);
+  const atScout=ctx(FOREST_CACHE_SCOUT),atCache=ctx(FOREST_CACHE_SITE);
+  await assert.rejects(()=>store.forestCacheOpen(base(a,finder,0,atCache)),{code:'forest_cache_not_searching'});
+  await assert.rejects(()=>store.forestCacheAccept(base(b,finder,0,atScout)),e=>e.status===404);
+  const started=await store.forestCacheAccept(base(a,finder,0,atScout));
+  assert.equal(started.progress.quests.forestCache.stage,1);
+  const reopened=createEconomyStore({pool});
+  await assert.rejects(()=>reopened.forestCacheOpen(base(a,finder,1,atScout)),{code:'interaction_too_far'});
+  const letter=await reopened.forestCacheOpen(base(a,finder,1,atCache));
+  assert.deepEqual(letter.progress.inventory,filled);
+  assert.equal((await progress.load(a,finder)).quests.forestCache.stage,2);
+  const results=await Promise.allSettled([store,reopened].map(s=>s.forestCacheTurnIn(base(a,finder,2,atScout))));
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal(results.filter(r=>r.status==='rejected'&&r.reason.code==='stale_revision').length,1);
+  const saved=await progress.load(a,finder);
+  assert.equal(saved.quests.forestCache.stage,3);
+  assert.equal(saved.gold,started.progress.gold+24);
+  assert.deepEqual(saved.inventory,filled);
+  await assert.rejects(()=>store.forestCacheTurnIn(base(a,finder,3,atScout)),{code:'forest_cache_not_ready'});
+  assert.equal((await pool.query("SELECT 1 FROM ngw_progress_events WHERE character_id=$1 AND event_key='forest-cache:watch-letter:v1'",[finder])).rowCount,1);
   // Separate character: idempotent permanent deletion backed by Neon,
   // without modifying the Alice/Bob chest-test revision sequence.
   const discardChar=await hero(a,'Утилизатор');

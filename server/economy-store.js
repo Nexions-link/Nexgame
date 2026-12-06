@@ -1,6 +1,7 @@
 // Isolated server-only PostgreSQL economy. No HTTP or WebSocket routes.
 // The controlling world server must authenticate/resolve the character and
 // supply a validated live position, combat state and gather interaction.
+import {acceptForestCache,openForestCache,finishForestCache} from './forest-cache-quest.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {acceptExpedition,arriveExpedition,discoverExpedition,finishExpedition} from './expedition-quest.js';
 import {acceptForestHunt,reportForestHunt,inspectForestDen,finishForestHunt} from './forest-hunt-quest.js';
@@ -520,6 +521,29 @@ export function createEconomyStore({pool:externalPool,
    return {progress:await save(next),reward:{xp:event.xp,gold:event.gold}};
   });
  }
+ async function forestCacheAccept(args){
+  return transaction(args,async({state,save})=>{
+   revision(state,args.expectedRevision);
+   return {progress:await save(acceptForestCache(state,args.context))};
+  });
+ }
+ async function forestCacheOpen(args){
+  return transaction(args,async({state,save})=>{
+   revision(state,args.expectedRevision);
+   return {progress:await save(openForestCache(state,args.context))};
+  });
+ }
+ async function forestCacheTurnIn(args){
+  return transaction(args,async({client,state,save})=>{
+   revision(state,args.expectedRevision);
+   const {next,event}=finishForestCache(state,args.context);
+   const inserted=await client.query(
+    "INSERT INTO ngw_progress_events(character_id,event_key,event_kind,xp_granted,gold_granted,loot) VALUES($1,$2,$3,$4,$5,'[]'::jsonb) ON CONFLICT(character_id,event_key) DO NOTHING RETURNING event_key",
+    [args.characterId,event.eventKey,event.eventKind,event.xp,event.gold]);
+   if(!inserted.rowCount)fail('forest_cache_already_paid');
+   return {progress:await save(next),reward:{xp:event.xp,gold:event.gold}};
+  });
+ }
  async function mountQuestAccept(args){
   return transaction(args,async({state,save})=>{
    revision(state,args.expectedRevision);
@@ -635,7 +659,7 @@ export function createEconomyStore({pool:externalPool,
   startMentor,mentorInteract,recordMentorKill,turnInMentor,
   expeditionAccept,expeditionArrive,expeditionDiscover,expeditionTurnIn,
   forestHuntAccept,forestHuntReport,forestHuntInspect,forestHuntTurnIn,
-  mountQuestAccept,mountQuestInspect,mountQuestTurnIn,
+  mountQuestAccept,mountQuestInspect,mountQuestTurnIn,forestCacheAccept,forestCacheOpen,forestCacheTurnIn,
   startBanditQuest,finishBanditQuest,
    startBanditWeaponsQuest,finishBanditWeaponsQuest,startBanditWeaponGather,finishBanditWeaponGather,
    startBanditChiefQuest,finishBanditChiefQuest,
