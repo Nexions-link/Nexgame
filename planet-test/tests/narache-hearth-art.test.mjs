@@ -19,17 +19,19 @@ test('Narache hearth uses two opaque meshes, without maps, lights or shadows',()
   assert.ok(a.position.array.every(Number.isFinite));
   assert.ok(a.color.array.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
  }
- const oldTriangles=9*(2*10*7)+3*(4*9)+7*2;
- assert.ok((bed.geometry.index.count+fire.geometry.attributes.position.count)/3<oldTriangles);
+ const preCookwareTriangles=1310;
+ assert.ok((bed.geometry.index.count+fire.geometry.attributes.position.count)/3<=preCookwareTriangles);
 });
 
-test('hearth retains the footprint and has no degenerate flame or invalid normals',()=>{
+test('hearth keeps a compact cooking footprint and has no degenerate flame or invalid normals',()=>{
  const {hearth,flame}=createNaracheHearth(THREE);
  const [bed]=hearth.children;
  hearth.updateMatrixWorld(true);
  const b=new THREE.Box3().setFromObject(hearth);
- assert.ok(b.min.x>=-1.6&&b.max.x<=1.6&&b.min.z>=-1.6&&b.max.z<=1.6);
- assert.ok(b.max.y>1.3&&b.max.y<1.7);
+ assert.ok(b.min.x>=-2.05&&b.max.x<=2.05&&b.min.z>=-2.05&&b.max.z<=2.05);
+ assert.ok(b.max.y>3&&b.max.y<3.25);
+ flame.geometry.computeBoundingBox();
+ assert.ok(flame.geometry.boundingBox.max.y>1.3&&flame.geometry.boundingBox.max.y<1.7);
  assert.equal(bed.geometry.attributes.normal.count,bed.geometry.attributes.position.count);
  assert.ok(bed.geometry.attributes.normal.array.every(Number.isFinite));
  const positions=flame.geometry.attributes.position;
