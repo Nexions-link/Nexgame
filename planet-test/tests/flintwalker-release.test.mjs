@@ -13,7 +13,7 @@ test('saved race identifiers select the new model without changing orcs or class
  const scene=new THREE.Scene();
  const player=createCharacterAvatar(THREE,scene,{raceId:'hornfolk',classId:'hunter',player:true});
  const orc=createCharacterAvatar(THREE,scene,{raceId:'orc',classId:'hunter'});
- assert.equal(player.root.userData.characterModel,'ngw-flintwalker-v1');
+ assert.equal(player.root.userData.characterModel,'ngw-flintwalker-v2');
  assert.equal(player.root.userData.raceId,'hornfolk');
  assert.equal(orc.root.userData.characterModel,'ngw-orc-sculpt-v1');
  for(const actor of [player,orc]){

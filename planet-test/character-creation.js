@@ -1,7 +1,7 @@
 import {raceDisplayName} from './race-identity.js?v=64642';
 import * as THREE from './vendor/three.module.js';
-import {createCharacterAvatar} from './character-avatar.js?v=64642';
-import {animateSphericalTauren} from './tauren-animation.js?v=64609';
+import {createCharacterAvatar} from './character-avatar.js?v=64655';
+import {animateSphericalTauren} from './tauren-animation.js?v=64655';
 export function mountCharacterCreation(form){
  const host=form.querySelector('.creation-stage'),race=form.elements.raceId,klass=form.elements.classId;
  let renderer,scene,actor,camera,angle=-.24,last=0;

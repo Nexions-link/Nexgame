@@ -3,7 +3,7 @@
 import {createOrcMaterials} from './orc-materials.js?v=64607';
 import {createOrcHead} from './orc-head.js?v=64607';
 import {orcProfile,orcCurve,orcPlate,orcRibbon,batchOrcJoint} from './orc-geometry.js?v=64607';
-import {attachBowVisual} from './bow-visual.js?v=64609';
+import {attachBowVisual} from './bow-visual.js?v=64655';
 export function createOrc(THREE,scene){
  const root=new THREE.Group();root.name='orc-root';scene.add(root);
  const joints=[];
@@ -122,7 +122,8 @@ export function equipHunterVisual(THREE,actor){
  equipBowVisual(THREE,actor);
  if(actor.root.userData.hunterQuiver)return;
  const wood=new THREE.MeshStandardMaterial({color:0x84532c,roughness:.65}),metal=new THREE.MeshStandardMaterial({color:0xc4ad6c,metalness:.45,roughness:.4});
- const quiver=new THREE.Mesh(new THREE.CylinderGeometry(.18,.14,.83,12),wood);quiver.position.set(.48,.55,-.48);quiver.rotation.z=-.3;actor.chest.add(quiver);
+ const flint=actor.root.userData.raceId!=='orc';
+ const quiver=new THREE.Mesh(new THREE.CylinderGeometry(.18,.14,.83,12),wood);quiver.position.set(flint?.24:.48,.55,flint?-.35:-.48);quiver.rotation.z=flint?-.34:-.3;actor.chest.add(quiver);
  actor.root.userData.hunterQuiver=quiver;
- for(let i=0;i<4;i++){const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.60,5),metal);shaft.position.set(.38+i*.07,1.07,-.49);shaft.rotation.z=-.3;actor.chest.add(shaft);}
+ for(let i=0;i<4;i++){const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.60,5),metal);shaft.position.set((flint?.32:.38)+i*(flint?.044:.07),1.07,flint?-.36:-.49);shaft.rotation.z=quiver.rotation.z;actor.chest.add(shaft);}
 }
