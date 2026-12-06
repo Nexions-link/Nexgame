@@ -1,6 +1,6 @@
 // Two vertex-painted quest clues. One opaque, untextured mesh per site;
 // registration, interaction and visibility stay in offline-rpg.js.
-const clay=[.37,.239,.131],clayEdge=[.22,.14,.077],print=[.098,.058,.032];
+const clay=[.191,.094,.038],clayEdge=[.157,.081,.033],print=[.049,.025,.013];
 const stone=[[.17,.231,.205],[.24,.302,.272],[.34,.392,.314]];
 const root=[[.116,.065,.033],[.229,.128,.061],[.313,.183,.092]];
 const names=['wolf-track-art','wolf-den-art'];
@@ -35,8 +35,12 @@ export function createForestDenArt(THREE,index){
  }
  if(index===0){
   // Tarnished clay catching the light below a broken oak root.
-  const a=oval(0,.01,0,1.37,1.78,11,-.18,.15),b=oval(0,.078,0,1.23,1.60,11,-.18,.15);
-  sides(a,b,[clayEdge,clay]);cap(b,clay);
+  const a=oval(0,.017,0,1.34,1.79,11,-.18,.22),b=oval(0,.078,0,1.25,1.65,11,-.18,.19);
+  sides(a,b,[clayEdge]);
+  for(let i=0;i<b.length;i++){
+   const tint=[1,.94,1.03,1.08,.97][i%5];
+   tri([0,.078,0],b[i],b[(i+1)%b.length],clay.map(v=>v*tint));
+  }
   solid(.75,.02,-.88,.59,.56,.73,6,.41,root);
   solid(1.05,.02,-.28,.25,.58,.23,5,.3,root);
   function paw(x,z,angle){
