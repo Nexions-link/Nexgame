@@ -61,7 +61,8 @@ const jointOffset=[-.006,-.013,-.009,.008];
 const lanes=[-.103,-.080,-.054,-.027,0,.026,.052,.075,.096];
 const rows=[
  // y, lateral width, lateral offset, dorsal and palmar depth, depth center
- [.141,.51,-.008,.046,.039,.001],
+ [.136,.16,-.008,.019,.016,-.009],
+ [.100,.39,-.010,.041,.035,-.004],
  [.069,.59,-.009,.060,.052,.005],
  [-.018,.76,-.006,.061,.059,-.006],
  [-.089,.98,-.002,.066,.059,-.009],
@@ -111,25 +112,25 @@ export function sculptFlintHand(THREE,pose,side,detail){
    .lerp(fold,vein+flex+w*.12);
 
  }
- const rowIndexes=detail?[0,1,2,3,4,5]:[0,2,5];
+ const rowIndexes=detail?[0,1,2,3,4,5,6]:[0,3,6];
  const strips=rowIndexes.map(row=>{
   const [y,scale,cx,bd,pd,z]=rows[row],back=[],front=[];
   for(let i=0;i<lanes.length;i++){
    const x=lanes[i]*scale+cx,u=Math.min(1,Math.abs((x-cx)/(.105*scale)));
-   const peak=(i%2===1&&row>=3?[0,0,0,.012,.017,.011][row]:0);
-   const roll=x*.16*(row===3||row===4?1:0);
-   const yy=y+(row===5?jointOffset[Math.min(3,Math.floor(i/2))]:roll);
+   const peak=(i%2===1&&row>=3?[0,0,0,0,.012,.017,.011][row]:0);
+   const roll=x*.16*(row===4||row===5?1:0);
+   const yy=y+(row===6?jointOffset[Math.min(3,Math.floor(i/2))]:roll);
    // Ball of the thumb, heel pad and a shallow crease through a cupped palm.
    const pad=(.022*Math.exp(-((x+.061)**2)/.00135)+.011*Math.exp(-((x-.066)**2)/.002))*smooth(.08,-.09,yy);
-   const crease=(row===4?.011:0)*smooth(.96,.18,u);
+   const crease=(row===5?.011:0)*smooth(.96,.18,u);
    const backZ=z-bd*(1-.64*u*u)-peak,frontZ=z+pd*(1-.69*u*u)+pad-crease;
    back.push(point([x,yy,backZ],paint(x,yy,true)));
    front.push(point([x,yy,frontZ],paint(x,yy,false)));
   }
-  const cheek=(i,amount)=>point(add(blend(p[back[i]],p[front[i]],.52),[amount,0,0]),paint(lanes[i],y,false,.48));
-  return {back,front,left:detail&&row===2?null:cheek(0,-.013),right:cheek(8,.011)};
+  const cheek=(i,amount)=>point(add(blend(p[back[i]],p[front[i]],.52),[amount*(row===0?.37:1),0,0]),paint(lanes[i],y,false,.48));
+  return {back,front,left:detail&&row===3?null:cheek(0,-.013),right:cheek(8,.011)};
  });
- const thumbStart=detail?1:0,thumbEnd=detail?3:1;
+ const thumbStart=detail?2:0,thumbEnd=detail?4:1;
  for(let i=0;i<strips.length-1;i++){
   const a=strips[i],b=strips[i+1];
   for(let j=0;j<8;j++){
