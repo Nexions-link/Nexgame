@@ -69,11 +69,16 @@ const rows=[
  [-.126,1.055,-.002,.056,.051,-.018],
  [-.158,1.02,0,.053,.044,-.029],
 ];
+// Between the index finger and the middle finger, in drawing-hand space.
+export const FLINT_STRING_CONTACT=Object.freeze([-.046,-.216,.052]);
+export const FLINT_REST_FLEX=Object.freeze([
+ [7,15,12],[9,18,14],[11,22,17],[15,26,19]
+]);
 export const FLINT_HAND_TRIANGLE_BUDGET=Object.freeze({detail:1020,distant:328});
 
 export function sculptFlintHand(THREE,pose,side,detail){
  if(!['rest','fist','bow','string'].includes(pose)||Math.abs(side)!==1)throw new RangeError('Unknown hand pose');
- const p=[],c=[],f=[];
+ const p=[],c=[],f=[],fingerTips=[],fingerCenters=[];
  const stone=new THREE.Color(0xad8060),palm=new THREE.Color(0xb78a6c),nail=new THREE.Color(0xc9a187),
   fold=new THREE.Color(0xa57756),warm=new THREE.Color(0xb68566);
  const point=(v,tone)=>{const i=p.length;p.push(v);c.push(tone.r,tone.g,tone.b);return i;};
@@ -192,28 +197,52 @@ export function sculptFlintHand(THREE,pose,side,detail){
   }
   const tip=point(points.at(-1),stone.clone().lerp(palm,.72));
   for(let j=0;j<n;j++)tri(prev[j],prev[(j+1)%n],tip);
+  return tip;
  }
  function radiusedDorsal(backR,tip){return backR>0?lerp(backR,Math.min(.84,backR),tip):backR;}
  for(let i=0;i<4;i++){
   const j=i*2,ring=[last.back[j+1],last.back[j+2],web[i+1],last.front[j+2],
    last.front[j+1],last.front[j],web[i],last.back[j]];
-  const L=fingerLengths[i],splay=[-.010,-.004,.003,.017][i];
-  const offsets=fist?[
-    [splay*.35,-.061,-.006], [splay*.42,-.106,.037],
-    [splay*.42,-.109,.115],[splay*.27,-.066,.188],[splay*.09,-.019,.194]
-   ].map(([x,y,z])=>[x,y*(.84+L),z*(.81+1.25*L)])
-   :string?[[splay*.3,-L*.30,.009],[splay*.31,-L*.39,.061],
-    [splay*.32,-L*.24,.094],[splay*.30,i===3?-.021:.012,.074],[splay*.28,i===3?-.012:.033,i===3?.082:.052]]
-   :[[splay*.31,-L*.32,-.007],[splay*.66,-L*.66,.007+i*.004],
-    [splay,-L*.91,.022+i*.008],[splay*.9,-L,.036+i*.010]];
-  sweep(ring,offsets,fingerWidths[i]);
+  const L=fingerLengths[i],splay=[-.013,-.003,.006,.020][i];
+  const base=average(ring.map(v=>p[v]));
+  let offsets;
+  if(fist){
+   // A proper palmward curl: follow the near half of the shaft instead of
+   // bending the proximal joint backward before the fingers reach it.
+   const radial=[.100,.102,.101,.091][i];
+   const start=-Math.atan2(base[1]+.17,.074-base[2]);
+   const end=[2.92,2.95,2.83,2.54][i];
+   offsets=[.16,.33,.51,.73,1].map((t,k)=>{
+    const a=lerp(start,end,t),r=radial-(k===4?.008:0);
+    return sub([base[0]+splay*t*.53,-.17-r*Math.sin(a),.074-r*Math.cos(a)],base);
+   });
+  }else if(string){
+   // In the corrected world frame -X is up: index above the nock, middle
+   // and ring beneath it, little finger relaxed. The hooks curl forward
+   // around the string without planting the entire palm on the arrow.
+   const x=base[0]+[-.010,.007,.006,.007][i],d=i===3?.036:0;
+   offsets=[
+    [.16,-.197+d,.002], [.49,-.235+d,.027],
+    [.82,-.241+d,.061],[1,-.221+d,.080],[1,-.194+d,.080]
+   ].map(([t,y,z])=>sub([lerp(base[0],x,t),y,z],base));
+  }else{
+   // Flex each phalanx toward the palm (+Z), not like straight strokes or
+   // a hyperextended first knuckle. The bend angles are cumulative.
+   let bend=0,y=0,z=0;
+   offsets=[.44,.34,.22].map((fraction,j)=>{
+    bend+=FLINT_REST_FLEX[i][j]*PI/180;
+    y-=L*fraction*Math.cos(bend);z+=L*fraction*Math.sin(bend);
+    return [splay*[.34,.73,1][j],y,z];
+   });
+  }
+  fingerCenters.push(base);fingerTips.push(sweep(ring,offsets,fingerWidths[i]));
  }
  const a=strips[thumbStart],b=strips[thumbEnd],mid=detail?strips[thumbStart+1]:null;
  const thumbSocket=[a.back[0],a.left,a.front[0],...(mid?[mid.front[0]]:[]),
   b.front[0],b.left,b.back[0],...(mid?[mid.back[0]]:[])];
  const thumb=fist?[
   [-.054,-.032,.045],[-.077,-.081,.092],[-.054,-.126,.130],[-.013,-.15,.151],[.006,-.161,.145]
- ]:string?[[-.044,-.022,.035],[-.061,-.07,.060],[-.031,-.112,.083],[-.007,-.131,.064]]:
+ ]:string?[[-.049,-.022,.029],[-.067,-.058,.048],[-.057,-.104,.061],[-.041,-.131,.059]]:
   [[-.050,-.033,.035],[-.070,-.090,.061],[-.063,-.134,.085],[-.043,-.172,.092]];
  sweep(thumbSocket,thumb,.033,{thumb:true});
 
@@ -225,6 +254,8 @@ export function sculptFlintHand(THREE,pose,side,detail){
  geometry.computeVertexNormals();geometry.computeBoundingSphere();
  geometry.userData.actorShared=true;
  geometry.userData.handPose=pose;
+ geometry.userData.fingerTips=fingerTips;
+ geometry.userData.fingerBases=fingerCenters.map(orient);
  if(geometry.index.count/3>(detail?FLINT_HAND_TRIANGLE_BUDGET.detail:FLINT_HAND_TRIANGLE_BUDGET.distant))
   throw new Error('Hand mesh exceeds mobile geometry budget: '+geometry.index.count/3);
  return geometry;

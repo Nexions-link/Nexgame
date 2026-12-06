@@ -1,4 +1,4 @@
-import {sculptFlintHand} from './flintwalker-hand.js?v=64657';
+import {sculptFlintHand} from './flintwalker-hand.js?v=64658';
 
 // Vertex-coloured, closed skin meshes. One draw each for a whole hand or foot;
 // there are no separate nail/finger/foot-texture draw calls.
