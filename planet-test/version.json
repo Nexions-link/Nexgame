@@ -1,6 +1,7 @@
 {
   "project": "NexGameWorld",
   "version": "0.6.46.55",
+  "flintwalkerRevision": "ngw-flintwalker-v2",
   "publishedDate": "2026-12-06",
   "title": "Модель Кремнеходов",
   "changes": [

@@ -122,15 +122,25 @@ test('require the Flintwalker creation screen, model and a real atlas when the l
   '/nexgameworld/account.html':'<meta content="connect-src https://api.nexions.ru;">Кремнеход',
   '/nexgameworld/account.js':"const API='https://api.nexions.ru/api/ngw';function raceDisplayName(){}"
  };
- let atlas=Buffer.from('RIFF0000WEBP1234');
+ let atlas=Buffer.from('RIFF0000WEBP1234'),actorMarker=null;
  const fetchImpl=async href=>{
   const pathname=new URL(href).pathname;
   if(pathname===root+'assets/characters/flintwalker-views.webp')
    return {ok:true,status:200,arrayBuffer:async()=>atlas};
+  if(actorMarker&&pathname===root+'version.json')
+   return {ok:true,status:200,json:async()=>({version:'0.6.41.4',flintwalkerRevision:actorMarker})};
   if(pathname in routes)return {ok:true,status:200,text:async()=>routes[pathname]};
   return fallback(href);
  };
  assert.equal((await auditProduction({fetchImpl,expectedSha:SHA})).publishedSha,SHA);
  atlas=Buffer.from('<html>fallback</html>');
  await assert.rejects(()=>auditProduction({fetchImpl,expectedSha:SHA}),/Invalid public WebP/);
+ atlas=Buffer.from('RIFF0000WEBP1234');actorMarker='ngw-flintwalker-v2';
+ await assert.rejects(()=>auditProduction({fetchImpl,expectedSha:SHA}),/avatar is stale/);
+ routes[root+'flintwalker-avatar.js']="const model='ngw-flintwalker-v2';";
+ await assert.rejects(()=>auditProduction({fetchImpl,expectedSha:SHA}),/limb module is missing/);
+ routes[root+'flintwalker-avatar.js']+="import {flintExtremity} from './flintwalker-extremities.js?v=64655';";
+ await assert.rejects(()=>auditProduction({fetchImpl,expectedSha:SHA}),/HTTP 404/);
+ routes[root+'flintwalker-extremities.js']='export function flintExtremity(){} export function setFlintHandPose(){}';
+ assert.equal((await auditProduction({fetchImpl,expectedSha:SHA})).publishedSha,SHA);
 });
