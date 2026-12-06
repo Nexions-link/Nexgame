@@ -1167,7 +1167,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  const expeditionSites=authenticatedProfile?EXPEDITION_SITES.map(site=>{
   const root=new THREE.Group();group.add(root);
   root.add(createExpeditionLandmarkArt(THREE,site.index));
-  const label=makeLabel(site.title,'#c3d1b5',23);label.position.y=5;root.add(label);
+  const label=makeLabel(site.title,'#c3d1b5',23);label.position.y=[4.55,3.08,4.45][site.index];root.add(label);
   const entity={kind:'expeditionSite',name:site.title,index:site.index,
     x:site.x,z:site.z,root,radius:1.1,yaw:.1};
   entities.push(entity);setModelAt(entity);return entity;
