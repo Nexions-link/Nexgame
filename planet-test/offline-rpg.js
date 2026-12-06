@@ -22,6 +22,7 @@ import {EXPEDITION_SCOUT,EXPEDITION_SITES,EXPEDITION_LEVEL,EXPEDITION_REWARD,rea
 import {FOREST_DEN_SITES,FOREST_HUNT_KILLS,FOREST_HUNT_REWARD,readForestHunt,forestHuntJournal,forestHuntAvailable} from './forest-hunt-quest.js?v=1';
 import {FOREST_CACHE_SITE,FOREST_CACHE_WATCH,FOREST_CACHE_TITLE,FOREST_CACHE_REWARD,FOREST_CACHE_CLUE,forestCacheStage,forestCacheAvailable,forestCacheJournal} from './forest-cache-quest.js?v=64659';
 import {createForestCacheArt} from './forest-cache-art.js?v=64659';
+import {createForestDenArt} from './forest-den-art.js?v=64660';
 import {readMountQuest,mountQuestOffer,mountQuestJournal} from './mount-quest.js?v=1';
 import {renderMountCollection} from './mount-collection.js?v=1';
 import {forestCampPoint,forestLocalPoint} from './whispering-forest.js';
@@ -1192,15 +1193,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  // Wolves' visible den traces; these intentionally add NO world collision volumes.
  const forestDenSites=authenticatedProfile?FOREST_DEN_SITES.map(site=>{
   const root=new THREE.Group();group.add(root);
-  const earth=new THREE.MeshStandardMaterial({color:'#4d4234',roughness:1,side:THREE.DoubleSide});
-  const boneMat=new THREE.MeshStandardMaterial({color:'#bfb08e',roughness:1});
-  const imprint=new THREE.Mesh(new THREE.CircleGeometry(1.6,10),earth);
-  imprint.rotation.x=-Math.PI/2;imprint.position.y=.055;root.add(imprint);
-  for(let i=0;i<5;i++){
-   const bone=new THREE.Mesh(new THREE.CylinderGeometry(.055,.08,.73,6),boneMat);
-   bone.position.set(Math.sin(i*2.1)*.65,.16,Math.cos(i*2.1)*.67);
-   bone.rotation.z=1.4;bone.rotation.y=i*.75;root.add(bone);
-  }
+  root.add(createForestDenArt(THREE,site.index));
   const label=makeLabel(site.title,'#dcc9a5',21);
   label.position.y=1.5;root.add(label);
   const entity={kind:'forestDen',name:site.title,index:site.index,
@@ -2192,7 +2185,7 @@ function resetCreatureImpact(mob){
   $('interact').hidden=!nearby||!!pendingServerGather;
   if(nearby)$('interact').textContent=nearby.kind==='banditWeapon'?'Собрать кинжал':nearby.kind==='gather'?
     (nearby.pending?'Забрать':'Собрать'):nearby.kind==='relic'?'Взять перо':nearby.kind==='chest'?'Открыть сундук':
-    nearby.kind==='mob'?'Обыскать':nearby.kind==='forestCache'?'Открыть тайник':nearby.kind==='expeditionSite'?'Осмотреть':nearby.kind==='vendor'?'Торговец':'Поговорить';
+    nearby.kind==='mob'?'Обыскать':nearby.kind==='forestCache'?'Открыть тайник':(nearby.kind==='expeditionSite'||nearby.kind==='forestDen')?'Осмотреть':nearby.kind==='vendor'?'Торговец':'Поговорить';
   $('targetNext')?.classList.toggle('target-selected',!!target&&target.hp>0&&!target.dead);
   if(refreshInteractive){
   hotbar.replaceChildren();
