@@ -1,5 +1,6 @@
 // One visual timeline for local, remote and creation-preview archers. This
 // module has no Three import: callers provide their existing renderer namespace.
+import {FLINT_STRING_CONTACT} from './flintwalker-hand.js?v=64658';
 import {MELEE_ANIMATION_SECONDS,MELEE_IMPACT_SECONDS} from './combat-timeline.js?v=2';
 
 export const BOW_RELEASE_PROGRESS=MELEE_IMPACT_SECONDS/MELEE_ANIMATION_SECONDS;
@@ -44,21 +45,27 @@ export function bowNockPosition(THREE,draw=0,target=new THREE.Vector3()){
  return target.set(BOW_REST_NOCK_X-BOW_PULL*clamp(Number.isFinite(draw)?draw:0),BOW_NOCK_Y,BOW_NOCK_Z);
 }
 
+export const bowDrawingContact=actor=>actor?.root?.userData?.characterModel==='ngw-flintwalker-v2'
+ ?FLINT_STRING_CONTACT:[0,-.10,.015];
+
 const caches=new WeakMap();
 function cacheFor(THREE,actor){
  if(caches.has(actor))return caches.get(actor);
  const vector=()=>new THREE.Vector3(),quaternion=()=>new THREE.Quaternion();
  const tauren=actor.root.userData.raceId!=='orc';
+ const flint=actor.root.userData.characterModel==='ngw-flintwalker-v2';
  const cache={
-  palm:vector().set(0,-.10,.015),idlePalm:vector().set(-.28,.72,.88),
+  flint,rightContact:vector().set(...bowDrawingContact(actor)),palm:vector().set(0,-.10,.015),idlePalm:vector().set(-.28,.72,.88),
   loadedPalm:vector().set(-.26,tauren?.75:.86,1),fullPalm:vector().set(-.64,tauren?.80:1.08,1.18),
   idleRight:vector().set(.62,.30,.32),leftPole:vector().set(-1.15,.60,.65),
   rightPole:vector().set(1.15,.92,.90),
-  leftBasis:quaternion(),rightBasis:quaternion(),rootWorld:quaternion(),
+  leftBasis:quaternion(),rightBasis:quaternion(),idleRightBasis:quaternion(),rightBlend:quaternion(),rootWorld:quaternion(),rootInChest:quaternion(),
   chestWorld:quaternion(),chestInverse:quaternion(),leftRotation:quaternion(),rightRotation:quaternion(),
   leftPalm:vector(),rightPalm:vector(),rightIdleWorld:vector(),nock:vector(),handNock:vector(),
   releaseOrigin:vector(),releaseOriginLocal:vector(),aimDirection:vector(),aimDirectionLocal:vector(),
   follow:vector(),matrix:new THREE.Matrix4(),
+  reach:{left:vector(),right:vector(),offset:vector(),axis:vector(),candidate:vector(),
+   center:vector(),perp:vector(),projected:vector()},
   ik:{a:vector(),b:vector(),axis:vector(),pole:vector(),elbow:vector(),
    upper:vector(),lower:vector(),wrist:vector(),palmOffset:vector(),front:vector(),
    x:vector(),y:vector(),z:vector(),localX:vector(),localY:vector(),localZ:vector(),
@@ -69,9 +76,12 @@ function cacheFor(THREE,actor){
  // bow transform this makes the limbs vertical and the string face the archer.
  cache.matrix.makeBasis(vector().set(0,0,-1),vector().set(1,0,0),vector().set(0,-1,0));
  cache.leftBasis.setFromRotationMatrix(cache.matrix);
- // The drawing palm faces back toward the archer, with fingers across nock.
- cache.matrix.makeBasis(vector().set(0,1,0),vector().set(1,0,0),vector().set(0,0,-1));
+ // With the new Flintwalker skin local -X is the thumb side and +Z is
+ // palmward. Keep the thumb above the shaft and the pads toward the string.
+ // The legacy orc uses a differently baked hand and retains its own frame.
+ cache.matrix.makeBasis(vector().set(0,flint?-1:1,0),vector().set(1,0,0),vector().set(0,0,flint?1:-1));
  cache.rightBasis.setFromRotationMatrix(cache.matrix);
+ cache.idleRightBasis.setFromEuler(new THREE.Euler(.12,-.58,-.16));
  caches.set(actor,cache);return cache;
 }
 
@@ -120,6 +130,43 @@ function solveArm(THREE,arm,palmTarget,handRotation,poleTarget,palm,work){
  return requestedDistance<=upperLength+lowerLength+1e-6;
 }
 
+// Bring the nocking grip into both arms' reachable space without changing
+// either arm's length. Each wrist defines a sphere for the bow's left palm.
+// The closest point is on one sphere, or on their shared intersection rim.
+function fitFlintNockingPose(actor,palm,leftQ,rightQ,cache,state){
+ const weight=ease(.77,1,state.raise)*(1-ease(.56,.91,state.armDraw));
+ if(weight<1e-5)return;
+ const q=cache.reach,[a,b]=actor.arms;
+ const leftRadius=a.elbow.position.length()+a.hand.position.length()-.001;
+ const rightRadius=b.elbow.position.length()+b.hand.position.length()-.001;
+ q.left.copy(cache.palm).applyQuaternion(leftQ).add(a.shoulder.position);
+ q.offset.set(BOW_HANDLE_X-BOW_REST_NOCK_X+BOW_PULL*state.armDraw,-BOW_NOCK_Z,-BOW_NOCK_Y)
+  .applyQuaternion(leftQ);
+ q.right.copy(cache.rightContact).applyQuaternion(rightQ).add(b.shoulder.position).sub(q.offset);
+ const l=palm.distanceTo(q.left),r=palm.distanceTo(q.right);
+ if(l<=leftRadius&&r<=rightRadius)return;
+ if(l>leftRadius){
+  q.candidate.copy(palm).sub(q.left).multiplyScalar(leftRadius/l).add(q.left);
+  if(q.candidate.distanceTo(q.right)<=rightRadius){palm.lerp(q.candidate,weight);return;}
+ }
+ if(r>rightRadius){
+  q.candidate.copy(palm).sub(q.right).multiplyScalar(rightRadius/r).add(q.right);
+  if(q.candidate.distanceTo(q.left)<=leftRadius){palm.lerp(q.candidate,weight);return;}
+ }
+ q.axis.copy(q.right).sub(q.left);
+ const dist=q.axis.length();
+ if(dist<1e-6||dist>=leftRadius+rightRadius)return;
+ q.axis.multiplyScalar(1/dist);
+ const d=(leftRadius**2-rightRadius**2+dist**2)/(2*dist);
+ q.center.copy(q.left).addScaledVector(q.axis,d);
+ const radius=Math.sqrt(Math.max(0,leftRadius**2-d**2));
+ q.perp.copy(palm).sub(q.center);
+ q.perp.addScaledVector(q.axis,-q.perp.dot(q.axis));
+ if(q.perp.lengthSq()<1e-9)q.perp.set(0,0,1).addScaledVector(q.axis,-q.axis.z);
+ q.projected.copy(q.center).addScaledVector(q.perp.normalize(),radius);
+ palm.lerp(q.projected,weight);
+}
+
 /**
  * Run after the ordinary torso/gait pose. Returns visual state plus world and
  * chest-local release anchors; the latter survive a subsequent mount pose.
@@ -134,10 +181,15 @@ export function animateBowPose(THREE,actor,{attack=-1,walk=0,time=0}={}){
  actor.root.updateWorldMatrix(true,true);
  actor.root.getWorldQuaternion(rootWorld);chest.getWorldQuaternion(chestWorld);
  chestInverse.copy(chestWorld).invert();
- leftRotation.copy(chestInverse).multiply(rootWorld).multiply(cache.leftBasis).normalize();
- rightRotation.copy(chestInverse).multiply(rootWorld).multiply(cache.rightBasis).normalize();
+ const rootInChest=cache.rootInChest.copy(chestInverse).multiply(rootWorld);
+ leftRotation.copy(rootInChest).multiply(cache.leftBasis).normalize();
  leftPalm.copy(cache.loadedPalm).lerp(cache.fullPalm,state.armDraw);
  leftPalm.lerpVectors(cache.idlePalm,leftPalm,state.raise);
+ const handContactWeight=state.raise*(1-ease(.60,.88,Number.isFinite(attack)?attack:0));
+ const drawFrame=cache.flint?cache.rightBlend.copy(cache.idleRightBasis)
+  .slerp(cache.rightBasis,ease(0,.84,handContactWeight)):cache.rightBasis;
+ rightRotation.copy(rootInChest).multiply(drawFrame).normalize();
+ if(cache.flint&&state.active)fitFlintNockingPose(actor,leftPalm,leftRotation,rightRotation,cache,state);
  // Subtle breathing belongs to the whole holding pose, not the nock contact.
  if(!state.active)leftPalm.y+=Math.sin(Number.isFinite(time)?time*1.7:0)*.006*(1-clamp(Number.isFinite(walk)?walk:0));
  const leftReachable=solveArm(THREE,actor.arms[0],leftPalm,leftRotation,cache.leftPole,cache.palm,cache.ik);
@@ -147,10 +199,9 @@ export function animateBowPose(THREE,actor,{attack=-1,walk=0,time=0}={}){
  cache.follow.set(.035,.020,-.10).applyQuaternion(rootWorld).multiplyScalar(state.followThrough);
  handNock.add(cache.follow);
  cache.rightIdleWorld.copy(cache.idleRight);chest.localToWorld(cache.rightIdleWorld);
- const handContactWeight=state.raise*(1-ease(.60,.88,Number.isFinite(attack)?attack:0));
  rightPalm.lerpVectors(cache.rightIdleWorld,handNock,handContactWeight);
  chest.worldToLocal(rightPalm);
- const rightReachable=solveArm(THREE,actor.arms[1],rightPalm,rightRotation,cache.rightPole,cache.palm,cache.ik);
+ const rightReachable=solveArm(THREE,actor.arms[1],rightPalm,rightRotation,cache.rightPole,cache.rightContact,cache.ik);
 
  // This is the FULL-DRAW origin even when a frame skips past the release.
  // Use chest-local vectors so mount/body follow-through cannot stale the shot.

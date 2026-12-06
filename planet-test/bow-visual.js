@@ -1,6 +1,6 @@
 // One articulated bow for both races, remote avatars and character creation.
 // String and limbs belong to this actor because their vertices move each shot.
-import {animateBowPose,BOW_REST_NOCK_X,BOW_DRAW_LENGTH,BOW_RELEASE_PHASE,BOW_NOCK_Y,BOW_NOCK_Z} from './bow-pose.js?v=64609';
+import {animateBowPose,BOW_REST_NOCK_X,BOW_DRAW_LENGTH,BOW_RELEASE_PHASE,BOW_NOCK_Y,BOW_NOCK_Z} from './bow-pose.js?v=64658';
 import {createHunterArrow,HUNTER_ARROW_NOCK_Z} from './hunter-arrow.js?v=64608';
 const masters=new WeakMap();
 function limbMaster(THREE){

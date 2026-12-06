@@ -1,6 +1,6 @@
 import {createNaracheForestSign} from './narache-forest-sign.js?v=1';
 import {createNaracheTotem} from './narache-totem-art.js?v=1';
-import {createOrc,equipHunterVisual} from './orc-avatar.js?v=64655';
+import {createOrc,equipHunterVisual} from './orc-avatar.js?v=64658';
 import {getActorOutfitMaps} from './actor-outfit-materials.js?v=1';
 import {createSmoothActorForm,getSmoothActorPrimitives} from './smooth-actor-geometry.js?v=1';
 import {createLandscapeMap} from '../landscape.js?v=0.6.46.44';

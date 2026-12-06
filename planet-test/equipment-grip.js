@@ -1,4 +1,4 @@
-import {FLINT_PALM_Y,FLINT_GRIP_Z,FLINT_BOW_PALM,setFlintHandPose} from './flintwalker-extremities.js?v=64657';
+import {FLINT_PALM_Y,FLINT_GRIP_Z,FLINT_BOW_PALM,setFlintHandPose} from './flintwalker-extremities.js?v=64658';
 
 // Native wrist bases plus approved offsets. Transforms stay actor-local.
 export function equipmentGrip(slot,tuning={}){

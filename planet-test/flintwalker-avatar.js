@@ -1,7 +1,7 @@
 // Original Flintwalker model reconstructed from front/profile concept art.
 // The meshes have real depth and move on NGW joints. Projection weights and
 // UVs are attached to the vertices, so the appearance follows animation.
-import {flintExtremity} from './flintwalker-extremities.js?v=64657';
+import {flintExtremity} from './flintwalker-extremities.js?v=64658';
 
 const SCALE=.0032, ORIGIN_X=482, ORIGIN_Y=927, PROFILE_X=1055;
 const Y=y=>(ORIGIN_Y-y)*SCALE;
