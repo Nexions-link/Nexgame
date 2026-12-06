@@ -13,7 +13,7 @@ test('saved race identifiers select the new model without changing orcs or class
  const scene=new THREE.Scene();
  const player=createCharacterAvatar(THREE,scene,{raceId:'hornfolk',classId:'hunter',player:true});
  const orc=createCharacterAvatar(THREE,scene,{raceId:'orc',classId:'hunter'});
- assert.equal(player.root.userData.characterModel,'ngw-flintwalker-v1');
+ assert.equal(player.root.userData.characterModel,'ngw-flintwalker-v2');
  assert.equal(player.root.userData.raceId,'hornfolk');
  assert.equal(orc.root.userData.characterModel,'ngw-orc-sculpt-v1');
  for(const actor of [player,orc]){
@@ -31,7 +31,7 @@ test('shared mobile-friendly models still have independently animated joints',()
  const elder=createCharacterAvatar(THREE,scene,{npcStyle:'mentor'});
  const hood=a=>a.head.children.find(o=>o.isMesh&&o.name==='flint-head');
  assert.ok(tris(player.root)<25000);
- assert.ok(tris(remote.root)<8000);
+ assert.ok(tris(remote.root)<=4884);
  assert.equal(hood(remote).geometry,hood(elder).geometry);
  assert.equal(hood(remote).geometry.userData.actorShared,true);
  assert.equal(hood(remote).material.map.userData.actorShared,true);

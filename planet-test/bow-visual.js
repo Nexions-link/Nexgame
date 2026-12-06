@@ -37,7 +37,8 @@ export function attachBowVisual(THREE,actor){
  // Equipment owns one bow. Carrying it on the back must not leave a second
  // copy in the hand, nor accumulate world-space transforms on every switch.
  const back=new THREE.Group();back.name='bow-back-anchor';
- back.position.set(.10,.98,actor.root.userData.raceId==='orc'?-.64:-.96);
+ back.position.set(.10,1.05,actor.root.userData.raceId==='orc'?-.64:-.51);
+ if(actor.root.userData.raceId==='orc')back.position.y=.98;
  back.rotation.z=.50;actor.chest.add(back);
  bow.visible=false;actor.root.userData.hunterBow=bow;
  const normal=new THREE.Vector3();

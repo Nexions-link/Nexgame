@@ -1,6 +1,8 @@
 // Browser-local pose tuner for ONE exceptional item. Does not edit GLB, stats, or other axes.
 import {AXE_TUNER_DEFAULTS} from '../axe-tuner.js';
-import {applyEquipmentTransform} from './equipment-grip.js';
+import {applyEquipmentTransform} from './equipment-grip.js?v=64655';
+
+import {FLINT_PALM_Y,FLINT_GRIP_Z} from './flintwalker-extremities.js?v=64655';
 
 export const BATTLEFURY_ITEM_ID='adminBattlefury';
 export const BATTLEFURY_TUNER_STORAGE_KEY='ngw-admin-battlefury-pose-v1';
@@ -40,7 +42,21 @@ export function readBattlefuryTuning(){return {...BATTLEFURY_TUNER_DEFAULTS}}
 export function saveBattlefuryTuning(){return {...BATTLEFURY_TUNER_DEFAULTS}}
 export function applyBattlefuryPose(mesh,hand,values){
  const pose=normalizeBattlefuryTuning(values);
- const grip=applyEquipmentTransform(mesh,hand,{slot:'weapon',kind:'axe',tuning:pose,sourceId:null});
+ let contact;
+ if(hand.name.startsWith('flint-hand-')&&mesh.children.length){
+  // The unique model is fitted inside a normalized parent by both loaders.
+  // Read its original shaft point before applying the outer tuning/scale.
+  let shaft;
+  mesh.traverse(node=>{if(node.isMesh&&!shaft)shaft=node;});
+  if(shaft){
+   mesh.updateWorldMatrix(true,true);
+   const point=mesh.position.clone().set(0,-3.14,0);
+   contact=mesh.worldToLocal(shaft.localToWorld(point));
+  }
+ }
+ const grip=applyEquipmentTransform(mesh,hand,{slot:'weapon',kind:'axe',tuning:pose,sourceId:null,custom:true});
  mesh.scale.setScalar(pose.scale);
+ if(contact)mesh.position.set(0,FLINT_PALM_Y,FLINT_GRIP_Z)
+  .sub(contact.multiplyScalar(pose.scale).applyQuaternion(mesh.quaternion));
  return grip;
 }

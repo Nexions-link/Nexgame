@@ -8,6 +8,7 @@ import {advancePlayerMotion} from './player-motion.js?v=1';
 import {weaponActionDetail} from './weapon-action-detail.js?v=1';
 import {footStrideZ,hoofSwingLift,hoofToeFlex} from './foot-placement.js?v=2';
 import {bowShotPose,bowStanceAngle,bowHeadYaw} from './bow-pose.js?v=64609';
+import {setFlintHandPose} from './flintwalker-extremities.js?v=64655';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const ease=(a,b,t)=>{const x=clamp((t-a)/(b-a),0,1);return x*x*(3-2*x)};
 const smooth=x=>x*x*(3-2*x);
@@ -169,7 +170,11 @@ export function animateSphericalTauren(actor,{
   }
   // Dynamically rotate the *wrist joint*, not the GLB model: unchanged approved
   // sword/axe/dagger/shield tuning angles remain in userData.equipmentGrip.
-  const grip=user.equipmentGrip?.[i===0?'shield':'weapon']||{x:i?-Math.PI/2:Math.PI,y:0,z:0};
+  const flint=user.characterModel==='ngw-flintwalker-v2';
+  const equipped=flint&&arm.hand.children.some(child=>child.name.startsWith('gear-'));
+  if(flint)setFlintHandPose(arm.hand,bowDrawn&&i===0||equipped&&i===0?'bow':equipped?'fist':'rest');
+  const grip=flint&&!equipped?{x:-.075,y:sign*.09,z:sign*.045}:
+   user.equipmentGrip?.[i===0?'shield':'weapon']||{x:i?-Math.PI/2:Math.PI,y:0,z:0};
   if(arm.hand&&grip){
    const wrist=i===0?block.wristX:
      stabbing?.12*stabbing.draw-.08*stabbing.extend:
