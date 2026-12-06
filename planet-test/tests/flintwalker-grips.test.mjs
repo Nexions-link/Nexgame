@@ -23,7 +23,7 @@ test('feet have separate heel, ankles and toes, stay planted and overlap trouser
    const sleeve=new T.Box3().setFromObject(leg.knee.children.find(o=>o.isMesh));
    foot.geometry.computeBoundingBox();
    assert.ok(Math.abs(foot.geometry.boundingBox.min.y-FLINT_SOLE)<1e-6);
-   assert.ok(triples(foot).count>240&&foot.geometry.boundingBox.max.z>.31);
+   assert.ok(triples(foot).count>(remote?180:240)&&foot.geometry.boundingBox.max.z>.31);
    assert.ok(Math.abs(sole.min.y)<.01,'sole on ground in rest pose');
    assert.ok(sole.intersectsBox(sleeve)&&sole.max.y-sleeve.min.y>.07,'ankle enters the cuff');
   }

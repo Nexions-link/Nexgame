@@ -31,7 +31,7 @@ test('shared mobile-friendly models still have independently animated joints',()
  const elder=createCharacterAvatar(THREE,scene,{npcStyle:'mentor'});
  const hood=a=>a.head.children.find(o=>o.isMesh&&o.name==='flint-head');
  assert.ok(tris(player.root)<25000);
- assert.ok(tris(remote.root)<8000);
+ assert.ok(tris(remote.root)<=4884);
  assert.equal(hood(remote).geometry,hood(elder).geometry);
  assert.equal(hood(remote).geometry.userData.actorShared,true);
  assert.equal(hood(remote).material.map.userData.actorShared,true);

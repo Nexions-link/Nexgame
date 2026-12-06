@@ -59,12 +59,12 @@ export function flintExtremity(THREE,part,side,detail){
    [-.134,.132,.197,-side*.013,.072,skin],[-.176,.130,.193,-side*.013,.068,skin],
    [-.198,.115,.174,-side*.013,.058,crease],[floor,.073,.102,-side*.005,.027,crease],
    [floor,.001,.001,0,.014,crease]
-  ],detail?24:16);
+  ],detail?24:10);
   for(let i=0;i<5;i++){
    const x=side*(-.111+i*.049),z=.315-i*.019,w=.034-i*.003;
    digit([[x,floor+.050,.188-i*.007],[x,floor+.044,z-.032],
     [x,floor+.028,z-.004],[x,floor+.026,z+.012]],
-   [w*.78,w,w*.84,.001],detail?8:6);
+   [w*.78,w,w*.84,.001],detail?8:5);
   }
   // Joint pivot is already placed 0.205 m above terrain by the foot IK.
   for(let i=1;i<pos.length;i+=3)pos[i]=Math.max(floor,pos[i]);
@@ -74,7 +74,7 @@ export function flintExtremity(THREE,part,side,detail){
    [.002,.067,.063,0,0,skin],[-.055,.084,.063,-side*.007,-.009,knuckle],
    [-.114,.105,.060,-side*.009,-.026,skin],[-.166,.109,.052,-side*.009,-.035,knuckle],
    [-.186,.080,.037,-side*.006,-.011,skin],[-.202,.042,.026,-side*.006,-.007,skin],[-.210,.001,.001,-side*.006,-.007,skin]],
-   detail?18:12);
+   detail?18:8);
   for(let i=0;i<4;i++){
    const x=side*(-.070+i*.050),length=[.114,.137,.128,.097][i],w=.026-i*.0013;
    if(bow){
@@ -83,19 +83,19 @@ export function flintExtremity(THREE,part,side,detail){
     const z=-.064+i*.046;
     digit([[side*.060,-.137,z],[side*.068,-.177,z],
      [side*.018,-.204,z],[-side*.028,-.181,z],[-side*.037,-.146,z]],
-     [w*.78,w,w*.94,w*.75,.001],detail?10:6);
+     [w*.78,w,w*.94,w*.75,.001],detail?10:5);
    }else{
     digit([[x,-.154,-.035],[x,-.209,-.003],
      [x,-.227-(open?length*.53:.019),.037+(open?0:.026)],
      [x-side*.004,-.219-(open?length*.68:0),.067+(open?0:.055)],
      [x-side*.007,-.202-(open?length*.69:0),.063+(open?0:.079)]],
-     [w*.78,w,w*.93,w*.78,.001],detail?10:6);
+     [w*.78,w,w*.93,w*.78,.001],detail?10:5);
    }
   }
   digit([[-side*.059,-.060,-.008],[-side*.121,-.091,.033],
    [-side*.112,-.145,open?.079:.102],[-side*(open?.104:.060),open?-.182:-.169,open?.093:.127],
    [-side*(open?.093:.052),open?-.194:-.170,open?.084:.113]],
-   [.037,.041,.039,.028,.001],detail?10:6);
+   [.037,.041,.039,.028,.001],detail?10:5);
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setIndex(idx);geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
