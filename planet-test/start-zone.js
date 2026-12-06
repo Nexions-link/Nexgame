@@ -81,6 +81,20 @@ export function startTerrainSeamNormalWeight(x,z){
  const distance=Math.hypot(x,z);
  return smooth(45,72,x)*smooth(73,88,distance)*(1-smooth(108,124,distance));
 }
+// Four broken beds, planted just below the visible waterline on the north bank.
+const NARACHE_CARPTAIL_BEDS=[
+ [[-2.14,.873,1.34],[-2.10,.840,1.62],[-2.06,.892,1.26]],
+ [[-1.87,.873,1.25],[-1.85,.821,1.53],[-1.80,.862,1.72],[-1.76,.895,1.24]],
+ [[-1.54,.844,1.59],[-1.50,.884,1.29],[-1.46,.835,1.71]],
+ [[-1.19,.892,1.27],[-1.17,.837,1.57],[-1.13,.888,1.18]]
+];
+export function naracheNorthWaterReeds(){
+ return NARACHE_CARPTAIL_BEDS.flat().map(([angle,rad,h],i)=>{
+  const r=rad*shoreVariation(angle);
+  return {x:LAKE.x+Math.cos(angle)*LAKE.radiusX*r,z:LAKE.z+Math.sin(angle)*LAKE.radiusZ*r,
+   h,spin:angle+Math.sin(i*12.61)*2.2};
+ });
+}
 export function canWadeAtLocal(x,z){
  return Math.max(0,LAKE_SURFACE-startHeightAt(x,z))<=1.12;
 }
@@ -422,7 +436,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   new THREE.MeshStandardMaterial(artRemaster?
    {color:0xffffff,roughness:1,vertexColors:true,side:THREE.DoubleSide}:
    {color:0x91ab70,roughness:1}),artRemaster?75:205);
- reeds.frustumCulled=false;scene.add(reeds);
+ reeds.name='narache-lake-reeds';reeds.frustumCulled=false;scene.add(reeds);
  const reedPoints=[];
  for(let i=0;i<75;i++){
   // Permute the active instance prefix at lower quality, so reductions
@@ -438,6 +452,17 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
    if(reedPoints.length>=205||pathWear(x,z)>.2)continue;
    reedPoints.push({x,z,h:.7+((site*7+j*13)%9)*.11,spin:angle+(j-1)*.13+(artRemaster?Math.sin(site*12.61)*2.2:0)});
   }
+ }
+ if(artRemaster){
+  // Move some of the existing clumps from dry north bank into the shallows.
+  // Reserve the first slots for their silhouette even in the economy preset.
+  const beds=naracheNorthWaterReeds();
+  const northSlots=reedPoints.flatMap(({x,z},i)=>LAKE.z-z>Math.abs(LAKE.x-x)*.7?[i]:[]);
+  for(let i=0;i<reedPoints.length&&northSlots.length<beds.length;i++)
+   if(!northSlots.includes(i))northSlots.push(i);
+  const displaced=new Set(northSlots.slice(0,beds.length));
+  const remaining=reedPoints.filter((_,i)=>!displaced.has(i));
+  reedPoints.splice(0,reedPoints.length,...beds,...remaining);
  }
  const reedDummy=new THREE.Object3D(),reedQ=new THREE.Quaternion(),reedSpin=new THREE.Quaternion();
  function rebuildReeds(){
