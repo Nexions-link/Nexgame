@@ -1,7 +1,7 @@
 // Tikhaya Zarya: a wrapped linen headscarf, a work apron and herb satchel.
 // Two small opaque vertex-painted meshes; no extra map or shadow pass.
 const linen=[[.15,.275,.159],[.21,.36,.225],[.285,.446,.306]];
-const canvas=[[.36,.231,.109],[.49,.337,.17],[.63,.465,.271]];
+const canvas=[[.35,.251,.147],[.48,.363,.222],[.56,.432,.282]];
 const leather=[[.10,.066,.037],[.16,.101,.049],[.25,.148,.07]];
 const cord=[.57,.394,.174],herb=[.15,.32,.115],tip=[.31,.48,.176];
 export function dressHerbalist(THREE,actor){
@@ -40,29 +40,33 @@ export function dressHerbalist(THREE,actor){
   quad(a,b,c,e,linen[1]);quad(e,c,d,a,linen[0]);quad(e,c,b,a,linen[0]);
  });
  const pack=batch(actor.chest,'herbalist-apron-and-satchel',({tri,quad,ring,box})=>{
-  const rows=[[.659,.146,.218,.193],[.57,.171,.236,.214],[.268,.216,.281,.227],[.064,.251,.296,.233],[-.194,.266,.227,.157]];
-  const v=rows.map(([y,w,z,edge])=>[[-w,y,edge],[-w*.57,y+.015,z],[w*.53,y-.008,z+.006],[w,y-.017,edge]]);
+  // Cut on a shallow curve in front of the full torso and the base sash.
+  // Lower hem continues over the hips rather than intersecting the sash tail.
+  const rows=[[.671,.151,.239,.226],[.566,.172,.277,.251],[.268,.228,.321,.280],
+   [.065,.25,.355,.304],[-.194,.266,.377,.315],[-.356,.246,.349,.294]];
+  const v=rows.map(([y,w,z,edge],i)=>[[-w,y,edge],[-w*.57,y+.012,z],[w*.53,y-.008,z+.006],[w,y-.017,edge+(i%2)*.007]]);
   for(let i=0;i<v.length-1;i++)for(let j=0;j<3;j++)
-   quad(v[i][j],v[i+1][j],v[i+1][j+1],v[i][j+1],canvas[(i+j)%canvas.length]);
+   quad(v[i][j],v[i+1][j],v[i+1][j+1],v[i][j+1],canvas[j===1?1:j===0?0:1]);
   // Pocket seam and two simple leaf stitches catch light at game scale.
-  const a=[-.137,.239,.290],b=[.108,.239,.295],c=[.107,.011,.30],d=[-.130,.016,.297];
-  quad(a,d,c,b,canvas[0]);quad([-.143,.249,.3],[-.14,.216,.301],[.115,.216,.301],[.114,.249,.3],cord);
-  for(const x of [-.107,.082])quad([x,.196,.304],[x,.052,.307],[x+.013,.052,.307],[x+.013,.196,.304],canvas[2]);
-  quad([-.014,.175,.307],[-.018,.063,.309],[-.004,.063,.31],[0,.175,.308],herb);
-  tri([-.013,.112,.310],[-.079,.155,.31],[-.028,.154,.31],herb);
-  tri([-.008,.151,.311],[.045,.186,.311],[.036,.153,.311],tip);
-  // A wide, stitched strap keeps the working cloth tied front and back.
+  const a=[-.137,.233,.337],b=[.108,.233,.341],c=[.107,-.052,.380],d=[-.130,-.048,.378];
+  quad(a,d,c,b,canvas[0]);quad([-.143,.246,.339],[-.14,.216,.346],[.115,.216,.348],[.114,.246,.343],cord);
+  for(const x of [-.107,.082])quad([x,.196,.353],[x,-.024,.381],[x+.013,-.024,.381],[x+.013,.196,.354],canvas[2]);
+  quad([-.014,.175,.365],[-.018,.024,.378],[-.004,.024,.379],[0,.175,.366],herb);
+  tri([-.013,.084,.376],[-.079,.145,.372],[-.028,.137,.373],herb);
+  tri([-.008,.151,.371],[.045,.186,.368],[.036,.153,.371],tip);
+  // A pair of rounded shoulder loops sit on top of the tunic.
   for(const s of [-1,1]){
    const x=s*.112;
-   quad([x-.025,.849,.076],[x-.025,.648,.221],[x+.025,.648,.221],[x+.025,.849,.076],canvas[0]);
-   quad([x-.025,.83,-.205],[x-.025,.303,-.263],[x+.025,.303,-.263],[x+.025,.83,-.205],canvas[0]);
+   quad([x-.025,.857,.212],[x-.025,.649,.250],[x+.025,.649,.250],[x+.025,.857,.212],canvas[0]);
+   quad([x-.025,.926,-.176],[x-.025,.855,.212],[x+.025,.855,.212],[x+.025,.926,-.176],canvas[1]);
+   quad([x-.025,.927,-.176],[x-.025,.303,-.281],[x+.025,.303,-.281],[x+.025,.927,-.176],canvas[0]);
   }
   // Roll-top leather pouch with bundle ties rather than a hard armour plate.
-  ring([[-.05,.117,.085,.263,.303],[.009,.143,.097,.28,.314],[.18,.13,.087,.266,.316],
-   [.211,.103,.072,.255,.311]],9,leather);
-  ring([[.173,.14,.092,.271,.314],[.185,.14,.092,.271,.314],[.213,.105,.078,.261,.31]],9,[cord,leather[2]]);
+  ring([[-.052,.117,.085,.321,.327],[.009,.143,.097,.338,.338],[.18,.13,.087,.324,.340],
+   [.211,.103,.072,.313,.335]],9,leather);
+  ring([[.173,.14,.092,.329,.338],[.185,.14,.092,.329,.338],[.213,.105,.078,.319,.334]],9,[cord,leather[2]]);
   for(let i=0;i<5;i++){
-   const x=.248+i*.027,y=.215+(i===2?.18:.10+i*.007),z=.276+(i%2)*.021;
+   const x=.272+i*.027,y=.215+(i===2?.18:.10+i*.007),z=.343+(i%2)*.021;
    box(x,(.18+y)/2,z,.017,y-.18,.012,[herb,tip]);
    tri([x,y-.058,z+.01],[x-.052,y+.029,z+.01],[x-.015,y+.026,z+.01],i%2?herb:tip);
   }
