@@ -71,3 +71,27 @@ test('ember dace unlocks at cooking 3 and turns one rare fish into two small por
  rejects(()=>eatNaracheDace(next,{...meal,currentHp:0}),'food_not_needed');
  rejects(()=>eatNaracheBroth(next,meal),'item_not_owned');
 });
+test('a batch consumes exact quantities across stacks, caps skill and is all or nothing',()=>{
+ const p={...state(),inventory:[
+  {id:'naracheLakePerch',qty:3},{id:'naracheLakePerch',qty:4},{id:'reedCarp',qty:5},...Array(9).fill(null)]};
+ p.quests.campCooking={skill:8};
+ const snapshot=structuredClone(p);
+ const {next,item,skill}=brewNaracheBroth(p,at(),5);
+ assert.equal(skill,10);
+ assert.deepEqual(item,{id:NARACHE_BROTH.id,qty:5});
+ assert.deepEqual(next.inventory.slice(0,3),[item,{id:'naracheLakePerch',qty:2},null]);
+ assert.deepEqual(p,snapshot);
+ for(const invalid of [-1,0,1.5,6,1234567,'3',null,NaN])
+  rejects(()=>brewNaracheBroth(p,at(),invalid),'invalid_cooking_batch');
+ const scarce=state(4),scarceBefore=structuredClone(scarce);
+ rejects(()=>brewNaracheBroth(scarce,at(),5),'cooking_missing_fish');
+ assert.deepEqual(scarce,scarceBefore);
+ const full={...state(),inventory:[{id:'silverfinDace',qty:6},
+  ...Array.from({length:11},()=>({id:'feather',qty:20}))]};
+ full.quests.campCooking={skill:3};
+ const fullBefore=structuredClone(full);
+ rejects(()=>grillNaracheDace(full,at(),5),'inventory_full');
+ assert.deepEqual(full,fullBefore);
+ full.inventory[0].qty=5;
+ assert.deepEqual(grillNaracheDace(full,at(),5).item,{id:NARACHE_DACE.id,qty:10});
+});

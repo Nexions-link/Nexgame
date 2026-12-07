@@ -12,3 +12,4 @@ export const NARACHE_DACE=Object.freeze({
  ingredients:Object.freeze([Object.freeze({id:'silverfinDace',qty:1})])
 });
 export const CAMP_COOKING_CAP=10;
+export const CAMP_COOKING_BATCH_MAX=5;

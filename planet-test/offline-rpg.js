@@ -1,7 +1,7 @@
 import {createExpeditionLandmarkArt} from './expedition-landmark-art.js?v=64656';
 import {raceDisplayName} from './race-identity.js?v=64642';
-import {NARACHE_FIRE,NARACHE_BROTH,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64647';
-import {COOKING_UI_RECIPES,cookingUiBlock,createProfessionsPanel} from './professions-panel.js?v=64651';
+import {NARACHE_FIRE,NARACHE_BROTH,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64661';
+import {COOKING_UI_RECIPES,cookingUiBlock,createProfessionsPanel} from './professions-panel.js?v=64661';
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {createHunterProjectiles} from './hunter-projectiles.js?v=64608';
 import {getBowReleasePose} from './bow-visual.js?v=64658';
@@ -234,18 +234,18 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
    if(noteNode&&noteNode.textContent!==note)noteNode.textContent=note;
   }
  }
- function cookingAction(kind){
+ function cookingAction(kind,batch=1){
   if(cookingSerial===null||cookingPending)return;
   const recipe=recipes.find(r=>r.cook===kind||r.eat===kind);
   if(!recipe)return;
-  if(kind===recipe.cook&&cookingUiBlock(recipe.food,professionsSnapshot()))return;
+  if(kind===recipe.cook&&cookingUiBlock(recipe.food,professionsSnapshot(),batch))return;
   if(kind===recipe.eat){
    if(!itemCount(recipe.food.id))return;
    if(inCombat()||clock-lastCombatAt<5||state.hp<=0)return msg('Есть можно только вне боя');
    if(state.hp>=stats().maxHp)return msg('Здоровье уже полное');
   }
   const requestId=crypto.randomUUID();
-  if(sendAccountAction(kind,{requestId,serial:cookingSerial+1})!==true)return;
+  if(sendAccountAction(kind,{requestId,serial:cookingSerial+1,...(kind===recipe.cook&&batch>1?{batch}:{})})!==true)return;
   cookingPending={kind,requestId};
   professions.status('');
   paintCooking();
@@ -730,7 +730,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
     food_not_needed:'Здоровье уже полное.',inventory_full:'В рюкзаке нет места для еды.',
     item_not_owned:'В рюкзаке нет этой еды.',interaction_too_far:'Подойди ближе к костру.'};
    const result=!event.ok?(errors[event.reason]||'Действие не выполнено. Попробуй ещё раз.'):
-    event.applied?(event.kind===recipe.cook?recipe.food.name+' в рюкзаке':'Ты съел одну порцию'):'';
+    event.applied?(event.kind===recipe.cook?recipe.food.name+(event.item?.qty>1?' ×'+event.item.qty:'')+' в рюкзаке':'Ты съел одну порцию'):'';
    if(result){if(event.kind===recipe.cook)professions.status(result);msg(result);}
    return;
   }

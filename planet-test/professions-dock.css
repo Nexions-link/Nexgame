@@ -98,3 +98,8 @@
   top:calc(112px + var(--safe-top,0px) + var(--hud-row-height,90px));
  }
 }
+.ngw-profession-batch{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;margin-top:8px}
+.ngw-profession-batch button{min-width:44px;min-height:44px;justify-content:center;border:1px solid #679d87;border-radius:8px;background:#233e34;color:#f5e4bd;font-size:19px;touch-action:manipulation}
+.ngw-profession-batch button:disabled{opacity:.48}
+.ngw-profession-batch-number{text-align:center;color:#ecd5a6;font-weight:700;font-variant-numeric:tabular-nums}
+.ngw-professions .ngw-profession-batch-yield{margin:5px 0 2px;color:#c5ddbd}

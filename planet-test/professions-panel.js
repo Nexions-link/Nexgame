@@ -1,5 +1,5 @@
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP} from './fishing-data.js?v=2';
-import {NARACHE_BROTH,NARACHE_DACE,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64647';
+import {NARACHE_BROTH,NARACHE_DACE,CAMP_COOKING_CAP,CAMP_COOKING_BATCH_MAX} from './camp-cooking-data.js?v=64661';
 import {createItemIcon} from './inventory-art.js?v=64650';
 
 export const COOKING_UI_RECIPES=Object.freeze([
@@ -9,11 +9,11 @@ export const COOKING_UI_RECIPES=Object.freeze([
 
 // These are display/dispatch prerequisites only. The server still validates
 // world position, session, ingredients, capacity and the cooking receipt.
-export function cookingUiBlock(food,{connected,learned,near,resting,skill,count,pending}){
+export function cookingUiBlock(food,{connected,learned,near,resting,skill,count,pending},batch=1){
  if(pending)return 'Ждём ответ сервера.';
  if(!learned)return 'Сначала заверши задание «Первая поклёвка».';
  if(skill<food.skillRequired)return 'Нужен навык кулинарии '+food.skillRequired+'.';
- if(food.ingredients.some(({id,qty})=>count(id)<qty))return 'Не хватает ингредиентов.';
+ if(food.ingredients.some(({id,qty})=>count(id)<qty*batch))return 'Не хватает ингредиентов.';
  if(!connected)return 'Нужно подключение к игровому серверу.';
  if(!near)return 'Подойди к костру Нараче.';
  if(!resting)return 'Готовить можно только вне боя.';
@@ -24,8 +24,8 @@ const SECTIONS=Object.freeze([['fishing','Рыбалка'],['cooking','Кули�
 const clampSkill=(n,cap)=>Math.max(0,Math.min(cap,Number(n)||0));
 
 export function createProfessionsPanel({document,items,cook}){
- let selectedSection='fishing',recipeIndex=0,signature='';
- let nav,work,feedback,view,skillLabel,skillBar,tabs,recipeButtons=[],ingredientCounts=[],cookButton,cookHint;
+ let selectedSection='fishing',recipeIndex=0,batch=1,signature='';
+ let nav,work,feedback,view,skillLabel,skillBar,tabs,recipeButtons=[],ingredientCounts=[],cookButton,cookHint,batchDown,batchUp,batchReadout,batchYield;
  let outcome='';
  function node(tag,className,text){
   const n=document.createElement(tag);if(className)n.className=className;
@@ -100,24 +100,32 @@ export function createProfessionsPanel({document,items,cook}){
      const b=button('ngw-profession-recipe');b.dataset.recipe=String(i);
      b.append(icon(food.id),node('span','',food.name));
      b.setAttribute('aria-pressed',String(i===recipeIndex));
-     b.addEventListener('click',()=>{recipeIndex=i;update(body,data.refresh());recipeButtons[i]?.focus?.();});return b;
+     b.addEventListener('click',()=>{if(recipeIndex!==i){recipeIndex=i;batch=1;}update(body,data.refresh());recipeButtons[i]?.focus?.();});return b;
     });
     chooser.append(...recipeButtons);
     const card=node('article','ngw-profession-card');
     const heading=node('div','ngw-profession-recipe-title');
     heading.append(icon(recipe.food.id),node('h3','',recipe.food.name));
-    card.append(heading,node('p','',(recipe.food.yield===1?'1 порция':recipe.food.yield+' порции')+' · до '+recipe.food.healing+' здоровья за порцию вне боя.'));
+    card.append(heading,node('p','','До '+recipe.food.healing+' здоровья за порцию вне боя.'));
     const req=node('ul','ngw-profession-ingredients');
     ingredientCounts=recipe.food.ingredients.map(({id,qty})=>{
      const row=node('li'),count=node('strong');
      row.append(icon(id),node('span','',items[id].name),count);req.append(row);
      return {id,qty,count,row};
     });
+    const quantity=node('div','ngw-profession-batch');quantity.setAttribute('role','group');quantity.setAttribute('aria-label','Количество приготовлений');
+    batchDown=button('ngw-profession-batch-down','−');batchDown.setAttribute('aria-label','Уменьшить количество');
+    batchUp=button('ngw-profession-batch-up','+');batchUp.setAttribute('aria-label','Увеличить количество');
+    batchReadout=node('output','ngw-profession-batch-number');batchReadout.setAttribute('aria-label','Приготовлений');
+    batchYield=node('p','ngw-profession-batch-yield');batchYield.setAttribute('aria-live','polite');
+    const change=step=>{batch=Math.max(1,Math.min(CAMP_COOKING_BATCH_MAX,batch+step));update(body,data.refresh());};
+    batchDown.addEventListener('click',()=>change(-1));batchUp.addEventListener('click',()=>change(1));
+    quantity.append(batchDown,batchReadout,batchUp);
     cookButton=button('ngw-profession-cook','Приготовить');
     cookHint=node('small','ngw-profession-muted');cookHint.id='ngw-profession-cook-hint';
     cookButton.setAttribute('aria-describedby',cookHint.id);
-    cookButton.addEventListener('click',()=>cook(recipe.cook));
-    card.append(req,cookHint,cookButton);work.append(chooser,card);view.append(work);
+    cookButton.addEventListener('click',()=>cook(recipe.cook,batch));
+    card.append(quantity,batchYield,req,cookHint,cookButton);work.append(chooser,card);view.append(work);
    }
   }
   if(!fishing){
@@ -125,12 +133,18 @@ export function createProfessionsPanel({document,items,cook}){
     const unlocked=learned&&data.skill>=COOKING_UI_RECIPES[i].food.skillRequired;
     b.dataset.learned=String(unlocked);
    }
+   const portions=recipe.food.yield*batch;
+   const quantityText=String(batch),yieldText='На выходе: '+portions+' '+(portions===1?'порция':portions<=4?'порции':'порций');
+   if(batchReadout.textContent!==quantityText)batchReadout.textContent=quantityText;
+   if(batchYield.textContent!==yieldText)batchYield.textContent=yieldText;
+   batchDown.disabled=!!data.pending||batch===1;
+   batchUp.disabled=!!data.pending||batch===CAMP_COOKING_BATCH_MAX;
    for(const {id,qty,count,row} of ingredientCounts){
-    const have=data.count(id),label=have+' / '+qty;
+    const have=data.count(id),needed=qty*batch,label=have+' / '+needed;
     if(count.textContent!==label)count.textContent=label;
-    row.dataset.missing=String(have<qty);
+    row.dataset.missing=String(have<needed);
    }
-   const block=cookingUiBlock(recipe.food,{...data,learned}),label=block||'Доступно у костра Нараче.';
+   const block=cookingUiBlock(recipe.food,{...data,learned},batch),label=block||'Доступно у костра Нараче.';
    if(cookHint.textContent!==label)cookHint.textContent=label;
    const pending=data.pending===recipe.cook,txt=pending?'Готовим…':'Приготовить';
    if(cookButton.textContent!==txt)cookButton.textContent=txt;
