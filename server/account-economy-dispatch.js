@@ -56,7 +56,7 @@ export function createAccountEconomyDispatcher({
    }
    if(['cookNaracheBroth','eatNaracheBroth','cookNaracheDace','eatNaracheDace'].includes(kind)){
     const eating=kind==='eatNaracheBroth'||kind==='eatNaracheDace';
-    const args={...params,requestId:message.requestId,serial:message.serial,liveContext:()=>({
+    const args={...params,requestId:message.requestId,serial:message.serial,batch:message.batch,liveContext:()=>({
      normal:[...player.normal],radius:player.radius,currentHp:player.hp,maxHp:player.maxHp,
      inCombat:player.hp<=0||Date.now()-(player.lastCombatAt||0)<5000})};
     const handlers={cookNaracheBroth:economyStore.cookNaracheBroth,eatNaracheBroth:economyStore.consumeNaracheBroth,

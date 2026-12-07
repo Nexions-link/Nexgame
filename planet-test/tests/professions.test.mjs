@@ -58,3 +58,36 @@ test('UI uses real skill and materials, sends one existing receipt even with hid
  assert.equal(craft().disabled,true);craft().click();
  assert.equal(sent.length,1);
 });
+test('profession stepper updates requirements, sends a batch once and resets on recipe change',()=>{
+ const h=harness({x:-6,z:9,authenticatedProfile:{nickname:'Повар Нараче',level:7,health:53,raceId:'hornfolk',classId:'warrior'}});
+ const sent=[];
+ h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
+ h.rpg.applyServerProgress({revision:2,level:7,health:53,resource:100,gold:1,experience:0,
+  inventory:[{id:'naracheLakePerch',qty:4},{id:'reedCarp',qty:4},{id:'silverfinDace',qty:3}],
+  quests:{fishing:{stage:2,skill:8,questFish:2},campCooking:{skill:3},campCookingReceipt:{serial:0}},
+  equipment:{}},'welcome');
+ h.get('professionsOpen').click();
+ const body=h.get('mbody');
+ descendants(body).filter(el=>el.attributes.role==='tab')[1].click();
+ const find=key=>body.querySelector('.ngw-profession-'+key);
+ const up=find('batch-up'),down=find('batch-down'),craft=find('cook');
+ assert.equal(down.disabled,true);
+ up.click();up.click();
+ assert.equal(find('batch-number').textContent,'3');
+ assert.match(find('batch-yield').textContent,/3 порции/);
+ assert.equal(find('ingredients').querySelector('strong').textContent,'4 / 3');
+ assert.equal(craft.disabled,false);
+ up.click();up.click();
+ assert.equal(up.disabled,true);assert.equal(craft.disabled,true);
+ down.click();
+ const recipes=descendants(body).filter(el=>el.className==='ngw-profession-recipe');
+ recipes[1].click();
+ assert.equal(find('batch-number').textContent,'1');
+ find('batch-up').click();find('batch-up').click();
+ assert.match(find('batch-yield').textContent,/6 порций/);
+ find('cook').click();find('cook').click();
+ assert.equal(sent.length,1);assert.equal(sent[0].batch,3);assert.equal(sent[0].kind,'cookNaracheDace');
+ assert.equal(find('batch-up').disabled,true);
+ h.rpg.onEconomyResult({kind:sent[0].kind,requestId:sent[0].requestId,applied:true,ok:true,item:{id:'emberDace',qty:6}});
+ assert.match(find('feedback').textContent,/×6 в рюкзаке/);
+});

@@ -6,7 +6,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {acceptExpedition,arriveExpedition,discoverExpedition,finishExpedition} from './expedition-quest.js';
 import {acceptForestHunt,reportForestHunt,inspectForestDen,finishForestHunt} from './forest-hunt-quest.js';
 import {NARACHE_BROTH,NARACHE_DACE} from '../planet-test/camp-cooking-data.js';
-import {brewNaracheBroth,eatNaracheBroth,grillNaracheDace,eatNaracheDace} from './camp-cooking-rules.js';
+import {brewNaracheBroth,eatNaracheBroth,grillNaracheDace,eatNaracheDace,validCampCookingBatch} from './camp-cooking-rules.js';
 import {learnFishing,requireFishingShore,startFishingCast,reelFishingCast,finishFishingQuest} from './fishing-rules.js';
 import {acceptMountQuest,inspectMountTracks,finishMountQuest} from './mount-quest.js';
 import {createResilientPgPool} from './postgres-pool.js';
@@ -336,7 +336,8 @@ export function createEconomyStore({pool:externalPool,
  // Use the same monotonic per-character JSON receipt pattern as fishing:
  // old attempts stay stale forever without growing the row on each meal.
  async function executeCooking(args,kind,food,perform){
-  const {requestId,serial}=args;
+  const {requestId,serial,batch=1}=args;
+  if(!validCampCookingBatch(batch)||(kind==='eat'&&args.batch!==undefined))fail('invalid_cooking_batch',400);
   if(typeof requestId!=='string'||!UUID.test(requestId)||
      !Number.isSafeInteger(serial)||serial<1)fail('invalid_cooking_request',400);
   return transaction(args,async({state,save})=>{
@@ -344,14 +345,15 @@ export function createEconomyStore({pool:externalPool,
    if(prior!==undefined&&(!prior||!Number.isSafeInteger(prior.serial)||prior.serial<1||
       typeof prior.id!=='string'||!UUID.test(prior.id)||
       !['brew','eat'].includes(prior.kind)||
-      (prior.food!==undefined&&prior.food!==NARACHE_DACE.id)))fail('corrupt_cooking_receipt');
-   if(serial===prior?.serial&&requestId===prior.id&&kind===prior.kind&&food===(prior.food??NARACHE_BROTH.id))
+      (prior.food!==undefined&&prior.food!==NARACHE_DACE.id)||
+      (prior.batch!==undefined&&(!validCampCookingBatch(prior.batch)||prior.kind!=='brew'))))fail('corrupt_cooking_receipt');
+   if(serial===prior?.serial&&requestId===prior.id&&kind===prior.kind&&food===(prior.food??NARACHE_BROTH.id)&&batch===(prior.batch??1))
     return {applied:false,progress:state};
    if(serial!==(prior?.serial??0)+1||requestId===prior?.id)fail('stale_cooking_request');
    revision(state,args.expectedRevision);
-   const {next,...result}=perform(state,args.liveContext());
+   const {next,...result}=perform(state,args.liveContext(),batch);
    const progress=await save({...next,quests:{
-    ...next.quests,campCookingReceipt:{serial,id:requestId,kind,...(food===NARACHE_BROTH.id?{}:{food})}
+    ...next.quests,campCookingReceipt:{serial,id:requestId,kind,...(food===NARACHE_BROTH.id?{}:{food}),...(batch===1?{}:{batch})}
    }});
    return {applied:true,progress,...result};
   });

@@ -537,5 +537,28 @@ test('PostgreSQL: cooking and meals persist atomically and old receipts remain s
   assert.equal(afterMeal.health,75);
   assert.equal(afterMeal.inventory.find(row=>row?.id===NARACHE_DACE.id).qty,1);
   assert.deepEqual(afterMeal.quests.fishing,fishing);
+  // One new-format batch is durable and exactly once, even across a reconnect.
+  await pool.query('UPDATE ngw_character_progress SET inventory=$1::jsonb WHERE character_id=$2',
+   [JSON.stringify([{id:'silverfinDace',qty:5},afterMeal.inventory.find(row=>row?.id===NARACHE_DACE.id),...Array(10).fill(null)]),characterId]);
+  revision=afterMeal.revision;
+  const batch={...camp(7),batch:5};
+  await assert.rejects(()=>store.cookNaracheDace({...batch,batch:'5'}),e=>e.code==='invalid_cooking_batch');
+  await assert.rejects(()=>store.consumeNaracheDace(batch),e=>e.code==='invalid_cooking_batch');
+  const results=await Promise.all([store.cookNaracheDace(batch),resumed.cookNaracheDace(batch)]);
+  assert.equal(results.filter(x=>x.applied).length,1);
+  assert.deepEqual(results.find(x=>x.applied).item,{id:NARACHE_DACE.id,qty:10});
+  const afterBatch=await progress.load(accountId,characterId);
+  assert.equal(afterBatch.revision,revision+1);
+  assert.equal(afterBatch.quests.campCooking.skill,9);
+  assert.deepEqual(afterBatch.quests.campCookingReceipt,{id:batch.requestId,serial:7,kind:'brew',food:NARACHE_DACE.id,batch:5});
+  assert.equal(afterBatch.inventory.filter(row=>row?.id===NARACHE_DACE.id).reduce((n,row)=>n+row.qty,0),11);
+  assert.equal(afterBatch.inventory.filter(row=>row?.id==='silverfinDace').length,0);
+  assert.equal((await createEconomyStore({pool}).cookNaracheDace(batch)).applied,false);
+  await assert.rejects(()=>store.cookNaracheDace({...batch,batch:4}),e=>e.code==='stale_cooking_request');
+  await assert.rejects(()=>store.cookNaracheDace({...batch,batch:undefined}),e=>e.code==='stale_cooking_request');
+  revision=afterBatch.revision;
+  const newEat={...camp(8),liveContext:()=>({inCombat:false,currentHp:70,maxHp:100})};
+  assert.equal((await store.consumeNaracheDace(newEat)).healed,25);
+  assert.equal((await progress.load(accountId,characterId)).quests.campCookingReceipt.batch,undefined);
  }finally{await pool.end()}
 });
