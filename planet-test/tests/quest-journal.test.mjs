@@ -106,3 +106,33 @@ test('reopening the journal after the merchant restores journal content with unc
  assert.ok(h.get('mbody').querySelector('.ngw-journal'));
  assert.equal(h.get('mbody').querySelector('.ngw-journal-title').textContent,'Обряд силы');
 });
+
+test('reading expedition evidence is local and stays open through verified progress refresh',()=>{
+ const h=setup();
+ document.createElementNS=(_ns,tag)=>document.createElement(tag);
+ const evidence={...gather,fieldNote:'Дальний Ветер, мы вышли к тропе.',survey:false};
+ h.journal.render(h.body,model([evidence],[]));
+ const toggle=h.cls('ngw-journal-archive-toggle'),body=h.cls('ngw-journal-archive-body');
+ assert.equal(toggle.textContent,'Прочитать найденное письмо');
+ toggle.click();assert.equal(body.hidden,false);
+ assert.equal(h.cls('ngw-journal-letter').textContent,evidence.fieldNote);
+ h.journal.focus();assert.equal(document.activeElement,toggle);
+ assert.equal(h.find(node=>node.tagName==='svg'),undefined);
+ h.journal.render(h.body,model([{...evidence,progress:'Письмо найдено'}],[]));
+ assert.equal(body.hidden,false);
+ h.journal.render(h.body,{tab:'completed',entries:[{...evidence,status:'completed',survey:true}],trackedIds:[]});
+ assert.equal(toggle.textContent,'Письмо и карта дозора');assert.equal(body.hidden,true);
+ toggle.click();
+ const svg=h.find(node=>node.tagName==='svg');
+ assert.equal(svg.attributes.viewBox,'0 0 360 181');
+ const dots=descendants(svg).filter(node=>node.tagName==='circle');
+ assert.equal(dots.length,4);
+ assert.ok(dots.every(node=>Number(node.attributes.cx)>0&&Number(node.attributes.cx)<360&&Number(node.attributes.cy)>0&&Number(node.attributes.cy)<181));
+ const line=descendants(svg).find(node=>node.tagName==='polyline');
+ assert.equal(line.attributes.points.split(' ').length,25);
+ assert.equal(h.cls('ngw-journal-survey-key').children.length,3);
+ assert.deepEqual(h.actions,[]);
+ h.journal.render(h.body,model([mentor],[]));
+ assert.equal(h.cls('ngw-journal-archive').hidden,true);
+ assert.equal(body.children.length,0);
+});

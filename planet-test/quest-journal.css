@@ -124,3 +124,38 @@
  .ngw-journal-help{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){#modal[data-kind="quests"] #panel{animation:none}}
+.ngw-journal-archive[hidden],.ngw-journal-archive-body[hidden]{display:none!important}
+.ngw-journal-archive{margin:11px 0;border:1px solid #87623d73;border-radius:4px;background:#a0804e16}
+#mbody .ngw-journal-archive-toggle{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ width:100%;min-height:44px;margin:0;padding:7px 10px;border:0;border-radius:3px;
+ background:#7155331f;color:#493620;font:700 13px/1.35 Georgia,serif;text-align:left;white-space:normal;box-shadow:none;
+}
+.ngw-journal-archive-toggle::after{content:'+';font:700 17px/1 system-ui}
+.ngw-journal-archive-toggle[aria-expanded=true]::after{content:'−'}
+.ngw-journal-archive-body{padding:9px}
+#mbody .ngw-journal-letter{font-style:italic;line-height:1.55}
+.ngw-journal-survey{margin:12px 0 0}
+.ngw-journal-survey svg{display:block;width:100%;height:auto;margin:6px 0}
+.ngw-journal-survey figcaption{font:700 13px/1.35 Georgia,serif;color:#4b331f}
+.ngw-journal-survey-key{margin:6px 0;padding-inline-start:24px;color:#304d3c;font:700 12px/1.55 Georgia,serif}
+#mbody .ngw-journal-survey-note{margin-top:5px;font-size:11px}
+/* Reading a document replaces the two panes temporarily; it keeps the same
+   non-blocking dock bounds and leaves the world outside them interactive. */
+#modal[data-kind="quests"] #mbody .ngw-journal.is-reading-archive .ngw-journal-columns{
+ grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+}
+.ngw-journal.is-reading-archive .ngw-journal-sidebar,
+.ngw-journal.is-reading-archive .ngw-journal-tabs,
+.ngw-journal.is-reading-archive .ngw-journal-detail>:not(.ngw-journal-archive),
+.ngw-journal.is-reading-archive .ngw-journal-track,
+.ngw-journal.is-reading-archive .ngw-journal-help{display:none!important}
+.ngw-journal.is-reading-archive .ngw-journal-archive{margin:0;border:0}
+#modal.quest-dock #mbody .ngw-journal-archive-toggle{background:#364d3d;color:#fff0c6}
+#modal.quest-dock .ngw-journal-survey figcaption{color:#f0dfab}
+#modal.quest-dock .ngw-journal-survey-key{color:#d8e6c6}
+.ngw-journal-survey{margin:0 0 12px}
+.ngw-journal-survey svg{max-width:380px}
+#modal.quest-dock .ngw-journal-survey svg{
+ max-height:clamp(82px,calc(var(--quest-dock-height,35dvh) - 110px),146px);
+}

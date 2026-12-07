@@ -15,12 +15,12 @@ import {renderCharacterSheet} from './character-sheet.js?v=64642';
 import {renderChiefRewardChoice} from './quest-reward-choice.js?v=1';
 import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64659';
 import {createQuestTracking} from './quest-tracking-state.js?v=64659';
-import {createQuestJournal} from './quest-journal.js?v=64613';
+import {createQuestJournal} from './quest-journal.js?v=64665';
 import {forestMoodAt} from './whispering-forest.js';
 import {createForestAmbience} from './forest-ambience.js?v=1';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,EXPEDITION_LEVEL,EXPEDITION_REWARD,readExpedition,expeditionJournal} from './expedition-quest.js?v=1';
 import {FOREST_DEN_SITES,FOREST_HUNT_KILLS,FOREST_HUNT_REWARD,readForestHunt,forestHuntJournal,forestHuntAvailable} from './forest-hunt-quest.js?v=1';
-import {FOREST_CACHE_SITE,FOREST_CACHE_WATCH,FOREST_CACHE_TITLE,FOREST_CACHE_REWARD,FOREST_CACHE_CLUE,forestCacheStage,forestCacheAvailable,forestCacheJournal} from './forest-cache-quest.js?v=64659';
+import {FOREST_CACHE_SITE,FOREST_CACHE_WATCH,FOREST_CACHE_TITLE,FOREST_CACHE_REWARD,FOREST_CACHE_CLUE,forestCacheStage,forestCacheAvailable,forestCacheJournal} from './forest-cache-quest.js?v=64665';
 import {createForestCacheArt} from './forest-cache-art.js?v=64659';
 import {createForestDenArt} from './forest-den-art.js?v=64660';
 import {dressHerbalist} from './herbalist-costume.js?v=64662';
@@ -2545,7 +2545,7 @@ function resetCreatureImpact(mob){
      [['Искать письмо',()=>sendAccountAction('forestCacheAccept')]]);
    else if(cache===1)line(FOREST_CACHE_TITLE,FOREST_CACHE_CLUE);
    else if(cache===2)line(FOREST_CACHE_TITLE,
-    'Здесь записан путь, которым дозорные вышли из чащи. Отмечу его на нашей карте. Награда: '+FOREST_CACHE_REWARD.xp+
+    'Здесь записан путь, которым дозорные вышли из чащи. Вложу карту в твой журнал. Награда: '+FOREST_CACHE_REWARD.xp+
     ' опыта и '+FOREST_CACHE_REWARD.gold+' монеты.',
     [['Передать письмо',()=>sendAccountAction('forestCacheTurnIn')]]);
    const hunt=readForestHunt(state.forestHunt);

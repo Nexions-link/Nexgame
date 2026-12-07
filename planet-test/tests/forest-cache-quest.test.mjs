@@ -38,3 +38,12 @@ test('cache uses one opaque texture-free mesh',()=>{
  assert.ok(mesh.geometry.attributes.position.count/3<=300);
  assert.ok(mesh.geometry.attributes.normal.array.every(Number.isFinite));
 });
+test('the letter is visible after finding it and the chart after handing it in',()=>{
+ const state={level:4,expedition:{stage:4,visited:[true,true,true]}};
+ for(const stage of [0,1,2,3]){
+  const row=forestCacheJournal({...state,forestCache:{stage}});
+  assert.equal(!!row.fieldNote,stage>=2);
+  assert.equal(row.survey,stage===3);
+  assert.equal(row.reward,'150 опыта · 24 монеты');
+ }
+});
