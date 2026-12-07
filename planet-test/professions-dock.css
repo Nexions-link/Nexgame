@@ -103,3 +103,17 @@
 .ngw-profession-batch button:disabled{opacity:.48}
 .ngw-profession-batch-number{text-align:center;color:#ecd5a6;font-weight:700;font-variant-numeric:tabular-nums}
 .ngw-professions .ngw-profession-batch-yield{margin:5px 0 2px;color:#c5ddbd}
+.ngw-catch-guide{margin-top:7px;padding:8px 9px}
+.ngw-catch-list{list-style:none;padding:0;margin:3px 0 0}
+.ngw-catch-list li{
+ display:grid;grid-template-columns:30px minmax(0,1fr);align-items:start;gap:8px;
+ padding:8px 0 3px;border-top:1px solid #83957344;
+}
+.ngw-catch-list .ngw-profession-icon{box-sizing:border-box;width:30px;height:30px}
+.ngw-catch-info h4{margin:0;color:#f0e2b9;font-size:13px;font-weight:750}
+.ngw-catch-info p{margin:2px 0 0;color:var(--pf-muted);font-size:12px}
+.ngw-professions .ngw-catch-recipe{
+ display:inline-flex;width:auto;padding:6px 9px;min-height:44px;
+ color:#f3dfaa;border-color:transparent;background:transparent;
+}
+.ngw-professions .ngw-catch-recipe:hover{background:#304433}

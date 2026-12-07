@@ -1,6 +1,6 @@
 import {ITEM_CATALOG} from '../items.js';
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP} from './fishing-data.js?v=3';
-import {fishingShore} from './fishing-shore.js?v=1';
+import {fishingShore} from './fishing-shore.js?v=64663';
 
 const Q=FISHING_GUIDE_QUEST;
 const reasonText={

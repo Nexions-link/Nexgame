@@ -463,7 +463,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <link rel="stylesheet" href="./quest-journal.css?v=64613">
 <link rel="stylesheet" href="./quest-dock.css?v=64639">
 <link rel="stylesheet" href="./inventory-dock.css?v=64649">
-<link rel="stylesheet" href="./professions-dock.css?v=64661">
+<link rel="stylesheet" href="./professions-dock.css?v=64663">
 <link rel="stylesheet" href="./player-trade.css?v=64612">
 </head>
 <body>
@@ -553,7 +553,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </nav>
 
 
-<aside id="planetBuildWidget" data-build="0.6.46.62" aria-label="Версия сферической NexGameWorld">
+<aside id="planetBuildWidget" data-build="0.6.46.63" aria-label="Версия сферической NexGameWorld">
   <button id="planetVersionBadge" type="button" aria-expanded="false" aria-controls="planetBuildPanel" title="Версия и изменения NexGameWorld">
     <span>Alpha —</span>
     <span id="planetBuildNew" hidden></span>
@@ -693,7 +693,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <script src="./build-status.js?v=3" defer></script>
 <script type="module">
   // If a dependency fails to load, show a useful error instead of an endless sky.
-  import('./planet.js?v=64662').catch(error=>{
+  import('./planet.js?v=64663').catch(error=>{
     const loading=document.getElementById('loading');
     const failure=document.getElementById('failure');
     if(loading)loading.classList.add('is-done');

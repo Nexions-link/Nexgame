@@ -1,4 +1,4 @@
-import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP} from './fishing-data.js?v=2';
+import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP,NARACHE_FISH,NARACHE_CARP_CHANCE,NARACHE_DACE_SKILL,naracheDaceChance} from './fishing-data.js?v=64663';
 import {NARACHE_BROTH,NARACHE_DACE,CAMP_COOKING_CAP,CAMP_COOKING_BATCH_MAX} from './camp-cooking-data.js?v=64661';
 import {createItemIcon} from './inventory-art.js?v=64650';
 
@@ -38,6 +38,28 @@ export function createProfessionsPanel({document,items,cook}){
  function useSection(section,focus=true){
   if(selectedSection!==section){selectedSection=section;signature='';view?.replaceChildren();}
   if(focus)tabs?.find(b=>b.dataset.profession===section)?.focus?.();
+ }
+ function renderCatchGuide(skill,onRecipe){
+  const card=node('article','ngw-profession-card ngw-catch-guide');
+  card.setAttribute('aria-label','Улов Нараче');
+  const daceChance=naracheDaceChance(skill),{reeds,other}=NARACHE_CARP_CHANCE;
+  const list=node('ul','ngw-catch-list');
+  const entries=[
+   [NARACHE_FISH.perch,'По всему берегу · для «Первой поклёвки».'],
+   [NARACHE_FISH.carp,`У камышей на севере — ${reeds}%, в других местах — ${other}%.`],
+   [NARACHE_FISH.dace,daceChance?`По всему берегу · ${daceChance}% при успешной подсечке.`:`Начинает попадаться с навыка рыбалки ${NARACHE_DACE_SKILL}.`]
+  ];
+  for(const [id,note] of entries){
+   const item=node('li'),info=node('div','ngw-catch-info');
+   info.append(node('h4','',items[id].name),node('p','',note));
+   const index=COOKING_UI_RECIPES.findIndex(({food})=>food.ingredients.some(ingredient=>ingredient.id===id));
+   if(index!==-1){
+    const link=button('ngw-catch-recipe',COOKING_UI_RECIPES[index].food.name+' →');
+    link.addEventListener('click',()=>onRecipe(index));info.append(link);
+   }
+   item.append(icon(id),info);list.append(item);
+  }
+  card.append(node('h3','','Улов Нараче'),list);return card;
  }
  function mount(body,onChange){
   signature='';const root=node('div','ngw-professions');
@@ -79,7 +101,7 @@ export function createProfessionsPanel({document,items,cook}){
   view.setAttribute('aria-labelledby','ngw-profession-tab-'+selectedSection);
   if(feedback.textContent!==outcome)feedback.textContent=outcome;
   const recipe=COOKING_UI_RECIPES[recipeIndex];
-  const nextSignature=fishing?'fishing:'+stage+':'+(data.fishing?.questFish||0):'cooking:'+recipeIndex;
+  const nextSignature=fishing?'fishing:'+stage+':'+(data.fishing?.questFish||0)+':'+naracheDaceChance(skill):'cooking:'+recipeIndex;
   if(signature!==nextSignature){
    signature=nextSignature;view.replaceChildren();
    if(fishing){
@@ -93,6 +115,10 @@ export function createProfessionsPanel({document,items,cook}){
     if(stage===1)box.append(node('p','ngw-profession-muted','Поймано: '+Math.min(Number(data.fishing?.questFish)||0,FISHING_GUIDE_QUEST.count)+' / '+FISHING_GUIDE_QUEST.count));
     if(stage===2)box.append(node('p','ngw-profession-muted','«Первая поклёвка» выполнена. У костра доступна кулинария.'));
     view.append(box);
+    if(stage>0)view.append(renderCatchGuide(skill,index=>{
+     recipeIndex=index;batch=1;useSection('cooking',false);
+     update(body,data.refresh());body.scrollTop=0;recipeButtons[index]?.focus?.();
+    }));
    }else{
     work=node('div','ngw-profession-recipes');
     const chooser=node('div','ngw-profession-list');chooser.setAttribute('role','group');chooser.setAttribute('aria-label','Рецепты');

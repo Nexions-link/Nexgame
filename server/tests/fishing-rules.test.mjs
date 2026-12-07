@@ -129,3 +129,15 @@ test('the first catch quest needs personal catches and hand-in fish; it pays onc
  assert.equal(event.eventKey,'fishing:first-bite:v1');
  error(()=>finishFishingQuest(next,at(FISHING_GUIDE)),'fishing_quest_not_ready');
 });
+test('full roll distribution agrees with the Narache catch guide on both banks around skill 8',()=>{
+ const novice=learned();
+ for(const [spot,carp] of [[west,17],[north,30]])for(const [skill,dace] of [[1,0],[7,0],[8,10],[25,10]]){
+  const p={...novice,quests:{...novice.quests,fishing:{...novice.quests.fishing,skill}}};
+  const counts={naracheLakePerch:0,reedCarp:0,silverfinDace:0};
+  for(let roll=0;roll<100;roll++){
+   const pending=cast(p,spot,roll);
+   counts[reelFishingCast(p,at(spot),pending,pending.biteAt).item.id]++;
+  }
+  assert.deepEqual(counts,{naracheLakePerch:100-carp-dace,reedCarp:carp,silverfinDace:dace});
+ }
+});

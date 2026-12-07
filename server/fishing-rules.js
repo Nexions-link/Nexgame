@@ -3,7 +3,7 @@ import {addOwnedStacks,consumeOwnedStacks,countItem,requireServerProximity} from
 import {applyExperienceReward,ProgressError} from './progress-rules.js';
 import {arcDistance,normalToLocal} from './spherical-pve.js';
 import {fishingShore} from '../planet-test/fishing-shore.js';
-import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP} from '../planet-test/fishing-data.js';
+import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP,NARACHE_FISH,naracheDaceChance} from '../planet-test/fishing-data.js';
 
 export const FISHING_TIMING=Object.freeze({minWaitMs:2200,maxWaitMs:5400,strikeMs:2200});
 const fail=(code,status=409)=>{throw new ProgressError(code,status)};
@@ -67,10 +67,10 @@ export function reelFishingCast(state,context,cast,now){
  if(!integer(now,cast.startedAt,Number.MAX_SAFE_INTEGER))fail('invalid_fishing_clock');
  if(now<cast.biteAt)fail('fishing_too_early');
  if(now>=cast.expiresAt)fail('fishing_bite_missed');
- const daceWeight=progress.skill>=8?10:0;
+ const daceWeight=naracheDaceChance(progress.skill);
  const perchWeight=100-spot.carpWeight-daceWeight;
  const id=cast.roll<perchWeight?FISHING_GUIDE_QUEST.item:
-  cast.roll<100-daceWeight?'reedCarp':'silverfinDace';
+  cast.roll<100-daceWeight?NARACHE_FISH.carp:NARACHE_FISH.dace;
  const item={id,qty:1};
  const inventory=addOwnedStacks(state.inventory,[item]);
  const skill=Math.min(FISHING_SKILL_CAP,progress.skill+1);
