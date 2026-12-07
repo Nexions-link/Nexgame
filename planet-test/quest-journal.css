@@ -124,3 +124,19 @@
  .ngw-journal-help{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){#modal[data-kind="quests"] #panel{animation:none}}
+.ngw-journal-archive[hidden],.ngw-journal-archive-body[hidden]{display:none!important}
+.ngw-journal-archive{margin:11px 0;border:1px solid #87623d73;border-radius:4px;background:#a0804e16}
+#mbody .ngw-journal-archive-toggle{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ width:100%;min-height:44px;margin:0;padding:7px 10px;border:0;border-radius:3px;
+ background:#7155331f;color:#493620;font:700 13px/1.35 Georgia,serif;text-align:left;white-space:normal;box-shadow:none;
+}
+.ngw-journal-archive-toggle::after{content:'+';font:700 17px/1 system-ui}
+.ngw-journal-archive-toggle[aria-expanded=true]::after{content:'−'}
+.ngw-journal-archive-body{padding:9px}
+#mbody .ngw-journal-letter{font-style:italic;line-height:1.55}
+.ngw-journal-survey{margin:12px 0 0}
+.ngw-journal-survey svg{display:block;width:100%;height:auto;margin:6px 0}
+.ngw-journal-survey figcaption{font:700 13px/1.35 Georgia,serif;color:#4b331f}
+.ngw-journal-survey-key{margin:6px 0;padding-inline-start:24px;color:#304d3c;font:700 12px/1.55 Georgia,serif}
+#mbody .ngw-journal-survey-note{margin-top:5px;font-size:11px}

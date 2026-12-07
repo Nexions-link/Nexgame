@@ -19,6 +19,9 @@ export function forestCacheAvailable(state){
  return state?.level>=FOREST_CACHE_LEVEL&&readExpedition(state.expedition).stage===4&&
   forestCacheStage(state.forestCache)===0;
 }
+const SCOUT_LETTER='Дальний Ветер, мы сняли фонарь с дозора и спустились к главной тропе. '
+ +'Камень ищи к северу от неё, гигантские корни оставь к югу. '
+ +'Если к ночи не вернёмся, не сворачивай за нами в чащу. Жди у костра на стоянке. — Лист';
 export function forestCacheJournal(state){
  const stage=forestCacheStage(state?.forestCache);
  return {id:FOREST_CACHE_ID,title:FOREST_CACHE_TITLE,level:FOREST_CACHE_LEVEL,
@@ -27,5 +30,6 @@ export function forestCacheJournal(state){
   description:'Разведчики оставили письмо в укромном ящике, прежде чем покинуть старый дозор. Дальний Ветер просит его найти.',
   objective:stage===2?'Отнести письмо Дальнему Ветру':stage===3?'Письмо доставлено':FOREST_CACHE_CLUE,
   progress:stage===3?'Сдано':stage===2?'Письмо найдено · Готово к сдаче':stage===1?'Найти тайник':'Доступно у Дальнего Ветра',
+  fieldNote:stage>=2?SCOUT_LETTER:null,survey:stage===3,
   reward:FOREST_CACHE_REWARD.xp+' опыта · '+FOREST_CACHE_REWARD.gold+' монеты'};
 }

@@ -1,3 +1,5 @@
+import {drawDutyWatchMap} from './duty-watch-map.js?v=64665';
+
 // Original parchment journal. Selection and pane scroll are presentation state;
 // accepting, completing and rewarding quests remain with the existing world rules.
 const TABS={current:'Текущие',available:'Доступные',completed:'Выполненные'};
@@ -37,7 +39,12 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
  const giver=make('p','ngw-journal-giver');
  const rewardsTitle=make('h4','','Награды');
  const rewards=make('div','ngw-journal-rewards');
- detail.append(detailCategory,heading,status,descriptionTitle,description,objectiveTitle,objective,progress,giver,rewardsTitle,rewards);
+ const archive=make('section','ngw-journal-archive');archive.hidden=true;
+ const archiveToggle=make('button','ngw-journal-archive-toggle','');archiveToggle.type='button';
+ archiveToggle.setAttribute('aria-controls','ngwJournalArchiveBody');
+ const archiveBody=make('div','ngw-journal-archive-body');archiveBody.id='ngwJournalArchiveBody';archiveBody.hidden=true;
+ archive.append(archiveToggle,archiveBody);
+ detail.append(detailCategory,heading,status,descriptionTitle,description,archive,objectiveTitle,objective,progress,giver,rewardsTitle,rewards);
  const footer=make('div','ngw-journal-footer');
  const track=make('button','wow-button ngw-journal-track');track.type='button';track.dataset.journalControl='track';
  const help=make('small','ngw-journal-help');
@@ -49,8 +56,36 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
  const current=()=>visible.find(entry=>keyOf(entry)===selected.get(model.tab))||null;
  const collapsedHere=()=>collapsed.get(model.tab)||new Set();
  const focusNode=node=>node?.focus?.({preventScroll:true});
+ let archiveEntry=null,archiveSignature='';
+ function paintArchive(entry){
+  archiveEntry=entry?.fieldNote?entry:null;
+  const signature=archiveEntry?[keyOf(entry),entry.survey,entry.fieldNote].join('|'):'';
+  if(signature===archiveSignature)return;
+  archiveSignature=signature;archive.hidden=!archiveEntry;
+  archiveBody.hidden=true;archiveBody.replaceChildren();archiveToggle.setAttribute('aria-expanded','false');
+  if(archiveEntry)archiveToggle.textContent=entry.survey?'Письмо и карта дозора':'Прочитать найденное письмо';
+ }
+ archiveToggle.addEventListener('click',()=>{
+  if(!archiveEntry)return;
+  const show=archiveBody.hidden;
+  if(show&&!archiveBody.children.length){
+   const letter=make('p','ngw-journal-letter',archiveEntry.fieldNote);
+   archiveBody.append(letter);
+   if(archiveEntry.survey&&typeof doc.createElementNS==='function'){
+    const {map,labels}=drawDutyWatchMap(doc);
+    const figure=make('figure','ngw-journal-survey');
+    const caption=make('figcaption','','Тропа от стоянки разведчиков');
+    const list=make('ol','ngw-journal-survey-key');
+    for(const label of labels)list.append(make('li','',label));
+    figure.append(caption,map,list,make('p','ngw-journal-survey-note','Пунктир указывает сторону от тропы, а не готовый путь.'));
+    archiveBody.append(figure);
+   }
+  }
+  archiveBody.hidden=!show;archiveToggle.setAttribute('aria-expanded',String(show));
+ });
  function paintDetail(){
-  const entry=current(),tracked=entry&&model.trackedIds.includes(routeOf(entry));
+  const entry=current();paintArchive(entry);
+  const tracked=entry&&model.trackedIds.includes(routeOf(entry));
   for(const [id,row] of rows){
    const item=visible.find(e=>keyOf(e)===id),chosen=entry&&id===keyOf(entry);
    row.select.classList.toggle('is-selected',!!chosen);
