@@ -151,9 +151,11 @@
 .ngw-journal.is-reading-archive .ngw-journal-track,
 .ngw-journal.is-reading-archive .ngw-journal-help{display:none!important}
 .ngw-journal.is-reading-archive .ngw-journal-archive{margin:0;border:0}
-.ngw-journal.is-reading-archive .ngw-journal-archive-toggle{position:sticky;top:0;z-index:1}
 #modal.quest-dock #mbody .ngw-journal-archive-toggle{background:#364d3d;color:#fff0c6}
 #modal.quest-dock .ngw-journal-survey figcaption{color:#f0dfab}
 #modal.quest-dock .ngw-journal-survey-key{color:#d8e6c6}
 .ngw-journal-survey{margin:0 0 12px}
 .ngw-journal-survey svg{max-width:380px}
+#modal.quest-dock .ngw-journal-survey svg{
+ max-height:clamp(82px,calc(var(--quest-dock-height,35dvh) - 110px),146px);
+}
