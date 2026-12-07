@@ -23,6 +23,7 @@ import {FOREST_DEN_SITES,FOREST_HUNT_KILLS,FOREST_HUNT_REWARD,readForestHunt,for
 import {FOREST_CACHE_SITE,FOREST_CACHE_WATCH,FOREST_CACHE_TITLE,FOREST_CACHE_REWARD,FOREST_CACHE_CLUE,forestCacheStage,forestCacheAvailable,forestCacheJournal} from './forest-cache-quest.js?v=64659';
 import {createForestCacheArt} from './forest-cache-art.js?v=64659';
 import {createForestDenArt} from './forest-den-art.js?v=64660';
+import {dressHerbalist} from './herbalist-costume.js?v=64662';
 import {readMountQuest,mountQuestOffer,mountQuestJournal} from './mount-quest.js?v=1';
 import {renderMountCollection} from './mount-collection.js?v=1';
 import {forestCampPoint,forestLocalPoint} from './whispering-forest.js';
@@ -1156,6 +1157,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   const appearance=looks[kind]||looks.mentor;
   const npcActor=makeCharacter({...appearance,npcStyle:kind,costume:kind==='mentor'?'stonehorn':null});
   npcActor.root.scale.setScalar(appearance.scale);
+  if(kind==='herbalist'&&!preview)dressHerbalist(THREE,npcActor);
   root.add(npcActor.root);
   const tag=makeLabel(name,'#d9e2a1',25);tag.position.y=4.45;
   if(kind==='mentor'){tag.name='mentor-name';tag.material.depthTest=false;tag.renderOrder=20;}
