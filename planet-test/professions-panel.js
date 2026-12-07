@@ -114,11 +114,12 @@ export function createProfessionsPanel({document,items,cook}){
     box.append(header,node('p','',instruction));
     if(stage===1)box.append(node('p','ngw-profession-muted','Поймано: '+Math.min(Number(data.fishing?.questFish)||0,FISHING_GUIDE_QUEST.count)+' / '+FISHING_GUIDE_QUEST.count));
     if(stage===2)box.append(node('p','ngw-profession-muted','«Первая поклёвка» выполнена. У костра доступна кулинария.'));
-    view.append(box);
+    if(stage!==2)view.append(box);
     if(stage>0)view.append(renderCatchGuide(skill,index=>{
      recipeIndex=index;batch=1;useSection('cooking',false);
      update(body,data.refresh());body.scrollTop=0;recipeButtons[index]?.focus?.();
     }));
+    if(stage===2)view.append(box);
    }else{
     work=node('div','ngw-profession-recipes');
     const chooser=node('div','ngw-profession-list');chooser.setAttribute('role','group');chooser.setAttribute('aria-label','Рецепты');
