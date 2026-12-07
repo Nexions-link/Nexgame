@@ -20,6 +20,7 @@ import {forestMoodAt} from './whispering-forest.js';
 import {createForestAmbience} from './forest-ambience.js?v=1';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,EXPEDITION_LEVEL,EXPEDITION_REWARD,readExpedition,expeditionJournal} from './expedition-quest.js?v=1';
 import {FOREST_DEN_SITES,FOREST_HUNT_KILLS,FOREST_HUNT_REWARD,readForestHunt,forestHuntJournal,forestHuntAvailable} from './forest-hunt-quest.js?v=1';
+import {SCOUT_LANTERN,createScoutLanternArt} from './scout-lantern.js?v=64666';
 import {FOREST_CACHE_SITE,FOREST_CACHE_WATCH,FOREST_CACHE_TITLE,FOREST_CACHE_REWARD,FOREST_CACHE_CLUE,forestCacheStage,forestCacheAvailable,forestCacheJournal} from './forest-cache-quest.js?v=64665';
 import {createForestCacheArt} from './forest-cache-art.js?v=64659';
 import {createForestDenArt} from './forest-den-art.js?v=64660';
@@ -65,8 +66,8 @@ import {createLevelUpFeedback} from './level-up-feedback.js?v=64604';
 import {createSphericalCombatVfx} from './sphere-combat-vfx.js?v=2';
 import {createQuestMarkerFactory} from './quest-markers.js?v=3';
 import {createCameraTargetFilter} from './camera-targeting.js?v=1';
-import {createHostileTargetCycle,nearbyInteractable,CORPSE_LOOT_RANGE} from './interaction-targeting.js?v=64659';
-import {isQuestDock,isQuestSpeaker,isQuestSpeakerInReach,positionQuestDock,questDockAllowsWorld} from './quest-dock.js?v=64639';
+import {createHostileTargetCycle,nearbyInteractable,CORPSE_LOOT_RANGE} from './interaction-targeting.js?v=64666';
+import {isQuestDock,isQuestSpeaker,isQuestSpeakerInReach,positionQuestDock,questDockAllowsWorld} from './quest-dock.js?v=64666';
 import {sphereFacingYaw,turnSphereYaw,sphereFacingError} from './mob-facing.js?v=1';
 import {BOSS_POSITION,SCOUT_POSITION,RELIC_POSITION,QUEST_LINES,mentorChainNumber,mentorGlyph,mentorJournalRows,migrateMentorQuest,createMentorChain} from './mentor-chain.js?v=1';
 import {createMentorWorld} from './mentor-world.js?v=1';
@@ -1192,6 +1193,13 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
    z:FOREST_CACHE_SITE.z,radius:1,root,yaw:.51};
   entities.push(entity);setModelAt(entity);return entity;
  })():null;
+ if(authenticatedProfile&&!preview){
+  const root=new THREE.Group();
+  root.name='scout-lantern-waypoint';root.add(createScoutLanternArt(THREE));group.add(root);
+  const entity={kind:'scoutLantern',name:SCOUT_LANTERN.title,x:SCOUT_LANTERN.x,
+   z:SCOUT_LANTERN.z,radius:1,root,yaw:3.1};
+  entities.push(entity);setModelAt(entity);
+ }
  // Wolves' visible den traces; these intentionally add NO world collision volumes.
  const forestDenSites=authenticatedProfile?FOREST_DEN_SITES.map(site=>{
   const root=new THREE.Group();group.add(root);
@@ -1936,6 +1944,7 @@ function resetCreatureImpact(mob){
    }
    if(nearby.kind==='forestCache'){sendAccountAction('forestCacheOpen');return}
    if(nearby.kind==='expeditionSite'){sendAccountAction('expeditionDiscover',{index:nearby.index});return}
+   if(nearby.kind==='scoutLantern'){openWindow('scoutLantern');return}
    if(nearby.kind==='expedition'){openWindow('expedition');return}
    if(nearby.kind==='mentor'){openWindow('mentor');return}
    if(nearby.kind==='banditQuest'){openWindow('banditQuest');return}
@@ -2187,7 +2196,7 @@ function resetCreatureImpact(mob){
   $('interact').hidden=!nearby||!!pendingServerGather;
   if(nearby)$('interact').textContent=nearby.kind==='banditWeapon'?'Собрать кинжал':nearby.kind==='gather'?
     (nearby.pending?'Забрать':'Собрать'):nearby.kind==='relic'?'Взять перо':nearby.kind==='chest'?'Открыть сундук':
-    nearby.kind==='mob'?'Обыскать':nearby.kind==='forestCache'?'Открыть тайник':(nearby.kind==='expeditionSite'||nearby.kind==='forestDen')?'Осмотреть':nearby.kind==='vendor'?'Торговец':'Поговорить';
+    nearby.kind==='scoutLantern'?'Осмотреть фонарь':nearby.kind==='mob'?'Обыскать':nearby.kind==='forestCache'?'Открыть тайник':(nearby.kind==='expeditionSite'||nearby.kind==='forestDen')?'Осмотреть':nearby.kind==='vendor'?'Торговец':'Поговорить';
   $('targetNext')?.classList.toggle('target-selected',!!target&&target.hp>0&&!target.dead);
   if(refreshInteractive){
   hotbar.replaceChildren();
@@ -2358,6 +2367,13 @@ function resetCreatureImpact(mob){
    row.append(name);for(const [caption,fn] of actions){const b=document.createElement('button');b.type='button';b.textContent=caption;b.addEventListener('click',fn);row.append(b);}
    body.append(row);
   };
+  if(kind==='scoutLantern'){
+   title.textContent=SCOUT_LANTERN.title;
+   $('msub').textContent='ШЕПЧУЩИЙ ЛЕС · У ТРОПЫ';
+   line('Записка разведчика',SCOUT_LANTERN.clue);
+   line('Под деревянным скатом',SCOUT_LANTERN.detail);
+   return;
+  }
   if(kind==='mounts'){
    const current=mountControlsRef;
    renderMountCollection(document,body,{

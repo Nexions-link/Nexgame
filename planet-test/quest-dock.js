@@ -1,7 +1,7 @@
 // Configuration shared by the world controls and the NPC/journal window.
 // It does not change gameplay ranges or server actions.
-import {INTERACTION_RANGE} from './interaction-targeting.js?v=24';
-const SPEAKER_KINDS=new Set(['mentor','herbalist','banditQuest','expedition']);
+import {INTERACTION_RANGE} from './interaction-targeting.js?v=64666';
+const SPEAKER_KINDS=new Set(['mentor','herbalist','banditQuest','expedition','scoutLantern']);
 export const isQuestSpeaker=kind=>SPEAKER_KINDS.has(kind);
 export const isQuestDock=kind=>kind==='quests'||isQuestSpeaker(kind);
 export const questDockAllowsWorld=modal=>modal?.hidden!==false||isQuestDock(modal.dataset?.kind);
