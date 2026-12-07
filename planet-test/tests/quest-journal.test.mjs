@@ -116,6 +116,7 @@ test('reading expedition evidence is local and stays open through verified progr
  assert.equal(toggle.textContent,'Прочитать найденное письмо');
  toggle.click();assert.equal(body.hidden,false);
  assert.equal(h.cls('ngw-journal-letter').textContent,evidence.fieldNote);
+ h.journal.focus();assert.equal(document.activeElement,toggle);
  assert.equal(h.find(node=>node.tagName==='svg'),undefined);
  h.journal.render(h.body,model([{...evidence,progress:'Письмо найдено'}],[]));
  assert.equal(body.hidden,false);

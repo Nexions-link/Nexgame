@@ -140,3 +140,20 @@
 .ngw-journal-survey figcaption{font:700 13px/1.35 Georgia,serif;color:#4b331f}
 .ngw-journal-survey-key{margin:6px 0;padding-inline-start:24px;color:#304d3c;font:700 12px/1.55 Georgia,serif}
 #mbody .ngw-journal-survey-note{margin-top:5px;font-size:11px}
+/* Reading a document replaces the two panes temporarily; it keeps the same
+   non-blocking dock bounds and leaves the world outside them interactive. */
+#modal[data-kind="quests"] #mbody .ngw-journal.is-reading-archive .ngw-journal-columns{
+ grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+}
+.ngw-journal.is-reading-archive .ngw-journal-sidebar,
+.ngw-journal.is-reading-archive .ngw-journal-tabs,
+.ngw-journal.is-reading-archive .ngw-journal-detail>:not(.ngw-journal-archive),
+.ngw-journal.is-reading-archive .ngw-journal-track,
+.ngw-journal.is-reading-archive .ngw-journal-help{display:none!important}
+.ngw-journal.is-reading-archive .ngw-journal-archive{margin:0;border:0}
+.ngw-journal.is-reading-archive .ngw-journal-archive-toggle{position:sticky;top:0;z-index:1}
+#modal.quest-dock #mbody .ngw-journal-archive-toggle{background:#364d3d;color:#fff0c6}
+#modal.quest-dock .ngw-journal-survey figcaption{color:#f0dfab}
+#modal.quest-dock .ngw-journal-survey-key{color:#d8e6c6}
+.ngw-journal-survey{margin:0 0 12px}
+.ngw-journal-survey svg{max-width:380px}

@@ -56,21 +56,30 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
  const current=()=>visible.find(entry=>keyOf(entry)===selected.get(model.tab))||null;
  const collapsedHere=()=>collapsed.get(model.tab)||new Set();
  const focusNode=node=>node?.focus?.({preventScroll:true});
- let archiveEntry=null,archiveSignature='';
+ let archiveEntry=null,archiveSignature='',archiveScroll=0;
+ function showArchive(show){
+  if(show)archiveScroll=detail.scrollTop;
+  root.classList.toggle('is-reading-archive',show);
+  archiveBody.hidden=!show;archiveToggle.setAttribute('aria-expanded',String(show));
+  detail.scrollTop=show?0:archiveScroll;
+ }
  function paintArchive(entry){
   archiveEntry=entry?.fieldNote?entry:null;
   const signature=archiveEntry?[keyOf(entry),entry.survey,entry.fieldNote].join('|'):'';
   if(signature===archiveSignature)return;
   archiveSignature=signature;archive.hidden=!archiveEntry;
-  archiveBody.hidden=true;archiveBody.replaceChildren();archiveToggle.setAttribute('aria-expanded','false');
-  if(archiveEntry)archiveToggle.textContent=entry.survey?'Письмо и карта дозора':'Прочитать найденное письмо';
+  if(!archiveBody.hidden)showArchive(false);
+  archiveBody.replaceChildren();archiveToggle.setAttribute('aria-expanded','false');
+  if(archiveEntry){
+   archiveToggle.textContent=entry.survey?'Письмо и карта дозора':'Прочитать найденное письмо';
+   archiveToggle.setAttribute('aria-label',archiveToggle.textContent);
+  }
  }
  archiveToggle.addEventListener('click',()=>{
   if(!archiveEntry)return;
   const show=archiveBody.hidden;
   if(show&&!archiveBody.children.length){
    const letter=make('p','ngw-journal-letter',archiveEntry.fieldNote);
-   archiveBody.append(letter);
    if(archiveEntry.survey&&typeof doc.createElementNS==='function'){
     const {map,labels}=drawDutyWatchMap(doc);
     const figure=make('figure','ngw-journal-survey');
@@ -80,8 +89,9 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
     figure.append(caption,map,list,make('p','ngw-journal-survey-note','Пунктир указывает сторону от тропы, а не готовый путь.'));
     archiveBody.append(figure);
    }
+   archiveBody.append(letter);
   }
-  archiveBody.hidden=!show;archiveToggle.setAttribute('aria-expanded',String(show));
+  showArchive(show);
  });
  function paintDetail(){
   const entry=current();paintArchive(entry);
@@ -239,6 +249,7 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
  }
  doc.addEventListener?.('keydown',keyboard,true);
  function focus(){
+  if(!archiveBody.hidden){focusNode(archiveToggle);return;}
   const entry=current();
   focusNode(entry&&collapsedHere().has(groupOf(entry))?groups.get(groupOf(entry))?.title:
    rows.get(selected.get(model.tab))?.select||tabNodes.get(model.tab));
