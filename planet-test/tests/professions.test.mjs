@@ -91,3 +91,26 @@ test('profession stepper updates requirements, sends a batch once and resets on 
  h.rpg.onEconomyResult({kind:sent[0].kind,requestId:sent[0].requestId,applied:true,ok:true,item:{id:'emberDace',qty:6}});
  assert.match(find('feedback').textContent,/×6 в рюкзаке/);
 });
+test('Narache catch guide reflects server skills and browses both recipes without crafting',()=>{
+ const h=harness({x:20,z:20,authenticatedProfile:{nickname:'Рыбак Нараче',level:7,health:53,raceId:'hornfolk',classId:'warrior'}});
+ const sent=[];
+ h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
+ const body=h.get('mbody'),getGuide=()=>body.querySelector('.ngw-catch-guide'),findLinks=()=>descendants(body).filter(el=>el.className==='ngw-catch-recipe');
+ const progress=(revision,fishing)=>h.rpg.applyServerProgress({revision,level:7,health:53,resource:100,gold:1,experience:0,inventory:[],
+  quests:fishing?{fishing}: {},equipment:{}},'welcome');
+ progress(2);
+ h.get('professionsOpen').click();
+ assert.equal(getGuide(),null);
+ progress(3,{stage:1,skill:7,questFish:1});
+ let details=()=>descendants(getGuide()).filter(el=>el.tagName?.toUpperCase()==='P').map(el=>el.textContent).join(' ');
+ assert.match(details(),/30%.*17%.*навыка рыбалки 8/);
+ progress(4,{stage:2,skill:8,questFish:2});
+ assert.match(details(),/10% при успешной подсечке/);
+ findLinks()[2].click();
+ assert.match(body.querySelector('.ngw-profession-recipe-title').children[1].textContent,/Елец на углях/);
+ descendants(body).filter(el=>el.attributes.role==='tab')[0].click();
+ findLinks()[1].click();
+ assert.match(body.querySelector('.ngw-profession-recipe-title').children[1].textContent,/Нарачская уха/);
+ assert.equal(body.querySelector('.ngw-profession-batch-number').textContent,'1');
+ assert.deepEqual(sent,[]);
+});
