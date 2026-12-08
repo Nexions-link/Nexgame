@@ -31,16 +31,17 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
  const root=new THREE.Group();root.name='flintwalker';scene.add(root);
  const joint=(p,n,x=0,y=0,z=0)=>{const j=new THREE.Group();j.name='flint-'+n;j.position.set(x,y,z);p.add(j);return j;};
  const photoMaterials=new Map();
- function material(fallback,sideStrength,tint,jacket){
-  const key=fallback+':'+sideStrength+':'+tint+':'+jacket;
+ function material(fallback,sideStrength,tint,jacket,tailored){
+  const key=fallback+':'+sideStrength+':'+tint+':'+jacket+':'+tailored;
   if(photoMaterials.has(key))return photoMaterials.get(key);
   const c=new THREE.Color(fallback);
   const m=new THREE.MeshStandardMaterial({map:source,color:tint,roughness:.92,emissive:tint,emissiveIntensity:.13});
   m.onBeforeCompile=shader=>{
+   if(tailored)shader.uniforms.flintTailored={value:tailored};
    shader.uniforms.flintBack={value:c};shader.uniforms.flintJacket={value:jacket?1:0};shader.uniforms.flintSideAmount={value:sideStrength};
    shader.vertexShader='attribute vec2 sideProjection; attribute vec2 projectionWeights; attribute vec2 clothCoord; varying vec2 vFlintCloth; varying vec2 vFlintSide; varying vec2 vFlintWeights;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvFlintSide=sideProjection;vFlintWeights=projectionWeights;vFlintCloth=clothCoord;');
-   shader.fragmentShader='uniform float flintJacket; varying vec2 vFlintCloth; varying vec2 vFlintSide; varying vec2 vFlintWeights; uniform vec3 flintBack; uniform float flintSideAmount;\n'+shader.fragmentShader;
+   shader.fragmentShader=(tailored?'#define NGW_TAILORED_CLOTH\nuniform float flintTailored;\n':'')+'uniform float flintJacket; varying vec2 vFlintCloth; varying vec2 vFlintSide; varying vec2 vFlintWeights; uniform vec3 flintBack; uniform float flintSideAmount;\n'+shader.fragmentShader;
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
     vec3 fwFront=texture2D(map,vMapUv).rgb;
     vec3 fwSide=texture2D(map,vFlintSide).rgb;
@@ -57,12 +58,73 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
      vec3 leather=flintBack*(grain+.17*seam-.13*max(0.,-around));
      fwBase=mix(leather,vec3(.066,.141,.115)*grain+edge*vec3(.055,.058,.021),sash);
     }
+    #ifdef NGW_TAILORED_CLOTH
+    // The local player's vest is built from fitted panels. The atlas still
+    // supplies the full front and the original face, hands and equipment.
+    if (flintTailored > .5 && vFlintWeights.x < .995) {
+     float cy=vFlintCloth.y;
+     float sinA=sin(6.2831853*vFlintCloth.x);
+     float cosA=cos(6.2831853*vFlintCloth.x);
+     float back=max(0.,-cosA);
+     float rump=abs(vFlintCloth.x-.5);
+     float clothGrain=.95+.04*sin(cy*212.)*sin(vFlintCloth.x*173.);
+     if (flintTailored < 1.5) {
+      // The sash meets the original painted sash at each side. Its upper
+      // end stays on the same anatomical shoulder at front and back.
+      float path=cy-(.43-.29*sinA+.024*sinA*sinA);
+      float clothWidth=.106+.014*back;
+      float mainSash=1.-smoothstep(clothWidth-.020,clothWidth,abs(path));
+      float edging=1.-smoothstep(.004,.012,abs(abs(path)-(clothWidth-.016)));
+      float vP=abs(fract(vFlintCloth.x*19.)-.5)*2.;
+      float vQ=abs(fract((path+.12)*7.)-.5)*1.8;
+      float brocade=1.-smoothstep(.055,.107,abs(vP+vQ-.88));
+      float armhole=rump-(.149+.105*smoothstep(.22,.62,cy));
+      float seam=1.-smoothstep(.004,.016,abs(armhole));
+      float cuffs=1.-smoothstep(.006,.024,abs(cy-.845+.05*sinA));
+      float topYoke=1.-smoothstep(.011,.026,abs(cy-.23+.11*sinA*sinA));
+      float stitch=step(.49,fract(cy*67.+vFlintCloth.x*38.));
+      vec3 leather=flintBack*(clothGrain*(1.07-.25*back+.13*cosA*cosA));
+      leather+=vec3(.087,.043,.018)*(seam*.87+topYoke*.29+cuffs*.62)
+          +vec3(.115,.069,.032)*stitch*(seam*.43+cuffs*.28);
+      float waist=1.-smoothstep(.043,.061,abs(cy-(.88-.026*sinA)));
+      vec3 canvas=vec3(.051,.125,.103)*clothGrain;
+      canvas+=vec3(.105,.092,.032)*brocade*.57+vec3(.129,.106,.042)*edging*.76;
+      fwBase=mix(leather,canvas,mainSash);
+      fwBase=mix(fwBase,vec3(.040,.082,.061)*clothGrain,waist*.88);
+     } else if (flintTailored < 2.5) {
+      float cinch=abs(cy-(.971-.016*sinA));
+      float belt=1.-smoothstep(.042,.056,cinch);
+      float beltEdge=1.-smoothstep(.004,.011,abs(cinch-.039));
+      float seatFold=abs(rump-(.09+.13*(cy-1.10)));
+      float darts=1.-smoothstep(.004,.017,seatFold);
+      vec3 trousers=flintBack*(clothGrain*(1.11+.18*sinA*sinA-.14*darts))
+          +vec3(.034,.034,.019)*darts;
+      fwBase=mix(trousers,vec3(.126,.062,.025)*clothGrain+vec3(.13,.072,.020)*beltEdge,belt);
+     } else if (flintTailored < 3.5) {
+      float seam=1.-smoothstep(.003,.019,abs(rump-.22-.024*sin(cy*13.)));
+      float fold=.5+.5*sin(cy*22.+sinA*2.7+.35*sin(cy*19.));
+      float fold2=.5+.5*sin(cy*11.+cosA*3.1);
+      fwBase=flintBack*clothGrain*(.97+.16*fold+.15*fold2-.12*back)+
+          vec3(.034,.034,.016)*seam;
+     } else {
+      float exterior=sinA*(flintTailored < 4.5 ? -1. : 1.);
+      float slab=smoothstep(.15,.43,exterior)*
+       smoothstep(.646,.713,cy)*(1.-smoothstep(1.035,1.128,cy));
+      float layer=fract((cy-.074*cosA)*8.4);
+      float vein=1.-smoothstep(.055,.175,abs(layer-.18));
+      float facet=.76+.19*smoothstep(.11,.40,layer)+.09*back;
+      vec3 stone=vec3(.220,.205,.168)*facet+vec3(.091,.077,.055)*vein;
+      vec3 skinTone=vec3(.279,.178,.107)*clothGrain*(1.-.15*back);
+      fwBase=mix(mix(skinTone,fwBase,.55),stone,slab*.98);
+     }
+    }
+    #endif
     vec3 fwColor=mix(fwBase,fwFront,vFlintWeights.x);
     diffuseColor.rgb*=fwColor;
    `);
    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance*=fwColor;');
   };
-  m.customProgramCacheKey=()=> 'flint-concept-projection-v2';
+  m.customProgramCacheKey=()=> 'flint-concept-projection-v2'+(tailored?'-tailored':'');
   photoMaterials.set(key,m);return m;
  }
  // Rows: source image y, left/right in the front image, front/rear in the
@@ -71,8 +133,12 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
  root.updateMatrixWorld(true);
  function volume(p,name,rows,fallback,sideStrength,{sides=32,h=3,power=.84,frontTrim=.11,cleanSide=false}={}){
   const tint=palette?.[name==='head'?'hair':'cloth'],jacket=name==='jacket-and-cross-body-sash';
+  const hips=name==='belt-and-trouser-hips';
+  const bracer=name.startsWith('forearm-stone-plate-');
+  const tailored=detail?(jacket?1:hips?2:/^trouser-(thigh|shin)-/.test(name)?3:
+   bracer?(name.endsWith('--1')?4:5):0):0;
   const mat=material(fallback,sideStrength,
-   /jacket|sash|trouser|hips/.test(name)||name==='head'?tint??0xffffff:0xffffff,jacket);
+   /jacket|sash|trouser|hips/.test(name)||name==='head'?tint??0xffffff:0xffffff,jacket,tailored);
   const draw=geo=>{
    const mesh=new THREE.Mesh(geo,mat);mesh.name='flint-'+name;mesh.castShadow=mesh.receiveShadow=true;p.add(mesh);
    return mesh;
@@ -101,7 +167,23 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
     const a=2*Math.PI*j/sides,s=Math.sin(a),c=Math.cos(a);
     const sx=(l+r)/2+(r-l)/2*Math.sign(s)*Math.abs(s)**power;
     const px=(f+b)/2-(b-f)/2*Math.sign(c)*Math.abs(c)**power;
-    pos.push(X(sx)-jointWorld.x,Y(y)-jointWorld.y,Z(px)-jointWorld.z);
+    let fitX=0,fitZ=0;
+    if(tailored===1){
+     const back=Math.max(0,-c);
+     const waist=Math.exp(-(((y-403)/45)**2)),shoulder=Math.exp(-(((y-218)/31)**2));
+     fitX=s*(.017*shoulder-.025*waist)*(.37+.63*back);
+     fitZ=back*(.052*shoulder+.021*waist);
+    }else if(tailored===2){
+     const back=Math.max(0,-c);
+     fitZ=back*.054*Math.exp(-(((y-501)/53)**2));
+    }else if(tailored>=4){
+     const dir=tailored===4?-1:1,exterior=Math.max(0,s*dir);
+     const layers=Math.max(0,Math.sin((y-374)*.151-c*.9));
+     const taper=clamp((y-366)/24,0,1)*clamp((520-y)/35,0,1);
+     fitX=dir*exterior*taper*(.012+.020*layers);
+     fitZ=Math.min(0,c)*exterior*taper*(.005+.014*layers);
+    }
+    pos.push(X(sx)-jointWorld.x+fitX,Y(y)-jointWorld.y,Z(px)-jointWorld.z+fitZ);
     const lo=l+(r-l)*frontTrim,hi=r-(r-l)*frontTrim,fl=f+(b-f)*.12,bh=b-(b-f)*.12;
     uv.push(clamp(sx,lo,hi)/1536,1-clamp(y,14,980)/1024);
     sideUV.push(clamp(px,fl,bh)/1536,1-clamp(y,14,980)/1024);

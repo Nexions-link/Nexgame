@@ -1,5 +1,5 @@
 import {raceDisplayName} from './planet-test/race-identity.js?v=64642';
-import {mountCharacterCreation} from './planet-test/character-creation.js?v=64658';
+import {mountCharacterCreation} from './planet-test/character-creation.js?v=64672';
 const API='https://api.nexions.ru/api/ngw';
 const $=id=>document.getElementById(id);
 const views=['login','register','recoveryCodes','recover','characters'];
