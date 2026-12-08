@@ -1,5 +1,5 @@
 import {EXPEDITION_SCOUT,readExpedition} from './expedition-quest.js';
-import {NARACHE_BROTH,NARACHE_FIRE} from './camp-cooking-data.js';
+import {NARACHE_BROTH,nearestCookingFire} from './camp-cooking-data.js?v=64669';
 import {FISHING_GUIDE,FISHING_ROD,FISHING_SPOTS} from './fishing-data.js';
 
 export const SCOUT_SUPPER_ID='scout-supper';
@@ -16,7 +16,7 @@ export const scoutSupperAvailable=state=>state?.level>=SCOUT_SUPPER_LEVEL&&
 
 const count=(inventory,id)=>(Array.isArray(inventory)?inventory:[]).reduce(
  (n,row)=>n+(row?.id===id?Math.max(0,Number(row.qty)||0):0),0);
-export function scoutSupperObjective(inventory){
+export function scoutSupperObjective(inventory,position){
  if(count(inventory,NARACHE_BROTH.id)>0)
   return {ready:true,title:'Следопыт Дальний Ветер',point:SCOUT_SUPPER_RECIPIENT,
    detail:'Отнести порцию ухи Дальнему Ветру'};
@@ -26,7 +26,8 @@ export function scoutSupperObjective(inventory){
  if(missing.length)return {ready:false,title:'Северный берег Нараче',point:FISHING_SPOTS[1],
   detail:missing.length===2?'Поймать окуня и камышового карпа':
    missing[0].id===NARACHE_BROTH.ingredients[0].id?'Поймать нарачского окуня':'Поймать камышового карпа'};
- return {ready:false,title:NARACHE_FIRE.name,point:NARACHE_FIRE,detail:'Сварить Нарачскую уху у костра'};
+ const fire=nearestCookingFire(position);
+ return {ready:false,title:fire.name,point:fire,detail:'Сварить Нарачскую уху у костра'};
 }
 export function scoutSupperJournal(state,inventory){
  const stage=scoutSupperStage(state?.scoutSupper),step=scoutSupperObjective(inventory);

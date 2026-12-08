@@ -553,7 +553,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </nav>
 
 
-<aside id="planetBuildWidget" data-build="0.6.46.68" aria-label="Версия сферической NexGameWorld">
+<aside id="planetBuildWidget" data-build="0.6.46.69" aria-label="Версия сферической NexGameWorld">
   <button id="planetVersionBadge" type="button" aria-expanded="false" aria-controls="planetBuildPanel" title="Версия и изменения NexGameWorld">
     <span>Alpha —</span>
     <span id="planetBuildNew" hidden></span>
@@ -578,7 +578,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <div id="stick" aria-label="Джойстик: вверх и вниз — движение вперёд и назад, влево и вправо — непрерывный поворот"><div id="nub"></div></div>
 <button id="interact" hidden>Поговорить <kbd>E</kbd></button>
 <section id="campCooking" hidden aria-label="Кулинария">
- <strong>Костёр Нараче</strong><p id="campCookingDetail"></p>
+ <strong id="campCookingTitle">Костёр</strong><p id="campCookingDetail"></p>
  <div class="camp-recipes">
   <button class="camp-recipe" id="campCookingAction" type="button" disabled><span>Нарачская уха</span><small></small></button>
   <button class="camp-recipe" id="campCookingDace" type="button" disabled><span>Елец на углях</span><small></small></button>
@@ -693,7 +693,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <script src="./build-status.js?v=3" defer></script>
 <script type="module">
   // If a dependency fails to load, show a useful error instead of an endless sky.
-  import('./planet.js?v=64668').catch(error=>{
+  import('./planet.js?v=64669').catch(error=>{
     const loading=document.getElementById('loading');
     const failure=document.getElementById('failure');
     if(loading)loading.classList.add('is-done');

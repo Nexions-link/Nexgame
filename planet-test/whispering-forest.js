@@ -1,5 +1,6 @@
 // P2.3.9: deterministic old-growth forest; only visible crowns evolve.
 // Rendering is client-only; quest rewards and player movement remain server-controlled.
+import {createScoutCookpot} from './scout-cookpot.js?v=64669';
 import {makeForestCrownGeometry} from './forest-crown-geometry.js?v=6';
 import {createForestBarkTextures,forestBarkQuality} from './forest-bark-texture.js?v=3';
 import {forestFernData,forestFernAgeProfile} from './forest-botanical-geometry.js?v=2';
@@ -17,12 +18,13 @@ export const FOREST_SITE_CLEARINGS=Object.freeze([
  Object.freeze({lon:1.285,lat:forestTrailLatitude(1.285)+.093,radius:6})
 ]);
 export const FOREST_CAMP=Object.freeze({lon:.86,lat:forestTrailLatitude(.86),clearingRadius:22});
+export const FOREST_CAMP_FIRE_PROP=Object.freeze({kind:'fire',dx:0,dz:6,r:1.05});
 export const FOREST_CAMP_PROPS=Object.freeze([
  Object.freeze({kind:'tent',dx:-10,dz:7,r:2.6}),
  Object.freeze({kind:'tent',dx:10,dz:8,r:2.9}),
  Object.freeze({kind:'tent',dx:-11,dz:-7,r:2.4}),
  Object.freeze({kind:'table',dx:9,dz:-7,r:1.6}),
- Object.freeze({kind:'fire',dx:0,dz:6,r:1.05})
+ FOREST_CAMP_FIRE_PROP
 ]);
 export function forestDistance(lon,lat,lon2,lat2,radius=261){
  const a=Math.sin((lat2-lat)/2)**2+
@@ -547,21 +549,24 @@ export function createWhisperingForest(THREE,{scene,radius,heightAt,r2Vegetation
     new THREE.MeshStandardMaterial({color:'#c2b18b',roughness:1}),x,1.34,z);
   }
  }
+ const {dx:fireX,dz:fireZ}=FOREST_CAMP_FIRE_PROP;
  for(let i=0;i<10;i++){
   const a=i*TAU/10;
   mesh(new THREE.DodecahedronGeometry(.29,0),campStone,
-   Math.cos(a)*1.03,.19,6+Math.sin(a)*1.03);
+   fireX+Math.cos(a)*1.03,.19,fireZ+Math.sin(a)*1.03);
  }
  for(const angle of [0,Math.PI/3,2*Math.PI/3]){
-  const log=mesh(new THREE.CylinderGeometry(.13,.19,1.65,7),campWood,0,.29,6);
+  const log=mesh(new THREE.CylinderGeometry(.13,.19,1.65,7),campWood,fireX,.29,fireZ);
   log.rotation.z=Math.PI/2;log.rotation.y=angle;
  }
- const flame=mesh(new THREE.ConeGeometry(.48,1.32,7),campFlame,0,.91,6);
+ const flame=mesh(new THREE.ConeGeometry(.48,1.32,7),campFlame,fireX,.91,fireZ);
+ const pot=createScoutCookpot(THREE);
+ pot.position.set(fireX,campGroundOffset(fireX,fireZ),fireZ);campRoot.add(pot);
  const campLight=new THREE.PointLight('#e9a45c',.65,20,2);
- campLight.position.set(0,2.4,6);campRoot.add(campLight);
+ campLight.position.set(fireX,2.4,fireZ);campRoot.add(campLight);
  const smoke=[0,1,2].map(i=>mesh(new THREE.IcosahedronGeometry(.62,0),
   new THREE.MeshBasicMaterial({color:'#9ea7a1',transparent:true,opacity:.13,depthWrite:false}),
-  Math.sin(i)*.2,1.8+i*.92,6+Math.cos(i)*.12));
+  fireX+Math.sin(i)*.2,1.8+i*.92,fireZ+Math.cos(i)*.12));
  pole(16,2.35,2,.13,4.7);
  const flag=mesh(new THREE.PlaneGeometry(2.45,1.25),
   new THREE.MeshStandardMaterial({color:'#6b7f67',side:THREE.DoubleSide}),17.17,3.9,2);
@@ -595,6 +600,7 @@ export function createWhisperingForest(THREE,{scene,radius,heightAt,r2Vegetation
    mesh.castShadow=!portal&&(q==='high'&&kind==='tree'||
     q==='balanced'&&mesh.name==='forest-ancient-trunks');
   }
+  pot.visible=!portal;
   campLight.visible=!portal&&q==='high';
   for(const item of smoke)item.visible=!portal&&q!=='economy';
  }

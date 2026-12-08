@@ -1,7 +1,7 @@
 import {createExpeditionLandmarkArt} from './expedition-landmark-art.js?v=64656';
 import {raceDisplayName} from './race-identity.js?v=64642';
-import {NARACHE_FIRE,NARACHE_BROTH,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64661';
-import {COOKING_UI_RECIPES,cookingUiBlock,createProfessionsPanel} from './professions-panel.js?v=64663';
+import {campCookingFireAt,NARACHE_BROTH,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64669';
+import {COOKING_UI_RECIPES,cookingUiBlock,createProfessionsPanel} from './professions-panel.js?v=64669';
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {createHunterProjectiles} from './hunter-projectiles.js?v=64608';
 import {getBowReleasePose} from './bow-visual.js?v=64658';
@@ -13,15 +13,15 @@ import {createCharacterPreview} from './character-preview.js?v=64608';
 import {createPlayerTradeUi,TRADE_BAG_MIME} from './player-trade-ui.js?v=64612';
 import {renderCharacterSheet} from './character-sheet.js?v=64642';
 import {renderChiefRewardChoice} from './quest-reward-choice.js?v=1';
-import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64667';
-import {createQuestTracking} from './quest-tracking-state.js?v=64667';
+import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64669';
+import {createQuestTracking} from './quest-tracking-state.js?v=64669';
 import {createQuestJournal} from './quest-journal.js?v=64668';
 import {forestMoodAt} from './whispering-forest.js';
 import {createForestAmbience} from './forest-ambience.js?v=1';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,EXPEDITION_LEVEL,EXPEDITION_REWARD,readExpedition,expeditionJournal} from './expedition-quest.js?v=1';
 import {FOREST_DEN_SITES,FOREST_HUNT_KILLS,FOREST_HUNT_REWARD,readForestHunt,forestHuntJournal,forestHuntAvailable} from './forest-hunt-quest.js?v=1';
 import {SCOUT_SUPPER_TITLE,SCOUT_SUPPER_OFFER,SCOUT_SUPPER_DONE,SCOUT_SUPPER_REWARD,
- scoutSupperStage,scoutSupperAvailable,scoutSupperObjective,scoutSupperJournal} from './scout-supper.js?v=64667';
+ scoutSupperStage,scoutSupperAvailable,scoutSupperObjective,scoutSupperJournal} from './scout-supper.js?v=64669';
 import {SCOUT_LANTERN,createScoutLanternArt} from './scout-lantern.js?v=64666';
 import {FOREST_CACHE_SITE,FOREST_CACHE_WATCH,FOREST_CACHE_TITLE,FOREST_CACHE_REWARD,FOREST_CACHE_CLUE,forestCacheStage,forestCacheAvailable,forestCacheJournal} from './forest-cache-quest.js?v=64665';
 import {createForestCacheArt} from './forest-cache-art.js?v=64659';
@@ -30,7 +30,7 @@ import {dressHerbalist} from './herbalist-costume.js?v=64662';
 import {readMountQuest,mountQuestOffer,mountQuestJournal} from './mount-quest.js?v=1';
 import {renderMountCollection} from './mount-collection.js?v=1';
 import {forestCampPoint,forestLocalPoint} from './whispering-forest.js';
-import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64667';
+import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64669';
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
 // abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
 import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64652';
@@ -185,21 +185,22 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   return true;
  }
  let cookingSkill=0,cookingSerial=null,cookingPending=null,cookingDisplay='';
- const cookHud=$('campCooking'),cookDetail=$('campCookingDetail');
+ const cookHud=$('campCooking'),cookDetail=$('campCookingDetail'),cookTitle=$('campCookingTitle');
  const recipes=COOKING_UI_RECIPES.map(recipe=>({...recipe,
   button:$(recipe.food.id===NARACHE_BROTH.id?'campCookingAction':'campCookingDace')}));
  const professions=createProfessionsPanel({document,items:ITEM_CATALOG,cook:cookingAction});
  let professionsReturnFocus=null,lastProfessionsState='';
  function professionsSnapshot(){
   const connected=!!(authenticatedProfile&&cookingSerial!==null&&isOnline());
-  const point=connected&&getRadius()===261&&state.hp>0&&canShowCooking()&&player();
-  const near=!!(point&&Math.hypot(point.x-NARACHE_FIRE.x,point.z-NARACHE_FIRE.z)<=NARACHE_FIRE.range);
-  return {connected,near,resting:near&&!inCombat()&&clock-lastCombatAt>=5,
+  const normal=connected&&getRadius()===261&&state.hp>0&&canShowCooking()&&playerNormal();
+  const fire=normal?campCookingFireAt(normal.x,normal.y,normal.z):null;
+  const near=!!fire;
+  return {connected,near,fireName:fire?.name,resting:near&&!inCombat()&&clock-lastCombatAt>=5,
    learned:state.fishing?.stage===2,fishing:state.fishing,skill:cookingSkill,
    count:itemCount,pending:cookingPending?.kind,refresh:professionsSnapshot};
  }
  function refreshProfessions(body,context=professionsSnapshot(),force=false){
-  const key=JSON.stringify([context.connected,context.near,context.resting,context.fishing?.stage,
+  const key=JSON.stringify([context.connected,context.near,context.fireName,context.resting,context.fishing?.stage,
    context.fishing?.skill,context.fishing?.questFish,context.skill,context.pending,
    ...recipes.flatMap(r=>r.food.ingredients.map(({id})=>itemCount(id)))]);
   if(!force&&key===lastProfessionsState)return;
@@ -224,7 +225,8 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
    if(body.querySelector('.ngw-professions'))refreshProfessions(body,context);
   }
   if(hidden)return;
-  const {learned:ready,resting}=context;
+  const {learned:ready,resting,fireName}=context;
+  if(cookTitle&&cookTitle.textContent!==fireName)cookTitle.textContent=fireName;
   const label=!ready?'Сначала заверши «Первую поклёвку».':
    'Кулинария '+cookingSkill+'/'+CAMP_COOKING_CAP+(resting?'':' · только вне боя');
   if(cookingDisplay!==label){cookDetail.textContent=label;cookingDisplay=label;}
