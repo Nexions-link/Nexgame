@@ -2,7 +2,7 @@
 // meshes registered as obstacles. No render targets, textures fetched or lights.
 import {FOREST_CAMP,FOREST_SITE_CLEARINGS,forestTrailLatitude,forestMoodAt,
  forestDistance,createForestLayout} from './whispering-forest.js';
-import {forestSunbreakLayout} from './forest-lighting.js?v=4';
+import {forestSunbreakLayout} from './forest-lighting.js?v=64671';
 import {r2AtmosphereBudget} from './r2-lighting.js?v=1';
 import {sphericalSunDirection} from './spherical-daylight.js?v=2';
 

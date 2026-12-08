@@ -37,6 +37,12 @@ export function forestLightResponse(shade,exposure=1.14){
  };
 }
 
+// Two designed beats at the sunny exit and the beginning of the tree belt.
+// They occupy existing pool slots so the economy preset also reads the route.
+const GATE_SUNBREAKS=[
+ {lon:.450,offset:-.005,radius:2.20,yaw:.12,tint:.86,trailLight:1},
+ {lon:.486,offset:.007,radius:2.25,yaw:.34,tint:.42,trailLight:.64}
+];
 export function forestSunbreakLayout(seed=57021){
  let state=seed>>>0;
  const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
@@ -53,7 +59,11 @@ export function forestSunbreakLayout(seed=57021){
   if(spots.some(p=>forestDistance(lon,lat,p.lon,p.lat)<p.radius+radius+5))continue;
   spots.push({lon,lat,radius,yaw:rand()*TAU,tint:rand()});
  }
- return spots;
+ if(seed!==57021)return spots;
+ const gateway=GATE_SUNBREAKS.map(({offset,...p})=>
+  ({...p,lat:forestTrailLatitude(p.lon)+offset}));
+ // Replace the two small nearby pools, preserving every deeper location.
+ return [...gateway,...spots.filter((_,i)=>i!==8&&i!==10)];
 }
 
 // Four-channel vertex colours give each pool a soft fading rim without
@@ -103,11 +113,12 @@ export function createForestLightPools(THREE,{scene,radius,heightAt,r2Lighting=f
   for(let j=0;j<pattern.position.length/3;j++){
    const x=pattern.position[j*3],z=pattern.position[j*3+2];
    // Internal leaf variation rotates inside a sun-aligned elliptical pool.
-   const dx=(x*cos-z*sin)*p.radius,dz=(x*sin+z*cos)*p.radius*.72;
+   const alongGain=1+.22*(p.trailLight||0);
+   const dx=(x*cos-z*sin)*p.radius*alongGain,dz=(x*sin+z*cos)*p.radius*.72;
    point.copy(n).multiplyScalar(radius).addScaledVector(along,dx).addScaledVector(across,dz).normalize();
    point.multiplyScalar(radius+heightAt(point)+.13);
    vertices.push(point.x,point.y,point.z);
-   colors.push(tint.r,tint.g,tint.b,pattern.color[j*4+3]);
+   colors.push(tint.r,tint.g,tint.b,Math.min(.27,pattern.color[j*4+3]*(1+.29*(p.trailLight||0))));
   }
  }
  const geometry=new THREE.BufferGeometry();

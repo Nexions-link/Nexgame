@@ -15,7 +15,7 @@ import {EXPEDITION_SCOUT,EXPEDITION_SITES,readExpedition} from './expedition-que
 import {sphericalSlideStep} from './sphere-slide.js?v=1';
 import {forestTrailLatitude,forestLocalPoint,FOREST_ENTRANCE_LONGITUDE,FOREST_TRAIL_END} from './whispering-forest.js?v=64670';
 import {createWhisperingForest,forestMoodAt} from './whispering-forest.js?v=64670';
-import {createForestAtmosphere} from './forest-atmosphere.js?v=3';
+import {createForestAtmosphere} from './forest-atmosphere.js?v=64671';
 import {r2LightingProfile} from './r2-lighting.js?v=1';
 import {createSphericalDaylightRig} from './spherical-daylight.js?v=2';
 import {createForestFloor} from './forest-floor.js?v=4';
@@ -30,7 +30,7 @@ import {createForestTerrainAtlas} from './forest-terrain-atlas.js?v=64670';
 import {createSoilScatter} from './soil-scatter.js?v=64609';
 import {createRoadsideDetails} from './roadside-details.js?v=2';
 import {createForestEcology} from './forest-ecology.js?v=10';
-import {createForestLightPools,forestCanopyShadeAt,forestLightResponse} from './forest-lighting.js?v=4';
+import {createForestLightPools,forestCanopyShadeAt,forestLightResponse} from './forest-lighting.js?v=64671';
 import {installTouchButtons,installSurfaceZoomGuard,createPointerJoystick} from './touch-input.js?v=2';
 import {installDraggableHudButton,SPELLBOOK_POSITION_KEY,MOUNT_POSITION_KEY} from './target-button-drag.js?v=3';
 import {createKeyboardMovement,isEditableTarget} from './keyboard-movement.js?v=1';
@@ -48,7 +48,7 @@ import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?
 import {sampleChargeMotion,chargeTravelHeading,easeChargeHeading} from './charge-motion.js?v=1';
 import {sampleSphericalFooting} from './foot-placement.js?v=2';
 import {GRAPHICS_PRESETS,resolveGraphicsPreset,effectivePixelRatio,graphicsDensity} from './graphics-quality.js?v=2';
-import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64670';
+import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64671';
 initStartZoneMath(THREE);
 
 // Independent pointer streams for joystick, UI buttons and camera gestures.
