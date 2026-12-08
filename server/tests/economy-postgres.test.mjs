@@ -11,7 +11,7 @@ import {gatherNode,ECONOMY_VENDOR,ECONOMY_HERBALIST,ECONOMY_CHEST,ECONOMY_MENTOR
 import {localToNormal} from '../spherical-pve.js';
 import {FOREST_CACHE_SCOUT,FOREST_CACHE_SITE} from '../../planet-test/forest-cache-quest.js';
 import {SCOUT_SUPPER_RECIPIENT} from '../../planet-test/scout-supper.js';
-import {NARACHE_FIRE,NARACHE_BROTH} from '../../planet-test/camp-cooking-data.js';
+import {SCOUT_FIRE,NARACHE_BROTH} from '../../planet-test/camp-cooking-data.js';
 import {RELIC_POSITION,SCOUT_POSITION} from '../../planet-test/mentor-chain.js';
 const connectionString=process.env.NGW_PROGRESS_TEST_DATABASE;
 const ctx=(point,extra={})=>({
@@ -78,7 +78,7 @@ test('PostgreSQL: owner-bound economy, receipt replay, shared chest, gather cast
   // Real cooking precedes delivery. Two reconnections cannot consume two
   // servings or pay twice, even if they race from the same revision.
   {
-   const courier=await hero(a,'Повар дозора'),atGiver=ctx(ECONOMY_HERBALIST),atFire=ctx(NARACHE_FIRE);
+   const courier=await hero(a,'Повар дозора'),atGiver=ctx(ECONOMY_HERBALIST),atFire=ctx(SCOUT_FIRE);
    const ingredients=[...NARACHE_BROTH.ingredients.map(x=>({...x,qty:2})),...Array(10).fill(null)];
    await pool.query('UPDATE ngw_character_progress SET level=4,inventory=$2::jsonb,quests=$3::jsonb WHERE character_id=$1',
     [courier,JSON.stringify(ingredients),JSON.stringify({expedition:{stage:4,visited:[true,true,true]},

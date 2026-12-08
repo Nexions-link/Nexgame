@@ -3,7 +3,7 @@
 import {addOwnedStacks,consumeOwnedStacks,countItem,requireServerProximity} from './economy-rules.js';
 import {getFishingProgress} from './fishing-rules.js';
 import {ProgressError} from './progress-rules.js';
-import {NARACHE_BROTH,NARACHE_DACE,NARACHE_FIRE,CAMP_COOKING_CAP,CAMP_COOKING_BATCH_MAX} from '../planet-test/camp-cooking-data.js';
+import {NARACHE_BROTH,NARACHE_DACE,NARACHE_FIRE,SCOUT_FIRE,CAMP_COOKING_CAP,CAMP_COOKING_BATCH_MAX} from '../planet-test/camp-cooking-data.js';
 
 const fail=code=>{throw new ProgressError(code,409)};
 
@@ -21,7 +21,11 @@ export function validCampCookingBatch(batch){
 function cookAtFire(state,context,recipe,batch){
  if(!validCampCookingBatch(batch))fail('invalid_cooking_batch');
  if(context?.inCombat===true)fail('cooking_requires_rest');
- requireServerProximity(state,context,NARACHE_FIRE,NARACHE_FIRE.range);
+ try{requireServerProximity(state,context,NARACHE_FIRE,NARACHE_FIRE.range);}
+ catch(error){
+  if(error.code!=='interaction_too_far')throw error;
+  requireServerProximity(state,context,SCOUT_FIRE,SCOUT_FIRE.range);
+ }
  if(getFishingProgress(state).stage!==2)fail('cooking_requires_fishing_lesson');
  const currentSkill=getCampCookingSkill(state);
  if(currentSkill<recipe.skillRequired)fail('cooking_skill_too_low');

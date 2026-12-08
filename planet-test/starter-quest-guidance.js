@@ -1,4 +1,4 @@
-import {SCOUT_SUPPER_ID,scoutSupperStage,scoutSupperObjective} from './scout-supper.js?v=64667';
+import {SCOUT_SUPPER_ID,scoutSupperStage,scoutSupperObjective} from './scout-supper.js?v=64669';
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SPOTS} from './fishing-data.js?v=3';
 // Client-only wayfinding. All quest state and rewards remain authoritative on
 // the server; waypoints never mutate objectives or certify interactions.
@@ -39,7 +39,7 @@ export function questWaypoint(id,state,inventory=[],position={x:0,z:0}){
  }
  if(id===SCOUT_SUPPER_ID){
   if(scoutSupperStage(state?.scoutSupper)!==1)return null;
-  const step=scoutSupperObjective(inventory);return arrived(step.title,step.point);
+  const step=scoutSupperObjective(inventory,position);return arrived(step.title,step.point);
  }
  if(id===FOREST_CACHE_ID){
   const stage=forestCacheStage(state?.forestCache);

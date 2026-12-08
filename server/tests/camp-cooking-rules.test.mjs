@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ITEM_CATALOG} from '../../items.js';
-import {NARACHE_BROTH,NARACHE_DACE,NARACHE_FIRE,CAMP_COOKING_CAP} from '../../planet-test/camp-cooking-data.js';
+import {NARACHE_BROTH,NARACHE_DACE,NARACHE_FIRE,SCOUT_FIRE,CAMP_COOKING_CAP} from '../../planet-test/camp-cooking-data.js';
 import {canWalkCamp} from '../../planet-test/sphere-physics.js';
 import {localToNormal} from '../spherical-pve.js';
 import {brewNaracheBroth,eatNaracheBroth,grillNaracheDace,eatNaracheDace} from '../camp-cooking-rules.js';
@@ -11,7 +11,7 @@ const state=(qty=1)=>({worldRadius:261,gold:3,experience:12,
  inventory:[...NARACHE_BROTH.ingredients.map(row=>({...row,qty})),...Array(10).fill(null)],
  quests:{fishing:{stage:2,skill:7,questFish:2},mentor:{step:2}}});
 const rejects=(fn,expected)=>assert.throws(fn,e=>e.code===expected);
-test('recipe is only available after the fishing lesson at the walkable starter fire',()=>{
+test('recipe remains gated by the fishing lesson, distance and combat at the starter fire',()=>{
  assert.ok(canWalkCamp(NARACHE_FIRE.x,NARACHE_FIRE.z));
  rejects(()=>brewNaracheBroth(state(),at(9,21.5)),'interaction_too_far');
  rejects(()=>brewNaracheBroth(state(),{...at(),inCombat:true}),'cooking_requires_rest');
@@ -94,4 +94,17 @@ test('a batch consumes exact quantities across stacks, caps skill and is all or 
  assert.deepEqual(full,fullBefore);
  full.inventory[0].qty=5;
  assert.deepEqual(grillNaracheDace(full,at(),5).item,{id:NARACHE_DACE.id,qty:10});
+});
+
+test('the forest fire authorizes the same owned fish, skill and batch rules',()=>{
+ const near=at(SCOUT_FIRE.x+2.6,SCOUT_FIRE.z),far=at(SCOUT_FIRE.x+5,SCOUT_FIRE.z);
+ const old=state(2);
+ assert.deepEqual(brewNaracheBroth(old,near,2),brewNaracheBroth(old,at(),2));
+ rejects(()=>brewNaracheBroth(old,far),'interaction_too_far');
+ rejects(()=>brewNaracheBroth(old,{...near,inCombat:true}),'cooking_requires_rest');
+ rejects(()=>brewNaracheBroth(old,{...near,normal:[0,0,2]}),'untrusted_interaction_context');
+ rejects(()=>brewNaracheBroth({...old,quests:{}},near),'cooking_requires_fishing_lesson');
+ const dace={...old,inventory:[{id:'silverfinDace',qty:2},...Array(11).fill(null)],
+  quests:{...old.quests,campCooking:{skill:3}}};
+ assert.deepEqual(grillNaracheDace(dace,near,2),grillNaracheDace(dace,at(),2));
 });

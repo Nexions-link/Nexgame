@@ -1,5 +1,5 @@
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SKILL_CAP,NARACHE_FISH,NARACHE_CARP_CHANCE,NARACHE_DACE_SKILL,naracheDaceChance} from './fishing-data.js?v=64663';
-import {NARACHE_BROTH,NARACHE_DACE,CAMP_COOKING_CAP,CAMP_COOKING_BATCH_MAX} from './camp-cooking-data.js?v=64661';
+import {NARACHE_BROTH,NARACHE_DACE,CAMP_COOKING_CAP,CAMP_COOKING_BATCH_MAX} from './camp-cooking-data.js?v=64669';
 import {createItemIcon} from './inventory-art.js?v=64650';
 
 export const COOKING_UI_RECIPES=Object.freeze([
@@ -15,7 +15,7 @@ export function cookingUiBlock(food,{connected,learned,near,resting,skill,count,
  if(skill<food.skillRequired)return 'Нужен навык кулинарии '+food.skillRequired+'.';
  if(food.ingredients.some(({id,qty})=>count(id)<qty*batch))return 'Не хватает ингредиентов.';
  if(!connected)return 'Нужно подключение к игровому серверу.';
- if(!near)return 'Подойди к костру Нараче.';
+ if(!near)return 'Подойди к костру Нараче или разведчиков.';
  if(!resting)return 'Готовить можно только вне боя.';
  return '';
 }
@@ -171,7 +171,7 @@ export function createProfessionsPanel({document,items,cook}){
     if(count.textContent!==label)count.textContent=label;
     row.dataset.missing=String(have<needed);
    }
-   const block=cookingUiBlock(recipe.food,{...data,learned},batch),label=block||'Доступно у костра Нараче.';
+   const block=cookingUiBlock(recipe.food,{...data,learned},batch),label=block||(data.fireName?'Место: '+data.fireName:'Можно готовить у костра.');
    if(cookHint.textContent!==label)cookHint.textContent=label;
    const pending=data.pending===recipe.cook,txt=pending?'Готовим…':'Приготовить';
    if(cookButton.textContent!==txt)cookButton.textContent=txt;
