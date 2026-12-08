@@ -24,6 +24,7 @@ import {createRoofTransparency,createSurfaceTransparency} from './roof-transpare
 import {createHouseRat} from './house-rat.js?v=9';
 import {VALLEY_MESAS,VALLEY_ROCKS} from './planet-landmarks.js?v=1';
 import {createValleyStoneGeometry} from './valley-stone-sculpt.js?v=1';
+import {createForestGateStoneBatch} from './forest-gate-stone.js?v=1';
 import {lakeSurfaceColor,paintLakeRipples,paintLakeBankPixel} from './lake-surface-paint.js?v=2';
 import {createNaracheHearth,paintNaracheHearthGround} from './narache-hearth-art.js?v=2';
 import {createLakeReedArt} from './lake-reed-art.js?v=1';
@@ -258,7 +259,8 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  // Only the mesa body uses this material; other village props retain their
  // original base colours and use the explicit white fallback above.
  rockDark.color.set('#9b8063');
- const mesaBase=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'base'),rockDark,VALLEY_MESAS.length);
+ const gateBatch=artRemaster?createForestGateStoneBatch(THREE,rockDark,VALLEY_MESAS.length):null;
+ const mesaBase=gateBatch?.mesh||new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'base'),rockDark,VALLEY_MESAS.length);
  const mesaCap=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'cap'),rockLight,VALLEY_MESAS.length);
  const mesaGrass=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'grass'),leaf,VALLEY_MESAS.length);
  const boulders=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'boulders'),rock,VALLEY_ROCKS.length);
@@ -276,7 +278,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   }
   for(let i=0;i<VALLEY_MESAS.length;i++){
    const v=VALLEY_MESAS[i];
-   place(mesaBase,i,v.x,v.z,v.height/2-2,v.radius,v.height,v.radius,v.spin);
+   place(gateBatch||mesaBase,i,v.x,v.z,v.height/2-2,v.radius,v.height,v.radius,v.spin);
    place(mesaCap,i,v.x,v.z,v.height-2.8,v.radius*.85,2.3,v.radius*.85,v.spin);
    place(mesaGrass,i,v.x,v.z,v.height-1,v.radius*.76,1.3,v.radius*.76,v.spin);
   }
@@ -284,7 +286,8 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
    const v=VALLEY_ROCKS[i],size=v.radius/.7;
    place(boulders,i,v.x,v.z,size*.34,size,size*.7,size*.9,v.spin);
   }
-  for(const obj of [mesaBase,mesaCap,mesaGrass,boulders])obj.instanceMatrix.needsUpdate=true;
+  if(gateBatch)gateBatch.update();else mesaBase.instanceMatrix.needsUpdate=true;
+  for(const obj of [mesaCap,mesaGrass,boulders])obj.instanceMatrix.needsUpdate=true;
  }
  // Trees use the exact tree layout of the current NexGame zone.
  function tree(x,z,scale){
