@@ -1,6 +1,7 @@
 // Isolated server-only PostgreSQL economy. No HTTP or WebSocket routes.
 // The controlling world server must authenticate/resolve the character and
 // supply a validated live position, combat state and gather interaction.
+import {acceptScoutSupper,finishScoutSupper} from './scout-supper.js';
 import {acceptForestCache,openForestCache,finishForestCache} from './forest-cache-quest.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {acceptExpedition,arriveExpedition,discoverExpedition,finishExpedition} from './expedition-quest.js';
@@ -546,6 +547,23 @@ export function createEconomyStore({pool:externalPool,
    return {progress:await save(next),reward:{xp:event.xp,gold:event.gold}};
   });
  }
+ async function scoutSupperAccept(args){
+  return transaction(args,async({state,save})=>{
+   revision(state,args.expectedRevision);
+   return {progress:await save(acceptScoutSupper(state,args.context))};
+  });
+ }
+ async function scoutSupperTurnIn(args){
+  return transaction(args,async({client,state,save})=>{
+   revision(state,args.expectedRevision);
+   const {next,event}=finishScoutSupper(state,args.context);
+   const inserted=await client.query(
+    "INSERT INTO ngw_progress_events(character_id,event_key,event_kind,xp_granted,gold_granted,loot) VALUES($1,$2,$3,$4,$5,'[]'::jsonb) ON CONFLICT(character_id,event_key) DO NOTHING RETURNING event_key",
+    [args.characterId,event.eventKey,event.eventKind,event.xp,event.gold]);
+   if(!inserted.rowCount)fail('scout_supper_already_paid');
+   return {progress:await save(next),reward:{xp:event.xp,gold:event.gold}};
+  });
+ }
  async function mountQuestAccept(args){
   return transaction(args,async({state,save})=>{
    revision(state,args.expectedRevision);
@@ -662,7 +680,7 @@ export function createEconomyStore({pool:externalPool,
   expeditionAccept,expeditionArrive,expeditionDiscover,expeditionTurnIn,
   forestHuntAccept,forestHuntReport,forestHuntInspect,forestHuntTurnIn,
   mountQuestAccept,mountQuestInspect,mountQuestTurnIn,forestCacheAccept,forestCacheOpen,forestCacheTurnIn,
-  startBanditQuest,finishBanditQuest,
+  scoutSupperAccept,scoutSupperTurnIn,startBanditQuest,finishBanditQuest,
    startBanditWeaponsQuest,finishBanditWeaponsQuest,startBanditWeaponGather,finishBanditWeaponGather,
    startBanditChiefQuest,finishBanditChiefQuest,
   close:()=>externalPool?Promise.resolve():pool.end()

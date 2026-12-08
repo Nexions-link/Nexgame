@@ -13,13 +13,15 @@ import {createCharacterPreview} from './character-preview.js?v=64608';
 import {createPlayerTradeUi,TRADE_BAG_MIME} from './player-trade-ui.js?v=64612';
 import {renderCharacterSheet} from './character-sheet.js?v=64642';
 import {renderChiefRewardChoice} from './quest-reward-choice.js?v=1';
-import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64659';
-import {createQuestTracking} from './quest-tracking-state.js?v=64659';
+import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64667';
+import {createQuestTracking} from './quest-tracking-state.js?v=64667';
 import {createQuestJournal} from './quest-journal.js?v=64665';
 import {forestMoodAt} from './whispering-forest.js';
 import {createForestAmbience} from './forest-ambience.js?v=1';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,EXPEDITION_LEVEL,EXPEDITION_REWARD,readExpedition,expeditionJournal} from './expedition-quest.js?v=1';
 import {FOREST_DEN_SITES,FOREST_HUNT_KILLS,FOREST_HUNT_REWARD,readForestHunt,forestHuntJournal,forestHuntAvailable} from './forest-hunt-quest.js?v=1';
+import {SCOUT_SUPPER_TITLE,SCOUT_SUPPER_OFFER,SCOUT_SUPPER_DONE,SCOUT_SUPPER_REWARD,
+ scoutSupperStage,scoutSupperAvailable,scoutSupperObjective,scoutSupperJournal} from './scout-supper.js?v=64667';
 import {SCOUT_LANTERN,createScoutLanternArt} from './scout-lantern.js?v=64666';
 import {FOREST_CACHE_SITE,FOREST_CACHE_WATCH,FOREST_CACHE_TITLE,FOREST_CACHE_REWARD,FOREST_CACHE_CLUE,forestCacheStage,forestCacheAvailable,forestCacheJournal} from './forest-cache-quest.js?v=64665';
 import {createForestCacheArt} from './forest-cache-art.js?v=64659';
@@ -28,7 +30,7 @@ import {dressHerbalist} from './herbalist-costume.js?v=64662';
 import {readMountQuest,mountQuestOffer,mountQuestJournal} from './mount-quest.js?v=1';
 import {renderMountCollection} from './mount-collection.js?v=1';
 import {forestCampPoint,forestLocalPoint} from './whispering-forest.js';
-import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64659';
+import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64667';
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
 // abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
 import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64652';
@@ -161,6 +163,8 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   safe.expedition=readExpedition(row.quests?.expedition);
   safe.forestHunt=readForestHunt(row.quests?.forestHunt);
   safe.forestCache={stage:forestCacheStage(row.quests?.forestCache)};
+  safe.scoutSupper={stage:scoutSupperStage(row.quests?.scoutSupper)};
+  safe.fishing=row.quests?.fishing??null;
   safe.mountQuest=readMountQuest(row.quests?.mountQuest);
   safe.mounts=Array.isArray(row.quests?.mounts)?[...row.quests.mounts]:[];
   safe.banditWeaponsQuest=row.quests?.banditWeapons||{stage:row.quests?.banditChief?.stage>0?2:0};
@@ -769,6 +773,10 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
     return;
    }
    const labels={
+    scout_supper_not_available:'Поручение сейчас недоступно.',
+    scout_supper_not_active:'Ужин не принят или уже доставлен.',
+    scout_supper_missing_broth:'В рюкзаке нет порции Нарачской ухи.',
+    scout_supper_already_paid:'Награда за ужин уже получена.',
     interaction_too_far:'Подойди ближе к персонажу или предмету',
     bandit_quest_level_too_low:'Задание на разбойников доступно с 3-го уровня.',
     bandit_weapons_quest_locked:'Сначала заверши разведку лагеря.',
@@ -834,6 +842,8 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
    mentorInteract:'Цель задания выполнена',mentorTurnIn:'Награда наставника получена',
    equip:'Предмет экипирован',unequip:'Предмет снят',
    usePotion:'Зелье использовано и сохранено',
+   scoutSupperAccept:'Поручение принято: ужин для разведчиков.',
+   scoutSupperTurnIn:'Ужин доставлен. Награда получена!',
    forestCacheAccept:'Письмо из Забытого дозора: ищи ящик с бирюзовой перевязью.',
    forestCacheOpen:'Письмо найдено. Отнеси его Дальнему Ветру.',
    forestCacheTurnIn:'Письмо доставлено. Награда получена!',
@@ -929,6 +939,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   state.expedition=readExpedition(progress.quests?.expedition);
   state.forestHunt=readForestHunt(progress.quests?.forestHunt);
   state.forestCache={stage:forestCacheStage(progress.quests?.forestCache)};
+  state.scoutSupper={stage:scoutSupperStage(progress.quests?.scoutSupper)};
   state.mountQuest=readMountQuest(progress.quests?.mountQuest);
   state.fishing=progress.quests?.fishing??null;
   cookingSkill=progress.quests?.campCooking?.skill??0;
@@ -2149,10 +2160,14 @@ function resetCreatureImpact(mob){
   for(const child of mentor.root.children)if(child.userData.questMarker)
    child.visible=child.userData.glyph===(glyph||
     (authenticatedProfile&&readExpedition(state.expedition).stage===0&&state.level>=EXPEDITION_LEVEL?'!':null));
+  const supperStage=scoutSupperStage(state.scoutSupper);
+  const supperReady=supperStage===1&&itemCount(NARACHE_BROTH.id)>0;
+  if(authenticatedProfile)for(const child of herbalist.root.children)if(child.userData.questMarker)
+   child.visible=scoutSupperAvailable(state)&&child.userData.glyph==='!';
   if(expeditionScout){
    const q=readExpedition(state.expedition),hunt=readForestHunt(state.forestHunt),mount=readMountQuest(state.mountQuest);
    const cache=forestCacheStage(state.forestCache);
-   const mark=cache===2?'?':mount.stage===0&&mountQuestOffer(state)?'!':mount.stage===2?'?':mount.stage===1?'·':
+   const mark=cache===2||supperReady?'?':mount.stage===0&&mountQuestOffer(state)?'!':mount.stage===2?'?':mount.stage===1?'·':
     hunt.stage===0&&forestHuntAvailable(state)?'!':
     hunt.stage===2||hunt.stage===4?'?':
     q.stage===1?'!':q.stage===2?'·':q.stage===3?'?':
@@ -2328,7 +2343,7 @@ function resetCreatureImpact(mob){
    questTracking.sync();
    const snapshot=JSON.stringify([journalTab,questTracking.trackedIds,state.quest,state.kills,state.level,
     state.gatherStage,state.gatherAvailable,state.banditQuest,state.banditWeaponsQuest,
-    state.banditChiefQuest,state.expedition,state.forestHunt,state.mountQuest,state.forestCache,state.mounts,state.fishing,state.inventory]);
+    state.banditChiefQuest,state.expedition,state.forestHunt,state.mountQuest,state.forestCache,state.scoutSupper,state.mounts,state.fishing,state.inventory]);
    if(journalRenderSnapshot===snapshot&&body.querySelector('.ngw-journal'))return;
    journalRenderSnapshot=snapshot;
   }
@@ -2480,6 +2495,11 @@ function resetCreatureImpact(mob){
    return;
   }
   if(authenticatedProfile&&kind==='herbalist'){
+   const supper=scoutSupperStage(state.scoutSupper);
+   if(scoutSupperAvailable(state))line(SCOUT_SUPPER_TITLE,SCOUT_SUPPER_OFFER+' Награда: '+
+    SCOUT_SUPPER_REWARD.xp+' опыта и '+SCOUT_SUPPER_REWARD.gold+' монет.',
+    [['Взять поручение на ужин',()=>sendAccountAction('scoutSupperAccept')]]);
+   else if(supper===1)line(SCOUT_SUPPER_TITLE,scoutSupperObjective(state.inventory).detail+'.');
    const quest=GATHER_QUESTS[state.gatherStage];
    if(state.gatherStage===0){
     line('Цветы равнин','Помоги собрать первые цветы для травницы.',
@@ -2543,6 +2563,12 @@ function resetCreatureImpact(mob){
    return;
   }
   if(authenticatedProfile&&kind==='expedition'){
+   const supper=scoutSupperStage(state.scoutSupper);
+   if(supper===1){
+    const step=scoutSupperObjective(state.inventory);
+    line(SCOUT_SUPPER_TITLE,step.ready?'Поставь порцию рядом с картами. Сдача заберёт одну порцию ухи из рюкзака.':step.detail+'.',
+     step.ready?[['Передать порцию ухи',()=>sendAccountAction('scoutSupperTurnIn')]]:[]);
+   }else if(supper===2)line(SCOUT_SUPPER_TITLE,SCOUT_SUPPER_DONE);
    const q=readExpedition(state.expedition);
    if(q.stage===0)line('За пределами родных земель','Поручение ожидает у наставника Каменного Рога.');
    else if(q.stage===1)line('Первый костёр',
@@ -2907,6 +2933,8 @@ function resetCreatureImpact(mob){
       reward:FOREST_HUNT_REWARD.xp+' опыта · '+FOREST_HUNT_REWARD.gold+' монеты',
       region:'Шепчущий лес',level:5,description:'Волки угрожают лесной стоянке. Помоги следопыту защитить лагерь и изучить следы стаи.',
       npc:'Следопыт Дальний Ветер'});
+    const supperJournal=scoutSupperJournal(state,state.inventory);
+    if(supperJournal.status!=='locked')entries.push(supperJournal);
     const cacheJournal=forestCacheJournal(state);
     if(cacheJournal.status!=='locked')entries.push(cacheJournal);
     const mountJournal=mountQuestJournal(state.mountQuest,state);
