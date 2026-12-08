@@ -37,3 +37,20 @@ test('ground sampling applies to all camp props but never changes server collisi
  assert.match(source,/y\+campGroundOffset\(x,z\)/);
  assert.doesNotMatch(source,/FOREST_CAMP_PROPS\.push/);
 });
+test('the three sewn tent canopies are grounded without new materials in the globe preview',()=>{
+ const R=261,heightAt=n=>1.3*n.x+2.7*n.z;
+ const scene=new THREE.Scene(),preview=new THREE.Scene();
+ createWhisperingForest(THREE,{scene,radius:R,heightAt,artRemaster:true});
+ createWhisperingForest(THREE,{scene:preview,radius:R,heightAt,artRemaster:true,portalPreview:true});
+ const shapes=scene.getObjectByName('forest-expedition-camp').children.filter(o=>o.name==='scout-sewn-canopy');
+ assert.equal(shapes.length,3);
+ assert.equal(preview.getObjectByName('scout-sewn-canopy'),undefined);
+ for(const [i,t] of FOREST_CAMP_PROPS.filter(p=>p.kind==='tent').entries()){
+  const m=shapes[i];
+  assert.equal(m.position.x,t.dx);assert.equal(m.position.z,t.dz);
+  assert.equal(m.material.map,null);assert.equal(m.geometry.groups.length,0);
+  assert.ok(m.geometry.attributes.position.count/3<=300);
+  m.geometry.computeBoundingBox();
+  assert.ok(m.geometry.boundingBox.max.y<t.r*1.67+.66);
+ }
+});

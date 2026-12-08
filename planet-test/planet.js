@@ -13,8 +13,8 @@ import {paintTrackedQuestOnMinimap,paintMinimapPlaces,paintTrackedQuestDestinati
 import {QUEST_GIVERS,trackedQuestMap} from './starter-quest-guidance.js?v=64669';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,readExpedition} from './expedition-quest.js?v=1';
 import {sphericalSlideStep} from './sphere-slide.js?v=1';
-import {forestTrailLatitude,forestLocalPoint,FOREST_ENTRANCE_LONGITUDE,FOREST_TRAIL_END} from './whispering-forest.js?v=64669';
-import {createWhisperingForest,forestMoodAt} from './whispering-forest.js?v=64669';
+import {forestTrailLatitude,forestLocalPoint,FOREST_ENTRANCE_LONGITUDE,FOREST_TRAIL_END} from './whispering-forest.js?v=64670';
+import {createWhisperingForest,forestMoodAt} from './whispering-forest.js?v=64670';
 import {createForestAtmosphere} from './forest-atmosphere.js?v=3';
 import {r2LightingProfile} from './r2-lighting.js?v=1';
 import {createSphericalDaylightRig} from './spherical-daylight.js?v=2';
@@ -396,7 +396,7 @@ try {
   // mode and portal first render should not bake a large microtexture at all.
   let surfaceMicrodetail=null,soilScatter=null;
   const canopyShadows=isPortalPreview?null:createForestCanopyShadows(THREE,{scene,radius:R,heightAt});
-  const whisperingForest=createWhisperingForest(THREE,{scene,radius:R,heightAt,r2Vegetation,artRemaster});
+  const whisperingForest=createWhisperingForest(THREE,{scene,radius:R,heightAt,r2Vegetation,artRemaster,portalPreview:isPortalPreview});
   const roadsideDetails=isPortalPreview?null:createRoadsideDetails(THREE,{scene,radius:R,heightAt,startRoute:ROUTES[1]});
   const forestEcology=isPortalPreview?null:createForestEcology(THREE,{scene,radius:R,heightAt});
   const forestLightPools=isPortalPreview?null:createForestLightPools(THREE,{scene,radius:R,heightAt,r2Lighting});
