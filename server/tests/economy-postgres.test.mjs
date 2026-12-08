@@ -10,6 +10,8 @@ import {createProgressStore} from '../progress-store.js';
 import {gatherNode,ECONOMY_VENDOR,ECONOMY_HERBALIST,ECONOMY_CHEST,ECONOMY_MENTOR} from '../economy-rules.js';
 import {localToNormal} from '../spherical-pve.js';
 import {FOREST_CACHE_SCOUT,FOREST_CACHE_SITE} from '../../planet-test/forest-cache-quest.js';
+import {SCOUT_SUPPER_RECIPIENT} from '../../planet-test/scout-supper.js';
+import {NARACHE_FIRE,NARACHE_BROTH} from '../../planet-test/camp-cooking-data.js';
 import {RELIC_POSITION,SCOUT_POSITION} from '../../planet-test/mentor-chain.js';
 const connectionString=process.env.NGW_PROGRESS_TEST_DATABASE;
 const ctx=(point,extra={})=>({
@@ -73,6 +75,33 @@ test('PostgreSQL: owner-bound economy, receipt replay, shared chest, gather cast
   assert.deepEqual(saved.inventory,filled);
   await assert.rejects(()=>store.forestCacheTurnIn(base(a,finder,3,atScout)),{code:'forest_cache_not_ready'});
   assert.equal((await pool.query("SELECT 1 FROM ngw_progress_events WHERE character_id=$1 AND event_key='forest-cache:watch-letter:v1'",[finder])).rowCount,1);
+  // Real cooking precedes delivery. Two reconnections cannot consume two
+  // servings or pay twice, even if they race from the same revision.
+  {
+   const courier=await hero(a,'Повар дозора'),atGiver=ctx(ECONOMY_HERBALIST),atFire=ctx(NARACHE_FIRE);
+   const ingredients=[...NARACHE_BROTH.ingredients.map(x=>({...x,qty:2})),...Array(10).fill(null)];
+   await pool.query('UPDATE ngw_character_progress SET level=4,inventory=$2::jsonb,quests=$3::jsonb WHERE character_id=$1',
+    [courier,JSON.stringify(ingredients),JSON.stringify({expedition:{stage:4,visited:[true,true,true]},
+     fishing:{stage:2,skill:3,questFish:2}})]);
+   await assert.rejects(()=>store.scoutSupperAccept(base(b,courier,0,atGiver)),e=>e.status===404);
+   const accepted=await store.scoutSupperAccept(base(a,courier,0,atGiver));
+   assert.equal(accepted.progress.quests.scoutSupper.stage,1);
+   assert.equal((await progress.load(a,courier)).quests.scoutSupper.stage,1);
+   const atRecipient=ctx(SCOUT_SUPPER_RECIPIENT);
+   await assert.rejects(()=>store.scoutSupperTurnIn(base(a,courier,1,atRecipient)),{code:'scout_supper_missing_broth'});
+   const dinner=await store.cookNaracheBroth(base(a,courier,1,atFire,{serial:1,batch:2,liveContext:()=>atFire}));
+   assert.equal(dinner.progress.inventory[0].qty,2);
+   const delivery=await Promise.allSettled([store,reopened].map(s=>s.scoutSupperTurnIn(base(a,courier,2,atRecipient))));
+   assert.equal(delivery.filter(r=>r.status==='fulfilled').length,1);
+   assert.equal(delivery.filter(r=>r.status==='rejected'&&r.reason.code==='stale_revision').length,1);
+   const plated=await progress.load(a,courier);
+   assert.deepEqual(plated.inventory[0],{id:NARACHE_BROTH.id,qty:1});
+   assert.equal(plated.quests.scoutSupper.stage,2);
+   assert.equal(plated.gold,accepted.progress.gold+18);
+   assert.equal(plated.experience,accepted.progress.experience+100);
+   await assert.rejects(()=>store.scoutSupperTurnIn(base(a,courier,3,atRecipient)),{code:'scout_supper_not_active'});
+   assert.equal((await pool.query("SELECT 1 FROM ngw_progress_events WHERE character_id=$1 AND event_key='scout-supper:narache-broth:v1'",[courier])).rowCount,1);
+  }
   // Separate character: idempotent permanent deletion backed by Neon,
   // without modifying the Alice/Bob chest-test revision sequence.
   const discardChar=await hero(a,'Утилизатор');

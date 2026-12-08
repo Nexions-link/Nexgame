@@ -148,6 +148,8 @@ export function createAccountEconomyDispatcher({
    else if(kind==='forestHuntReport')result=await economyStore.forestHuntReport({...params,context});
    else if(kind==='forestHuntInspect')result=await economyStore.forestHuntInspect({...params,context,index:message.index});
    else if(kind==='forestHuntTurnIn')result=await economyStore.forestHuntTurnIn({...params,context});
+   else if(kind==='scoutSupperAccept')result=await economyStore.scoutSupperAccept({...params,context});
+   else if(kind==='scoutSupperTurnIn')result=await economyStore.scoutSupperTurnIn({...params,context});
    else if(kind==='forestCacheAccept')result=await economyStore.forestCacheAccept({...params,context});
    else if(kind==='forestCacheOpen')result=await economyStore.forestCacheOpen({...params,context});
    else if(kind==='forestCacheTurnIn')result=await economyStore.forestCacheTurnIn({...params,context});
