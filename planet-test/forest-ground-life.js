@@ -193,10 +193,11 @@ export function createForestGroundLife(THREE,{scene,radius,heightAt}){
   n=new THREE.Vector3(),align=new THREE.Quaternion(),yaw=new THREE.Quaternion(),
   dummy=new THREE.Object3D(),tint=new THREE.Color();
  const tints={
-  grass:['#5f8a4f','#888a50','#48784c','#9a9462'],
-  saplings:['#3c7847','#6c8a59','#94a56c','#396c50'],
-  deadwood:['#66553f','#564c3d','#8a7551','#504734']
+  grass:['#708953','#a19757','#507d52','#b1a269'],
+  saplings:['#477b52','#718e61','#a4a773','#3a6e57'],
+  deadwood:['#6d5640','#594a39','#957955','#535042']
  };
+ const coolShade=new THREE.Color('#38654e');
  function add(kind,geometry){
   const rows=layout[kind],mesh=new THREE.InstancedMesh(geometry,
    new THREE.MeshStandardMaterial({color:'#ffffff',
@@ -215,9 +216,10 @@ export function createForestGroundLife(THREE,{scene,radius,heightAt}){
    const size=p.size;
    dummy.scale.set(size,kind==='deadwood'?1:size,size);
    dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
-   let palette=tints[kind][Math.min(3,Math.floor(p.variation*4))];
-   if(kind==='grass'&&p.shade>.52)palette='#3e704a';
-   mesh.setColorAt(i,tint.set(palette));
+   const palette=tints[kind][Math.min(3,Math.floor(p.variation*4))];
+   tint.set(palette);
+   if(kind==='grass')tint.lerp(coolShade,Math.min(.67,(p.shade||0)*.91));
+   mesh.setColorAt(i,tint);
   }
   mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
   items.push({kind,mesh,total:rows.length});

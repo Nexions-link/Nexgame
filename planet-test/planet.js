@@ -19,14 +19,14 @@ import {createForestAtmosphere} from './forest-atmosphere.js?v=3';
 import {r2LightingProfile} from './r2-lighting.js?v=1';
 import {createSphericalDaylightRig} from './spherical-daylight.js?v=2';
 import {createForestFloor} from './forest-floor.js?v=4';
-import {createForestGroundLife} from './forest-ground-life.js?v=6';
-import {createForestUnderstory} from './forest-understory.js?v=5';
+import {createForestGroundLife} from './forest-ground-life.js?v=64670';
+import {createForestUnderstory} from './forest-understory.js?v=64670';
 import {createForestWildflowers} from './forest-wildflowers.js?v=1';
-import {createForestGroundTexture,forestTextureMask} from './forest-ground-texture.js?v=10';
+import {createForestGroundTexture,forestTextureMask} from './forest-ground-texture.js?v=64670';
 import {createR2MaterialMaps} from './r2-materials.js?v=1';
 import {createSurfaceMicrodetail} from './surface-microdetail.js?v=64609';
 import {createForestCanopyShadows} from './forest-canopy-shadows.js?v=1';
-import {createForestTerrainAtlas} from './forest-terrain-atlas.js?v=3';
+import {createForestTerrainAtlas} from './forest-terrain-atlas.js?v=64670';
 import {createSoilScatter} from './soil-scatter.js?v=64609';
 import {createRoadsideDetails} from './roadside-details.js?v=2';
 import {createForestEcology} from './forest-ecology.js?v=10';
@@ -48,7 +48,7 @@ import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?
 import {sampleChargeMotion,chargeTravelHeading,easeChargeHeading} from './charge-motion.js?v=1';
 import {sampleSphericalFooting} from './foot-placement.js?v=2';
 import {GRAPHICS_PRESETS,resolveGraphicsPreset,effectivePixelRatio,graphicsDensity} from './graphics-quality.js?v=2';
-import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64658';
+import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64670';
 initStartZoneMath(THREE);
 
 // Independent pointer streams for joystick, UI buttons and camera gestures.

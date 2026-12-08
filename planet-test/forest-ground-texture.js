@@ -1,5 +1,6 @@
 // Safe P2.3.8-B: baked sRGB texture for the existing sphere material.
 // No WebGL shader overrides, extra meshes, height changes or colliders.
+import {paintForestRoute} from './forest-route-paint.js?v=64670';
 import {forestTrailLatitude} from './whispering-forest.js';
 import {r2ForestGrade} from './r2-materials.js?v=1';
 import {paintForestGround} from './art-world-grade.js?v=1';
@@ -163,9 +164,10 @@ export function forestGroundPixel(lon,lat,{r2=false,art=false}={}){
  const detailedFloor=art?paintWoodlandLitter(granularFloor,{
   forestBlend,roadDistance:road.dist,canopy,patch,wet,fine,cross,grit,dry
  }):granularFloor;
- return [Math.round(mix(255,clamp(detailedFloor[0]/255)*255,mask)),
-  Math.round(mix(255,clamp(detailedFloor[1]/255)*255,mask)),
-  Math.round(mix(255,clamp(detailedFloor[2]/255)*255,mask)),255];
+ const route=art?paintForestRoute(detailedFloor,{lon,road,patch,medium,dry,wet,broad,fine,cross,canopy}):detailedFloor;
+ return [Math.round(mix(255,clamp(route[0]/255)*255,mask)),
+  Math.round(mix(255,clamp(route[1]/255)*255,mask)),
+  Math.round(mix(255,clamp(route[2]/255)*255,mask)),255];
 }
 // The tile has an irregular geometric edge. Feather its outermost
 // existing texels to the EXACT neighbouring globe texture colour; the
