@@ -136,3 +136,27 @@ test('reading expedition evidence is local and stays open through verified progr
  assert.equal(h.cls('ngw-journal-archive').hidden,true);
  assert.equal(body.children.length,0);
 });
+
+test('compact list and detail keep the section, tracking and selected-row focus',()=>{
+ const h=setup(),root=h.journal.render(h.body,model());
+ const back=h.cls('ngw-journal-back'),detail=h.cls('ngw-journal-detail');
+ back.getClientRects=()=>root.classList.contains('is-compact-detail')?[{}]:[];
+ assert.equal(root.classList.contains('is-compact-detail'),false);
+ h.quest('gather-1').click();
+ assert.equal(document.activeElement,detail);
+ assert.equal(root.classList.contains('is-compact-detail'),true);
+ h.cls('ngw-journal-compact-track').click();
+ assert.deepEqual(h.actions.at(-1),['track','gather-1']);
+ h.journal.render(h.body,model([{...mentor},{...gather,progress:'3 / 4'}],['gather-1']));
+ assert.equal(root.classList.contains('is-compact-detail'),true);
+ assert.equal(h.cls('ngw-journal-compact-track').textContent,'Не отслеживать');
+ back.click();
+ assert.equal(root.classList.contains('is-compact-detail'),false);
+ assert.equal(document.activeElement,h.quest('gather-1'));
+ h.quest('gather-1').click();
+ h.journal.render(h.body,model([mentor]));
+ assert.equal(root.classList.contains('is-compact-detail'),false);
+ assert.equal(document.activeElement,h.quest('1'));
+ h.quest('1').click();h.journal.start();
+ assert.equal(root.classList.contains('is-compact-detail'),false);
+});

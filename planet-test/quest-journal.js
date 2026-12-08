@@ -3,6 +3,7 @@ import {drawDutyWatchMap} from './duty-watch-map.js?v=64665';
 // Original parchment journal. Selection and pane scroll are presentation state;
 // accepting, completing and rewarding quests remain with the existing world rules.
 const TABS={current:'Текущие',available:'Доступные',completed:'Выполненные'};
+const SHORT_TABS={current:'Текущие',available:'Доступно',completed:'Сданные'};
 const keyOf=entry=>String(entry.id);
 const routeOf=entry=>entry.routeId||keyOf(entry);
 const groupOf=entry=>entry.region||'Начальные земли';
@@ -16,10 +17,13 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
  const tabs=make('div','planet-journal-tabs ngw-journal-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Разделы журнала');
  const tabNodes=new Map();
  for(const [id,label] of Object.entries(TABS)){
-  const button=make('button','choice',label);button.type='button';button.dataset.journalTab=id;button.id='ngwJournalTab-'+id;
+  const button=make('button','choice');button.type='button';button.dataset.journalTab=id;button.id='ngwJournalTab-'+id;
+  button.append(make('span','ngw-journal-tab-long',label),make('span','ngw-journal-tab-short',SHORT_TABS[id]));
+  button.setAttribute('aria-label',label);
   button.setAttribute('role','tab');button.setAttribute('aria-controls','ngwJournalPages');
   button.addEventListener('click',()=>onTab(id));tabNodes.set(id,button);tabs.append(button);
  }
+ const back=make('button','ngw-journal-back','‹ К списку');back.type='button';
  const columns=make('div','ngw-journal-columns');columns.id='ngwJournalPages';
  columns.setAttribute('role','tabpanel');
  const sidebar=make('section','ngw-journal-sidebar');sidebar.setAttribute('aria-label','Список заданий');
@@ -44,18 +48,35 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
  archiveToggle.setAttribute('aria-controls','ngwJournalArchiveBody');
  const archiveBody=make('div','ngw-journal-archive-body');archiveBody.id='ngwJournalArchiveBody';archiveBody.hidden=true;
  archive.append(archiveToggle,archiveBody);
- detail.append(detailCategory,heading,status,descriptionTitle,description,archive,objectiveTitle,objective,progress,giver,rewardsTitle,rewards);
+ const compactTrack=make('button','ngw-journal-compact-track');compactTrack.type='button';compactTrack.hidden=true;
+ detail.append(detailCategory,heading,status,compactTrack,descriptionTitle,description,archive,objectiveTitle,objective,progress,giver,rewardsTitle,rewards);
  const footer=make('div','ngw-journal-footer');
  const track=make('button','wow-button ngw-journal-track');track.type='button';track.dataset.journalControl='track';
  const help=make('small','ngw-journal-help');
  const close=make('button','wow-button ngw-journal-close','Закрыть');close.type='button';close.dataset.journalControl='close';
  close.addEventListener('click',onClose);
- footer.append(track,help,close);columns.append(sidebar,detail);root.append(tabs,columns,footer);
+ footer.append(track,help,close);columns.append(sidebar,detail);root.append(tabs,back,columns,footer);
  let model={tab:'current',entries:[],trackedIds:[]},visible=[],rows=new Map(),groups=new Map(),listSignature='';
  const selected=new Map(),collapsed=new Map();
  const current=()=>visible.find(entry=>keyOf(entry)===selected.get(model.tab))||null;
  const collapsedHere=()=>collapsed.get(model.tab)||new Set();
  const focusNode=node=>node?.focus?.({preventScroll:true});
+ const compactIsVisible=()=>!!back.getClientRects?.().length;
+ function showList(restoreFocus=false){
+  if(!archiveBody.hidden)showArchive(false);
+  root.classList.remove('is-compact-detail');
+  if(restoreFocus){
+   focus();
+   // A touch release can give focus to the newly revealed tab under the
+   // finger. Restore the list selection once that event has finished.
+   const tab=model.tab,id=selected.get(tab);
+   doc.defaultView?.requestAnimationFrame?.(()=>{
+    if(isOpen()&&model.tab===tab&&selected.get(tab)===id&&
+       !root.classList.contains('is-compact-detail'))focus();
+   });
+  }
+ }
+ back.addEventListener('click',()=>showList(true));
  let archiveEntry=null,archiveSignature='',archiveScroll=0;
  function showArchive(show){
   if(show)archiveScroll=detail.scrollTop;
@@ -114,7 +135,7 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
    description.textContent=model.tab==='current'?'Поговори с жителями лагеря, чтобы получить новое задание.':
     model.tab==='completed'?'Здесь появятся задания после получения награды.':'Новые поручения открываются по мере путешествия.';
    objective.textContent='Выбери другой раздел журнала.';progress.textContent='';giver.textContent='';rewards.replaceChildren();rewards.dataset.signature='__empty__';
-   track.hidden=true;help.textContent='L / J — закрыть журнал';return;
+   track.hidden=true;compactTrack.hidden=true;help.textContent='L / J — закрыть журнал';return;
   }
   detailCategory.textContent=entry.chain||groupOf(entry);
   heading.textContent=entry.title;
@@ -139,6 +160,8 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
   track.hidden=entry.status!=='current'||!entry.trackable;
   track.textContent=tracked?'Не отслеживать':'Отслеживать задание';
   track.setAttribute('aria-pressed',String(!!tracked));
+  compactTrack.hidden=track.hidden;compactTrack.textContent=track.textContent;
+  compactTrack.setAttribute('aria-pressed',String(!!tracked));
   help.textContent=entry.status==='current'?`Отслеживается ${model.trackedIds.length} / 3 · Shift + щелчок по заданию`:
    entry.status==='available'?'Поговори с указанным персонажем, чтобы принять задание.':
    entry.status==='locked'?entry.progress:'Награда за это задание уже получена.';
@@ -148,7 +171,8 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
   const changed=selected.get(model.tab)!==id;selected.set(model.tab,id);paintDetail();
   if(changed)detail.scrollTop=0;
  }
- track.addEventListener('click',()=>{const entry=current();if(entry?.trackable&&entry.status==='current')onTrack(routeOf(entry));});
+ const toggleTracking=()=>{const entry=current();if(entry?.trackable&&entry.status==='current')onTrack(routeOf(entry));};
+ for(const button of [track,compactTrack])button.addEventListener('click',toggleTracking);
  function rebuildList(){
   const scroll=list.scrollTop;list.replaceChildren();rows=new Map();groups=new Map();
   const grouped=new Map();for(const entry of visible){const group=groupOf(entry);if(!grouped.has(group))grouped.set(group,[]);grouped.get(group).push(entry);}
@@ -169,7 +193,16 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
     const title=make('span','ngw-journal-row-title');
     const level=make('span','ngw-journal-level');
     button.append(glyph,title,level);
-    button.addEventListener('click',event=>{select(id);if(event.shiftKey&&entry.status==='current'&&entry.trackable)onTrack(routeOf(entry));});
+    button.addEventListener('click',event=>{
+     select(id);
+     if(event.shiftKey&&entry.status==='current'&&entry.trackable)onTrack(routeOf(entry));
+     else{
+      root.classList.add('is-compact-detail');
+      if(compactIsVisible()){
+       detail.scrollTop=0;focusNode(detail);
+      }
+     }
+    });
     row.append(button);let pin=null;
     if(entry.status==='current'&&entry.trackable){
      pin=make('button','ngw-journal-row-track');pin.type='button';pin.dataset.journalPin=id;
@@ -185,10 +218,15 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
   const listHadFocus=[...rows.values()].some(row=>row.select===active||row.track===active)||
    [...groups.values()].some(group=>group.title===active);
   const priorQuest=active?.dataset?.journalQuest,priorPin=active?.dataset?.journalPin,priorGroup=active?.dataset?.journalGroup;
-  if(model.tab!==next.tab){list.scrollTop=0;detail.scrollTop=0;}
+  if(model.tab!==next.tab){showList();list.scrollTop=0;detail.scrollTop=0;}
   model=next;
   visible=model.entries.filter(entry=>entry.status===model.tab||(model.tab==='available'&&entry.status==='locked'));
-  if(!visible.some(entry=>keyOf(entry)===selected.get(model.tab)))selected.set(model.tab,visible.length?keyOf(visible[0]):null);
+  const selectionRemoved=!visible.some(entry=>keyOf(entry)===selected.get(model.tab));
+  const compactDetailHadFocus=selectionRemoved&&compactIsVisible()&&(active===back||active===detail||detail.contains?.(active));
+  if(selectionRemoved){
+   showList();
+   selected.set(model.tab,visible.length?keyOf(visible[0]):null);
+  }
   if(body.querySelector?.('.ngw-journal')!==root)body.append(root);
   for(const [id,tab] of tabNodes){
    tab.setAttribute('aria-selected',String(id===model.tab));tab.tabIndex=id===model.tab?0:-1;
@@ -207,6 +245,7 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
    row.select.classList.toggle('is-locked',entry.status==='locked');
   }
   paintDetail();
+  if(compactDetailHadFocus)focus();
   if(changedList&&listHadFocus){
    const id=priorQuest||priorPin||selected.get(model.tab),entry=visible.find(item=>keyOf(item)===id);
    if(entry&&collapsedHere().has(groupOf(entry)))focusNode(groups.get(groupOf(entry))?.title);
@@ -250,10 +289,11 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
  doc.addEventListener?.('keydown',keyboard,true);
  function focus(){
   if(!archiveBody.hidden){focusNode(archiveToggle);return;}
+  if(compactIsVisible()){focusNode(detail);return;}
   const entry=current();
   focusNode(entry&&collapsedHere().has(groupOf(entry))?groups.get(groupOf(entry))?.title:
    rows.get(selected.get(model.tab))?.select||tabNodes.get(model.tab));
  }
- return {render,focus,
+ return {render,focus,start:()=>showList(),
   get selectedId(){return selected.get(model.tab)||null;}};
 }
