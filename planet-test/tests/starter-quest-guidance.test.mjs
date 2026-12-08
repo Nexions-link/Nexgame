@@ -96,7 +96,7 @@ test('relogged herbalist stage two without acceptance is available, not accident
    bandit:{stage:0,kills:0},banditWeapons:{stage:0},banditChief:{stage:0}}};
  const h=harness({authenticatedProfile:p});
  h.get('journal').click();
- const buttons=descendants(h.get('mbody')).filter(x=>x.textContent==='Доступные');
+ const buttons=descendants(h.get('mbody')).filter(x=>x.dataset?.journalTab==='available');
  buttons[0].click();
  const gather=descendants(h.get('mbody')).find(x=>x.dataset?.journalQuest==='gather-2');
  assert.ok(gather,'the available quest is listed independently from accepted quests');

@@ -174,7 +174,7 @@
  }
  .ngw-journal-tab-long{display:none}
  .ngw-journal-tab-short{display:inline}
- #modal.quest-dock[data-kind="quests"] #mbody .ngw-journal-columns{
+ #modal.quest-dock[data-kind="quests"] #mbody .ngw-journal .ngw-journal-columns{
   grid-template-columns:minmax(0,1fr);margin:0 6px 6px;
  }
  #modal.quest-dock #mbody .ngw-journal-sidebar{border:0}
