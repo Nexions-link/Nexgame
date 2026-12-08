@@ -17,29 +17,31 @@ function oldPixel(lon,lat,c){
 function hash(x,y){let h=Math.imul(x,374761393)^Math.imul(y,668265263);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;}
 function detailedSoil(rgb,lon,lat){
  const x=261*lon*Math.cos(lat),z=261*lat,road=forestRoadProfile(lon,lat);
- // Sparse embedded gravel and flattened leaf flakes, at actual metre scale.
- // Individual flecks span several atlas texels rather than unstable single-pixel noise.
- const cx=Math.floor(x/.92),cy=Math.floor(z/.92),seed=hash(cx,cy);
- const dx=x/.92-cx-(.2+.6*hash(cx+7,cy)),dy=z/.92-cy-(.2+.6*hash(cx,cy+9));
+ // Layer metre-sized material forms over the shared base. Stable sizes mean
+ // marks remain readable in portrait view, not a screen-full of small noise.
+ const step=.84,cx=Math.floor(x/step),cy=Math.floor(z/step),seed=hash(cx,cy);
+ const dx=x/step-cx-(.24+.52*hash(cx+7,cy)),dy=z/step-cy-(.24+.52*hash(cx,cy+9));
  const angle=hash(cx+2,cy+3)*Math.PI*2;
  const a=dx*Math.cos(angle)+dy*Math.sin(angle),c=dy*Math.cos(angle)-dx*Math.sin(angle);
- const chip=(1-smooth(.12,.25,Math.hypot(a,c*1.7)))*(seed>.72?1:0);
- const pore=(1-smooth(.08,.19,Math.hypot(dx,dy)))*(seed<.15?1:0);
- // Broken leaves show a curved central fold and a darker edge. The
- // coloured clusters stay off the existing path and away from the meadow.
- const offPath=smooth(5.8,9.3,road.dist)*smooth(.60,.71,lon);
- const folded=c+.24*a*a;
- const leaflet=1-smooth(.15,.29,Math.hypot(a,folded*1.95));
- const vein=1-smooth(.02,.07,Math.abs(folded));
- const leaf=leaflet*(seed>.35&&seed<.62?1:0)*offPath;
- const palette=seed<.46?[40,16,-1]:[31,24,7];
- const oldLeaf=(1-smooth(.14,.29,Math.hypot(a,c*2.2)))*
-  (seed>.42&&seed<.59?1:0)*(1-road.wear)*(1-offPath);
- const leaves=palette.map((value,i)=>value*(.58+.42*vein)*leaf+oldLeaf*[22,8,-5][i]);
- const grain=(hash(Math.floor(x*6),Math.floor(z*6))-.5)*5;
- const strength=smooth(.36,.55,lon);
+ const embedded=seed>.70?1:0,slateSize=.19+.12*hash(cx+16,cy-7);
+ const slate=(1-smooth(slateSize*.55,slateSize,Math.hypot(a,c*1.72)))*embedded;
+ const slateEdge=(1-smooth(slateSize*.52,slateSize*.96,Math.hypot(a-.06,(c+.08)*1.61)))*embedded;
+ const crumb=(1-smooth(.11,.24,Math.hypot(a+.09,c-.06)))*(seed<.18?1:0);
+ const verge=smooth(2.2,6.8,road.dist);
+ const woodland=smooth(.47,.80,lon);
+ // Two skewed oak/beech leaf silhouettes, with a folded central vein.
+ const bend=c+.61*a*a+.03*a;
+ const leafMask=1-smooth(.085,.18,Math.abs(bend)*1.18+Math.abs(a)*.37);
+ const leafTip=1-smooth(.28,.39,Math.abs(a));
+ const leaf=leafMask*leafTip*(seed>.26&&seed<.70?1:0)*verge;
+ const vein=1-smooth(.025,.069,Math.abs(bend));
+ const turn=hash(cx+17,cy+6),leafTint=turn<.43?[55,24,1]:[42,35,13];
+ const flattened=(1-smooth(.11,.24,Math.hypot(a*1.8,bend+.04)))*verge;
+ const lace=woodland*(.5+.5*hash(Math.floor(x*.2),Math.floor(z*.2)));
+ const strength=smooth(.34,.48,lon)*(1-smooth(1.38,1.50,lon));
  return rgb.map((v,i)=>i===3?255:Math.max(0,Math.min(255,v+strength*(
-  chip*[28,25,19][i]*(.4+.6*road.wear)-pore*13+leaves[i]+grain))));
+  slate*[33,32,28][i]*(.35+.65*road.wear)-slateEdge*16-crumb*14+
+  leafTint[i]*leaf*(.50+.32*vein+.30*lace)-flattened*leaf*11))));
 }
 const canvas=createCanvas(b.width,b.height),ctx=canvas.getContext('2d');
 const image=ctx.createImageData(b.width,b.height);
@@ -61,8 +63,8 @@ for(let y=0;y<b.height;y++)for(let x=0;x<b.width;x++){
  image.data[i+3]=255;
 }
 ctx.putImageData(image,0,0);
-const out=new URL('../planet-test/assets/terrain/forest-ground-v64616.webp',import.meta.url);
-writeFileSync(out,canvas.toBuffer('image/webp',89));
+const out=new URL('../planet-test/assets/terrain/forest-ground-v64670.webp',import.meta.url);
+writeFileSync(out,canvas.toBuffer('image/webp',85));
 console.log('Baked local forest atlas',b.width,b.height,
  'rocks',propContact.anchors.filter(p=>p.kind==='rock').length,
  'shrubs',propContact.anchors.filter(p=>p.kind==='shrub').length);

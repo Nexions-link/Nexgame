@@ -142,10 +142,10 @@ export function createForestUnderstory(THREE,{scene,radius,heightAt}){
  const tilt=new THREE.Quaternion(),turn=new THREE.Quaternion(),
   dummy=new THREE.Object3D(),tint=new THREE.Color();
  const palettes={
-  ferns:['#527e4b','#31674d','#91a868','#497e54'],
-  leaves:['#866547','#66533d','#ae8659','#857047'],
-  boulders:['#6b7169','#6d7769','#5a6864','#787f74'],
-  ivy:['#3c6846','#5b8653','#386149','#7b9962']
+  ferns:['#5f8954','#3e725a','#a7ac6e','#538962'],
+  leaves:['#9f744d','#75583e','#c19458','#997646'],
+  boulders:['#767f71','#788370','#626c64','#8a8975'],
+  ivy:['#456c48','#668858','#3c6454','#889b65']
  };
  const deepFernTint=new THREE.Color('#37664b');
  const normalAt=p=>normal.set(Math.cos(p.lat)*Math.sin(p.lon),Math.sin(p.lat),

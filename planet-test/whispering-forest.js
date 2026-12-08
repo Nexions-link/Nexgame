@@ -1,5 +1,6 @@
 // P2.3.9: deterministic old-growth forest; only visible crowns evolve.
 // Rendering is client-only; quest rewards and player movement remain server-controlled.
+import {createScoutCanopy} from './scout-canvas-art.js?v=64670';
 import {createScoutCookpot} from './scout-cookpot.js?v=64669';
 import {makeForestCrownGeometry} from './forest-crown-geometry.js?v=6';
 import {createForestBarkTextures,forestBarkQuality} from './forest-bark-texture.js?v=3';
@@ -529,16 +530,23 @@ export function createWhisperingForest(THREE,{scene,radius,heightAt,r2Vegetation
   campRoot.add(m);return m;
  }
  function pole(x,y,z,rad,length){return mesh(new THREE.CylinderGeometry(rad*.85,rad,length,6),campWood,x,y,z)}
+ let canvasIndex=0;
  for(const p of FOREST_CAMP_PROPS){
   if(p.kind==='tent'){
    const {dx:x,dz:z,r}=p;
    // Recess the skirt into the ground: small local slopes cannot expose air
    // beneath the shelter, while its roof stays at the original eye-line.
    const short=mesh(new THREE.CylinderGeometry(r,r*.98,1.13,9),campSeams,x,.19,z);
-   const roof=mesh(new THREE.ConeGeometry(r,r*1.67,9),campHide,x,r*.835+.65,z);
-   short.rotation.y=roof.rotation.y=.26;
-   pole(x,r*.82,z,.14,r*1.92);
-   mesh(new THREE.BoxGeometry(r*.57,.95,.08),campSeams,x,.59,z+r*.92);
+   short.rotation.y=.26;
+   if(artRemaster){
+    const canopy=createScoutCanopy(THREE,r,canvasIndex++);
+    canopy.position.set(x,campGroundOffset(x,z),z);campRoot.add(canopy);
+   }else{
+    const roof=mesh(new THREE.ConeGeometry(r,r*1.67,9),campHide,x,r*.835+.65,z);
+    roof.rotation.y=.26;
+    pole(x,r*.82,z,.14,r*1.92);
+    mesh(new THREE.BoxGeometry(r*.57,.95,.08),campSeams,x,.59,z+r*.92);
+   }
   }
   if(p.kind==='table'){
    const {dx:x,dz:z}=p;
