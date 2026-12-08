@@ -396,7 +396,7 @@ try {
   // mode and portal first render should not bake a large microtexture at all.
   let surfaceMicrodetail=null,soilScatter=null;
   const canopyShadows=isPortalPreview?null:createForestCanopyShadows(THREE,{scene,radius:R,heightAt});
-  const whisperingForest=createWhisperingForest(THREE,{scene,radius:R,heightAt,r2Vegetation,artRemaster,portalPreview:isPortalPreview});
+  const whisperingForest=createWhisperingForest(THREE,{scene,radius:R,heightAt,r2Vegetation,artRemaster});
   const roadsideDetails=isPortalPreview?null:createRoadsideDetails(THREE,{scene,radius:R,heightAt,startRoute:ROUTES[1]});
   const forestEcology=isPortalPreview?null:createForestEcology(THREE,{scene,radius:R,heightAt});
   const forestLightPools=isPortalPreview?null:createForestLightPools(THREE,{scene,radius:R,heightAt,r2Lighting});

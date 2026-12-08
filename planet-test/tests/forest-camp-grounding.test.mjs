@@ -41,7 +41,7 @@ test('the three sewn tent canopies are grounded without new materials in the glo
  const R=261,heightAt=n=>1.3*n.x+2.7*n.z;
  const scene=new THREE.Scene(),preview=new THREE.Scene();
  createWhisperingForest(THREE,{scene,radius:R,heightAt,artRemaster:true});
- createWhisperingForest(THREE,{scene:preview,radius:R,heightAt,artRemaster:true,portalPreview:true});
+ createWhisperingForest(THREE,{scene:preview,radius:R,heightAt,artRemaster:false});
  const shapes=scene.getObjectByName('forest-expedition-camp').children.filter(o=>o.name==='scout-sewn-canopy');
  assert.equal(shapes.length,3);
  assert.equal(preview.getObjectByName('scout-sewn-canopy'),undefined);

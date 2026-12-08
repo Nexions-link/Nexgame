@@ -10,12 +10,12 @@ export function createScoutCanopy(THREE,r,index=0){
  const dark=new THREE.Color('#342f25'),linen=new THREE.Color('#d3bc8d'),rim=new THREE.Color('#69593e');
  const tint=new THREE.Color();
  const rings=[[.72,1],[1.22,.84],[1.82,.60],[2.30,.32],[2.58,.052]].map(
-  ([y,rho])=>[.65+(y-.72)*r*.85,rho]);
+  ([y,rho])=>[.79+(y-.72)*r*.80,rho]);
  function shape(i,j,dx=0){
   const [height,spread]=rings[j],a=i*tau/steps;
   const bulge=1-.065*Math.cos(a*6)-.012*Math.cos(a*3+index);
-  const rad=Math.min(r,(spread*bulge+dx)*r);
-  return [Math.sin(a)*rad,height+.047*Math.sin(3*a)*spread,Math.cos(a)*rad];
+  const rad=Math.min(r,(j===0?1:spread*bulge)*r)+dx*r;
+  return [Math.sin(a)*rad,height+.025*Math.sin(3*a)*spread*(j===0?0:1),Math.cos(a)*rad];
  }
  function tri(a,b,c,col){
   p.push(...a,...b,...c);colors.push(col.r,col.g,col.b,col.r,col.g,col.b,col.r,col.g,col.b);
@@ -33,8 +33,8 @@ export function createScoutCanopy(THREE,r,index=0){
   tri(shape(i,4),shape(j,4),[0,rings[4][0]+.095,0],rim);
   if(i%3===0){
    for(let k=0;k<4;k++){
-    quad(shape(i-.023,k,.002),shape(i+.023,k,.002),
-     shape(i+.021,k+1,.003),shape(i-.021,k+1,.003),rim);
+    quad(shape(i-.022,k,.014),shape(i+.022,k,.014),
+     shape(i+.020,k+1,.015),shape(i-.020,k+1,.015),rim);
    }
   }
   // Individually shaded lower stitched binding.

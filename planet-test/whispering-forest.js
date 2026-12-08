@@ -278,7 +278,7 @@ function fernGeometry(THREE){
  geo.computeVertexNormals();
  return geo;
 }
-export function createWhisperingForest(THREE,{scene,radius,heightAt,r2Vegetation=false,artRemaster=false,portalPreview=false}){
+export function createWhisperingForest(THREE,{scene,radius,heightAt,r2Vegetation=false,artRemaster=false}){
  const layout=createForestLayout(),canopy=forestCanopyDetailLayout(layout),
   groveTufts=artRemaster?forestGroveFoliageLayout(layout):[],
   up=new THREE.Vector3(0,1,0),normal=new THREE.Vector3();
@@ -538,7 +538,7 @@ export function createWhisperingForest(THREE,{scene,radius,heightAt,r2Vegetation
    // beneath the shelter, while its roof stays at the original eye-line.
    const short=mesh(new THREE.CylinderGeometry(r,r*.98,1.13,9),campSeams,x,.19,z);
    short.rotation.y=.26;
-   if(artRemaster&&!portalPreview){
+   if(artRemaster){
     const canopy=createScoutCanopy(THREE,r,canvasIndex++);
     canopy.position.set(x,campGroundOffset(x,z),z);campRoot.add(canopy);
    }else{
