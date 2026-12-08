@@ -15,7 +15,7 @@ import {renderCharacterSheet} from './character-sheet.js?v=64642';
 import {renderChiefRewardChoice} from './quest-reward-choice.js?v=1';
 import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64667';
 import {createQuestTracking} from './quest-tracking-state.js?v=64667';
-import {createQuestJournal} from './quest-journal.js?v=64665';
+import {createQuestJournal} from './quest-journal.js?v=64668';
 import {forestMoodAt} from './whispering-forest.js';
 import {createForestAmbience} from './forest-ambience.js?v=1';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,EXPEDITION_LEVEL,EXPEDITION_REWARD,readExpedition,expeditionJournal} from './expedition-quest.js?v=1';
@@ -1847,7 +1847,7 @@ function resetCreatureImpact(mob){
   const speaker=isQuestSpeaker(kind)?entities.find(entity=>isQuestSpeakerInReach(entity,kind,distance)):null;
   if(isQuestSpeaker(kind)&&!speaker)return;
   const openingJournal=kind==='quests'&&(modal.hidden||modal.dataset.kind!=='quests');
-  if(openingJournal)journalReturnFocus=document.activeElement;
+  if(openingJournal){journalReturnFocus=document.activeElement;questJournal.start();}
   const openingProfessions=kind==='professions'&&(modal.hidden||modal.dataset.kind!=='professions');
   if(openingProfessions){professionsReturnFocus=document.activeElement;professions.status('');}
   itemTooltip.hide();
