@@ -65,7 +65,16 @@ export function createQuestJournal({document:doc,onTab=()=>{},onTrack=()=>{},onC
  function showList(restoreFocus=false){
   if(!archiveBody.hidden)showArchive(false);
   root.classList.remove('is-compact-detail');
-  if(restoreFocus)focus();
+  if(restoreFocus){
+   focus();
+   // A touch release can give focus to the newly revealed tab under the
+   // finger. Restore the list selection once that event has finished.
+   const tab=model.tab,id=selected.get(tab);
+   doc.defaultView?.requestAnimationFrame?.(()=>{
+    if(isOpen()&&model.tab===tab&&selected.get(tab)===id&&
+       !root.classList.contains('is-compact-detail'))focus();
+   });
+  }
  }
  back.addEventListener('click',()=>showList(true));
  let archiveEntry=null,archiveSignature='',archiveScroll=0;
