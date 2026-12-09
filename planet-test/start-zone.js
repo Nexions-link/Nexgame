@@ -7,7 +7,7 @@ import {createLandscapeMap} from '../landscape.js?v=0.6.46.44';
 import {forestEntranceTilePixel} from './forest-ground-texture.js?v=64670';
 import {createR2MaterialMaps} from './r2-materials.js?v=1';
 import {forestLocalPoint,forestTrailLatitude} from './whispering-forest.js?v=21';
-import {createSphericalMeadow} from './sphere-meadow.js?v=6';
+import {createSphericalMeadow} from './sphere-meadow.js?v=64676';
 import {createVillageVisuals} from './village-visuals.js?v=2';
 import {createTaurenVisualDetails} from './tauren-visual-details.js?v=8';
 import {createTaurenFurLockGeometry,carveTaurenHornRadius} from './tauren-hero-sculpt.js?v=3';
@@ -21,6 +21,7 @@ import {LONGHOUSE,insideHouse,buildHearthHouse} from './hearth-house.js?v=10';
 import {remasterHearthRoof} from './hearth-house-roof-art.js?v=64674';
 import {applyHearthSurfacePaint} from './hearth-surface-paint.js?v=1';
 import {createTentCanopyGeometry,paintTentHide} from './tent-canopy-art.js?v=1';
+import {paintNaracheYardPixel,naracheYardGrassWear} from './narache-yard-art.js?v=64676';
 import {createNaracheTent} from './narache-tent-art.js?v=64675';
 import {createRoofTransparency,createSurfaceTransparency} from './roof-transparency.js?v=3';
 import {createHouseRat} from './house-rat.js?v=9';
@@ -320,6 +321,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  // shrubs), so keep the original experimental brush instance hidden.
  brush.count=0;brush.frustumCulled=false;scene.add(brush);
  const meadow=createSphericalMeadow(THREE,{scene,getRadius,toNormal:localToNormal,heightAt,r2Vegetation,artRemaster,
+  yardGrassWear:artRemaster?naracheYardGrassWear:null,
   accept:(x,z)=>Math.hypot(x,z)<69&&lakeRadius(x,z)>1.18&&pathWear(x,z)<.18&&
    (Math.abs(x+27)>12.8||Math.abs(z+2)>12.5)&&
    canWalkCamp(x,z,.5)});
@@ -381,8 +383,10 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   r2:r2Materials,art:artRemaster,naracheMeadow:artRemaster?{shore:LAKE}:null,
   surfacePaint:artRemaster?(x,z,pixel)=>{
    if(x>-8.8&&x<-3.2&&z>4.2&&z<9.8)return paintNaracheHearthGround(x,z,pixel);
-   if(Math.abs(x-LAKE.x)>LAKE.radiusX*1.35||Math.abs(z-LAKE.z)>LAKE.radiusZ*1.35)return pixel;
-   return paintLakeBankPixel(x,z,lakeRadius(x,z),pixel);
+   if(Math.abs(x-LAKE.x)>LAKE.radiusX*1.35||Math.abs(z-LAKE.z)>LAKE.radiusZ*1.35)return paintNaracheYardPixel(x,z,pixel);
+   const radius=lakeRadius(x,z);
+   return radius<=1.25?paintLakeBankPixel(x,z,radius,pixel):
+    paintNaracheYardPixel(x,z,pixel,smooth(1.25,1.35,radius));
   }:null,
   edgePaint:(x,z,pixel)=>forestEntranceTilePixel(x,z,pixel,{
    radius:getRadius(),r2:r2Materials,art:artRemaster})
