@@ -382,7 +382,10 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  const paintedMap=createLandscapeMap(THREE,routeSegments,1280,{
   r2:r2Materials,art:artRemaster,naracheMeadow:artRemaster?{shore:LAKE}:null,
   surfacePaint:artRemaster?(x,z,pixel)=>{
-   if(x>-8.8&&x<-3.2&&z>4.2&&z<9.8)return paintNaracheHearthGround(x,z,pixel);
+   if(x>-8.8&&x<-3.2&&z>4.2&&z<9.8){
+    const fromFire2=(x+6)*(x+6)+(z-7)*(z-7);
+    return paintNaracheHearthGround(x,z,paintNaracheYardPixel(x,z,pixel,smooth(.74**2,2.7**2,fromFire2)));
+   }
    if(Math.abs(x-LAKE.x)>LAKE.radiusX*1.35||Math.abs(z-LAKE.z)>LAKE.radiusZ*1.35)return paintNaracheYardPixel(x,z,pixel);
    const radius=lakeRadius(x,z);
    return radius<=1.25?paintLakeBankPixel(x,z,radius,pixel):
