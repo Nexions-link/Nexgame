@@ -21,6 +21,7 @@ import {LONGHOUSE,insideHouse,buildHearthHouse} from './hearth-house.js?v=10';
 import {remasterHearthRoof} from './hearth-house-roof-art.js?v=64674';
 import {applyHearthSurfacePaint} from './hearth-surface-paint.js?v=1';
 import {createTentCanopyGeometry,paintTentHide} from './tent-canopy-art.js?v=1';
+import {createNaracheTent} from './narache-tent-art.js?v=64675';
 import {createRoofTransparency,createSurfaceTransparency} from './roof-transparency.js?v=3';
 import {createHouseRat} from './house-rat.js?v=9';
 import {VALLEY_MESAS,VALLEY_ROCKS} from './planet-landmarks.js?v=1';
@@ -206,8 +207,13 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  const houseRat=createHouseRat(THREE,houseAnchor);
  longhouseRoofs.push(...longhouse.roofPlanes);
  shadowCasters.push(...longhouse.roofPlanes);
+ let naracheTentIndex=0;
  function tent(x,z,r,yaw){
   const g=anchor(x,z,yaw);g.name='camp-hide-tent';
+  if(artRemaster){
+   const {canvas,frame}=createNaracheTent(THREE,r,hideTexture,naracheTentIndex++);
+   g.add(canvas,frame);shadowCasters.push(canvas);return;
+  }
   const rim=cyl(g,hideDark,0,.24,0,r,r,.49,14);
   rim.name='camp-tent-rim';
   const cone=new THREE.Mesh(createTentCanopyGeometry(THREE,r),hide);cone.name='camp-tent-canopy';cone.position.y=r*.71;g.add(cone);shadowCasters.push(cone);
