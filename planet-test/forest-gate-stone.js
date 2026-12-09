@@ -69,10 +69,10 @@ export function createForestGateCliff(THREE,hand){
  return geometry;
 }
 
-export function createForestGateStoneBatch(THREE,material,count){
+export function createForestGateStoneBatch(THREE,material,count,extraBodies=null){
  const old=createValleyStoneGeometry(THREE,'base');
  const gate=FOREST_GATE_CLIFFS.map(id=>createForestGateCliff(THREE,id));
- const parts=Array.from({length:count},(_,i)=>gate[FOREST_GATE_CLIFFS.indexOf(i)]||old);
+ const parts=Array.from({length:count},(_,i)=>gate[FOREST_GATE_CLIFFS.indexOf(i)]||extraBodies?.get(i)||old);
  const offsets=[],indices=[],colors=[];
  let countVertices=0;
  for(const part of parts){
@@ -91,7 +91,7 @@ export function createForestGateStoneBatch(THREE,material,count){
  g.setIndex(indices);g.setAttribute('position',pos);g.setAttribute('normal',norm);
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  const mesh=new THREE.Mesh(g,material);mesh.frustumCulled=false;
- // Keep the 23 old stones exactly tinted while using the designed gate palette.
+ // Keep untouched bodies exactly tinted beside the remastered sections.
  material.color.set(0xffffff);
  const v=new THREE.Vector3(),normalMatrix=new THREE.Matrix3();
  function setMatrixAt(i,matrix){
