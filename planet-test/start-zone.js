@@ -18,6 +18,7 @@ import {getTaurenSurfaceMaps} from './tauren-fur-textures.js?v=2';
 import {hornPathPoints,hornRadius} from './tauren-horn-profile.js?v=1';
 import {canWalkCamp} from './sphere-physics.js?v=14';
 import {LONGHOUSE,insideHouse,buildHearthHouse} from './hearth-house.js?v=10';
+import {remasterHearthRoof} from './hearth-house-roof-art.js?v=64674';
 import {applyHearthSurfacePaint} from './hearth-surface-paint.js?v=1';
 import {createTentCanopyGeometry,paintTentHide} from './tent-canopy-art.js?v=1';
 import {createRoofTransparency,createSurfaceTransparency} from './roof-transparency.js?v=3';
@@ -180,7 +181,8 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  const banditCampVisuals=createBanditCampVisuals(THREE,{anchor,shadowCasters});
  // Rebuilt longhouse: matching opaque physics and exterior roof layers.
  const houseAnchor=anchor(LONGHOUSE.x,LONGHOUSE.z,LONGHOUSE.yaw);
- const longhouse=buildHearthHouse(THREE,{root:houseAnchor,villageVisuals});
+ const longhouse=buildHearthHouse(THREE,{root:houseAnchor,villageVisuals:artRemaster?null:villageVisuals});
+ if(artRemaster)remasterHearthRoof(THREE,longhouse);
  applyHearthSurfacePaint(longhouse);
  const roofTransparency=createRoofTransparency(longhouse.roof,{indoorOpacity:.12,fadeSpeed:9});
  // Structural walls and attached hides fade, not the house floor or the
