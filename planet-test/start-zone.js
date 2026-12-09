@@ -21,6 +21,7 @@ import {LONGHOUSE,insideHouse,buildHearthHouse} from './hearth-house.js?v=10';
 import {remasterHearthRoof} from './hearth-house-roof-art.js?v=64674';
 import {applyHearthSurfacePaint} from './hearth-surface-paint.js?v=1';
 import {createTentCanopyGeometry,paintTentHide} from './tent-canopy-art.js?v=1';
+import {createNaracheTrees,NARACHE_TREE_ANCHORS} from './narache-tree-art.js?v=64677';
 import {paintNaracheYardPixel,naracheYardGrassWear} from './narache-yard-art.js?v=64676';
 import {createNaracheTent} from './narache-tent-art.js?v=64675';
 import {createRoofTransparency,createSurfaceTransparency} from './roof-transparency.js?v=3';
@@ -307,7 +308,9 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   shadowCasters.push(ell(g,leaf2,1.4,5,.2,2.1,.95,1.6));
   shadowCasters.push(ell(g,leaf,0,5.65,0,2.5,.85,1.8));
  }
- for(const [x,z,s] of [[-26,21,1.2],[54,35,1],[34,-26,.95],[-34,-30,1.15],[9,49,1.2],[-39,40,1.1],[51,25,1.3],[57,-21,.8],[-47,-7,1.1]])tree(x,z,s);
+ const naracheTrees=artRemaster?createNaracheTrees(THREE,{scene,getRadius,toNormal:localToNormal,heightAt}):null;
+ if(naracheTrees)shadowCasters.push(naracheTrees.crown);
+ else for(const [x,z,s] of NARACHE_TREE_ANCHORS)tree(x,z,s);
  // Grass and rocks approximate the distribution; the main game uses instancing.
  let seed=179311;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const brush=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),leaf2,175);
@@ -524,7 +527,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
    normals.setXYZ(k,ax/len,ay/len,az/len);
   }
   normals.needsUpdate=true;terrainGeo.computeBoundingSphere();
-  updateSurface(shore);updateSurface(water);updateSurface(shimmerGeometry);refreshAnchors();updateBrush();rebuildReeds();meadow.rebuild();rebuildStones();villageVisuals.rebuild();
+  updateSurface(shore);updateSurface(water);updateSurface(shimmerGeometry);refreshAnchors();updateBrush();rebuildReeds();meadow.rebuild();rebuildStones();villageVisuals.rebuild();naracheTrees?.rebuild();
  }
  rebuild();
  let shadowsEnabled=false,shimmerStrength=.30,r2VillageMaps=null;
