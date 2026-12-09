@@ -8,6 +8,26 @@ const Y=y=>(ORIGIN_Y-y)*SCALE;
 const X=x=>(x-ORIGIN_X)*SCALE;
 const Z=x=>(PROFILE_X-x)*SCALE;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const smooth=(a,b,x)=>{
+ const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);
+};
+// The sculpt and the colour grooves follow the same swept-lock coordinates.
+// Wrap around the skull smoothly at the forehead seam; keep detail above the
+// existing face and archery-contact region.
+const CROWN_BACK=[1072,1091,1108,1122,1130,1131,1128,1119,1106,1091,1087];
+function crownShape(y,a,s,c){
+ const crown=smooth(16,34,y)*(1-smooth(88,117,y));
+ const fan=a*9+1.30*s+(y-34)*(.049-.019*c+.029*s*s)+.24*Math.sin(2*a+.032*y);
+ const ridge=(.5+.5*Math.cos(fan))**2.8;
+ const cut=(.5+.5*Math.cos(3*a-.047*y))**2;
+ const line=60+45*(1-smooth(-.76,.42,c))+5*s+7*cut;
+ const coverage=1-smooth(line-7,line+4,y);
+ const offset=crown*coverage*(.001+ridge*(.010+.014*(1-smooth(43,83,y))));
+ const tuft=.028*(1-smooth(16,41,y))+
+  smooth(16,25,y)*(1-smooth(25,56,y))*(.008+.024*ridge)
+   *(.65+.35*Math.cos(a+.48));
+ return {offset,tuft};
+}
 const modelCache=new WeakMap();
 export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,npcStyle='scout',costume}={}){
  let cache=modelCache.get(THREE);
@@ -31,8 +51,8 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
  const root=new THREE.Group();root.name='flintwalker';scene.add(root);
  const joint=(p,n,x=0,y=0,z=0)=>{const j=new THREE.Group();j.name='flint-'+n;j.position.set(x,y,z);p.add(j);return j;};
  const photoMaterials=new Map();
- function material(fallback,sideStrength,tint,jacket,tailored){
-  const key=fallback+':'+sideStrength+':'+tint+':'+jacket+':'+tailored;
+ function material(fallback,sideStrength,tint,jacket,tailored,sculptedHead){
+  const key=fallback+':'+sideStrength+':'+tint+':'+jacket+':'+tailored+':'+sculptedHead;
   if(photoMaterials.has(key))return photoMaterials.get(key);
   const c=new THREE.Color(fallback);
   const m=new THREE.MeshStandardMaterial({map:source,color:tint,roughness:.92,emissive:tint,emissiveIntensity:.13});
@@ -41,7 +61,7 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
    shader.uniforms.flintBack={value:c};shader.uniforms.flintJacket={value:jacket?1:0};shader.uniforms.flintSideAmount={value:sideStrength};
    shader.vertexShader='attribute vec2 sideProjection; attribute vec2 projectionWeights; attribute vec2 clothCoord; varying vec2 vFlintCloth; varying vec2 vFlintSide; varying vec2 vFlintWeights;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvFlintSide=sideProjection;vFlintWeights=projectionWeights;vFlintCloth=clothCoord;');
-   shader.fragmentShader=(tailored?'#define NGW_TAILORED_CLOTH\nuniform float flintTailored;\n':'')+'uniform float flintJacket; varying vec2 vFlintCloth; varying vec2 vFlintSide; varying vec2 vFlintWeights; uniform vec3 flintBack; uniform float flintSideAmount;\n'+shader.fragmentShader;
+   shader.fragmentShader=(sculptedHead?'#define NGW_SCULPTED_HEAD\n':'')+(tailored?'#define NGW_TAILORED_CLOTH\nuniform float flintTailored;\n':'')+'uniform float flintJacket; varying vec2 vFlintCloth; varying vec2 vFlintSide; varying vec2 vFlintWeights; uniform vec3 flintBack; uniform float flintSideAmount;\n'+shader.fragmentShader;
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
     vec3 fwFront=texture2D(map,vMapUv).rgb;
     vec3 fwSide=texture2D(map,vFlintSide).rgb;
@@ -120,11 +140,35 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
     }
     #endif
     vec3 fwColor=mix(fwBase,fwFront,vFlintWeights.x);
+    #ifdef NGW_SCULPTED_HEAD
+    float a=6.2831853*vFlintCloth.x, y=vFlintCloth.y;
+    float s=sin(a), c=cos(a);
+    float wave=.5+.5*cos(3.*a-.047*y);
+    float line=60.+45.*(1.-smoothstep(-.76,.42,c))+5.*s+7.*wave*wave;
+    float locks=(.5+.5*cos(9.*a+1.30*s+(y-34.)*(.049-.019*c+.029*s*s)+.24*sin(2.*a+.032*y)));
+    float fiber=.5+.5*cos(39.*a+y*.36+sin(8.*a+.09*y));
+    float hair=1.-smoothstep(line-4.,line+2.,y);
+    float part=smoothstep(.57,.98,locks);
+    float warm=.87+.13*sin(3.*a+.04*y);
+    vec3 nape=vec3(.217,.113,.057)*(1.+.19*s+.18*smoothstep(103.,142.,y));
+    vec3 auburn=(vec3(.061,.026,.011)+vec3(.076,.040,.026)*locks*locks+
+      vec3(.085,.044,.020)*part*(.72+.28*fiber))*warm;
+    float forward=smoothstep(.23,.89,c);
+    fwColor=mix(fwColor,nape,(1.-smoothstep(-.50,.52,c))*(1.-hair));
+    fwColor=mix(fwColor,auburn,hair*(1.-forward*.77));
+    // Short, broken layers on the sides of the cheek, not a full face band.
+    float slab=smoothstep(.13,.46,c)*(1.-smoothstep(.83,.96,c));
+    float height=y+(1.-abs(s))*18.+1.9*sin(a*9.);
+    float edgeY=smoothstep(95.,99.,height)*(1.-smoothstep(122.,129.,height));
+    float stratum=.5+.5*cos((height+2.*s)*.80+1.8*cos(5.*a));
+    vec3 shale=mix(vec3(.100,.082,.062),vec3(.240,.208,.166),stratum);
+    fwColor=mix(fwColor,shale,slab*edgeY*.68);
+    #endif
     diffuseColor.rgb*=fwColor;
    `);
    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance*=fwColor;');
   };
-  m.customProgramCacheKey=()=> 'flint-concept-projection-v2'+(tailored?'-tailored':'');
+  m.customProgramCacheKey=()=> 'flint-concept-projection-v2'+(tailored?'-tailored':'')+(sculptedHead?'-sculpted-head':'');
   photoMaterials.set(key,m);return m;
  }
  // Rows: source image y, left/right in the front image, front/rear in the
@@ -133,12 +177,13 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
  root.updateMatrixWorld(true);
  function volume(p,name,rows,fallback,sideStrength,{sides=32,h=3,power=.84,frontTrim=.11,cleanSide=false}={}){
   const tint=palette?.[name==='head'?'hair':'cloth'],jacket=name==='jacket-and-cross-body-sash';
+  const sculptedHead=detail&&name==='head';
   const hips=name==='belt-and-trouser-hips';
   const bracer=name.startsWith('forearm-stone-plate-');
   const tailored=detail?(jacket?1:hips?2:/^trouser-(thigh|shin)-/.test(name)?3:
    bracer?(name.endsWith('--1')?4:5):0):0;
   const mat=material(fallback,sideStrength,
-   /jacket|sash|trouser|hips/.test(name)||name==='head'?tint??0xffffff:0xffffff,jacket,tailored);
+   /jacket|sash|trouser|hips/.test(name)||name==='head'?tint??0xffffff:0xffffff,jacket,tailored,sculptedHead);
   const draw=geo=>{
    const mesh=new THREE.Mesh(geo,mat);mesh.name='flint-'+name;mesh.castShadow=mesh.receiveShadow=true;p.add(mesh);
    return mesh;
@@ -151,24 +196,45 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
   const ring=[];
   for(let i=0;i<rows.length-1;i++)for(let k=0;k<h;k++){
    const t=k/h;
-   ring.push(rows[i].map((v,j)=>{
+   const row=rows[i].map((v,j)=>{
     const next=rows[i+1][j],a=rows[Math.max(0,i-1)][j],b=rows[Math.min(rows.length-1,i+2)][j];
     if(j===0)return v+(next-v)*t;
     const m=(next-a)*.40,n=(b-v)*.40,t2=t*t,t3=t2*t;
     const smoothed=(2*t3-3*t2+1)*v+(t3-2*t2+t)*m+(-2*t3+3*t2)*next+(t3-t2)*n;
     return clamp(smoothed,Math.min(v,next)-4,Math.max(v,next)+4);
-   }));
+   });
+   if(sculptedHead){
+    // Use Hermite depth rebuilt from the flatter nape profile. It does not
+    // inherit the old profile's alternating bulges along the vertical axis.
+    const a=CROWN_BACK[Math.max(0,i-1)], b=CROWN_BACK[Math.min(i+2,CROWN_BACK.length-1)];
+    const p0=CROWN_BACK[i],p1=CROWN_BACK[i+1],t2=t*t,t3=t2*t;
+    const m=(p1-a)*.39,n=(b-p0)*.39;
+    row.push((2*t3-3*t2+1)*p0+(t3-2*t2+t)*m+(-2*t3+3*t2)*p1+(t3-t2)*n);
+   }
+   ring.push(row);
   }
-  ring.push(rows.at(-1));
+  ring.push(sculptedHead?[...rows.at(-1),CROWN_BACK.at(-1)]:rows.at(-1));
   const pos=[],uv=[],sideUV=[],weights=[],cloth=[],indices=[];
   for(let q=0;q<ring.length;q++){
-   const [y,l,r,f,b]=ring[q];
+   const [y,l,r,f,b,smoothDepth]=ring[q];
    for(let j=0;j<=sides;j++){
     const a=2*Math.PI*j/sides,s=Math.sin(a),c=Math.cos(a);
     const sx=(l+r)/2+(r-l)/2*Math.sign(s)*Math.abs(s)**power;
     const px=(f+b)/2-(b-f)/2*Math.sign(c)*Math.abs(c)**power;
-    let fitX=0,fitZ=0;
-    if(tailored===1){
+    let fitX=0,fitY=0,fitZ=0;
+    if(sculptedHead){
+     const {offset,tuft}=crownShape(y,a,s,c);
+     // Keep the temple, eye, nose and jaw geometry in place.
+     const faceGuard=1-smooth(64,84,y)*smooth(.08,.51,c);
+     const crownX=(1-smooth(20,65,y))*.022*Math.sin(a+.39);
+     const temple=.026*smooth(38,59,y)*(1-smooth(63,84,y));
+     const dome=.037*smooth(16,27,y)*(1-smooth(29,57,y));
+     const peak=.017*(1-smooth(22,51,y))*(.4+.6*smooth(.0,.90,c));
+     fitY=tuft+peak-s*s*dome*.36;
+     fitX=s*(offset*faceGuard-temple-dome)+crownX;
+     fitZ=c*offset*faceGuard*(1-.82*smooth(.14,.65,c)*smooth(39,68,y))
+      +(b-smoothDepth)*SCALE*(1-smooth(-.75,.15,c));
+    }else if(tailored===1){
      const back=Math.max(0,-c);
      const waist=Math.exp(-(((y-403)/45)**2)),shoulder=Math.exp(-(((y-218)/31)**2));
      fitX=s*(.017*shoulder-.025*waist)*(.37+.63*back);
@@ -183,12 +249,18 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
      fitX=dir*exterior*taper*(.012+.020*layers);
      fitZ=Math.min(0,c)*exterior*taper*(.005+.014*layers);
     }
-    pos.push(X(sx)-jointWorld.x+fitX,Y(y)-jointWorld.y,Z(px)-jointWorld.z+fitZ);
+    if(sculptedHead&&q===0){
+     // The first ring meets at one point instead of leaving a hole at the
+     // parting. Duplicate UV vertices retain the same fan topology.
+     pos.push(X((l+r)*.5)-jointWorld.x+.011,Y(y)-jointWorld.y+.047,Z((f+b)*.5)-jointWorld.z);
+    }else{
+     pos.push(X(sx)-jointWorld.x+fitX,Y(y)-jointWorld.y+fitY,Z(px)-jointWorld.z+fitZ);
+    }
     const lo=l+(r-l)*frontTrim,hi=r-(r-l)*frontTrim,fl=f+(b-f)*.12,bh=b-(b-f)*.12;
     uv.push(clamp(sx,lo,hi)/1536,1-clamp(y,14,980)/1024);
     sideUV.push(clamp(px,fl,bh)/1536,1-clamp(y,14,980)/1024);
     const soft=(n)=>{n=clamp(n,0,1);return n*n*(3-2*n);};
-    cloth.push(j/sides,(y-168)/307);
+    cloth.push(j/sides,sculptedHead?y:(y-168)/307);
     weights.push(soft(jacket?(c-.10)/.68:(c+.12)/.77),(!cleanSide||y>=616?1:0)*soft((Math.abs(s)-.12)/.68)*(c<0?soft((c+.94)/.52):1));
     if(q<ring.length-1&&j<sides){
      const u=q*(sides+1)+j,v=u+sides+1;indices.push(u,v,u+1,u+1,v,v+1);
@@ -206,6 +278,12 @@ export function createFlintwalker(THREE,scene,{player=false,remotePlayer=false,n
   for(let q=0;q<ring.length;q++){
    const a=q*(sides+1),b=a+sides;n.fromBufferAttribute(normals,a).add(v.fromBufferAttribute(normals,b)).normalize();
    normals.setXYZ(a,n.x,n.y,n.z);normals.setXYZ(b,n.x,n.y,n.z);
+  }
+  if(sculptedHead){
+   n.set(0,0,0);
+   for(let j=0;j<sides;j++)n.add(v.fromBufferAttribute(normals,j));
+   n.normalize();
+   for(let j=0;j<=sides;j++)normals.setXYZ(j,n.x,n.y,n.z);
   }
   geo.userData.actorShared=true;cache.geometry.set(cacheKey,geo);
   return draw(geo);

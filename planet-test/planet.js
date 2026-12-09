@@ -1,4 +1,4 @@
-import {createCharacterAvatar} from './character-avatar.js?v=64672';
+import {createCharacterAvatar} from './character-avatar.js?v=64673';
 import * as THREE from 'three';
 import {screenMoveVector,turnTowardsAngle} from '../movement-controls.js?v=0.3.7.0';
 import {readPlanetView,writePlanetView} from './world-save.js?v=3';
