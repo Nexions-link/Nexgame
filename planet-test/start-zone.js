@@ -28,7 +28,8 @@ import {createRoofTransparency,createSurfaceTransparency} from './roof-transpare
 import {createHouseRat} from './house-rat.js?v=9';
 import {VALLEY_MESAS,VALLEY_ROCKS} from './planet-landmarks.js?v=1';
 import {createValleyStoneGeometry} from './valley-stone-sculpt.js?v=1';
-import {createForestGateStoneBatch} from './forest-gate-stone.js?v=1';
+import {createForestGateStoneBatch} from './forest-gate-stone.js?v=64678';
+import {createNaracheValleyWall,NARACHE_VALLEY_WALLS} from './narache-valley-art.js?v=64678';
 import {lakeSurfaceColor,paintLakeRipples,paintLakeBankPixel} from './lake-surface-paint.js?v=2';
 import {createNaracheHearth,paintNaracheHearthGround} from './narache-hearth-art.js?v=2';
 import {createLakeReedArt} from './lake-reed-art.js?v=1';
@@ -269,7 +270,8 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  // Only the mesa body uses this material; other village props retain their
  // original base colours and use the explicit white fallback above.
  rockDark.color.set('#9b8063');
- const gateBatch=artRemaster?createForestGateStoneBatch(THREE,rockDark,VALLEY_MESAS.length):null;
+ const valleyWalls=artRemaster?new Map(NARACHE_VALLEY_WALLS.map(id=>[id,createNaracheValleyWall(THREE,id)])):null;
+ const gateBatch=artRemaster?createForestGateStoneBatch(THREE,rockDark,VALLEY_MESAS.length,valleyWalls):null;
  const mesaBase=gateBatch?.mesh||new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'base'),rockDark,VALLEY_MESAS.length);
  const mesaCap=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'cap'),rockLight,VALLEY_MESAS.length);
  const mesaGrass=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'grass'),leaf,VALLEY_MESAS.length);
