@@ -45,6 +45,9 @@ test('the three sewn tent canopies are grounded without new materials in the glo
  const shapes=scene.getObjectByName('forest-expedition-camp').children.filter(o=>o.name==='scout-sewn-canopy');
  assert.equal(shapes.length,3);
  assert.equal(preview.getObjectByName('scout-sewn-canopy'),undefined);
+ const camp=scene.getObjectByName('forest-expedition-camp');
+ assert.equal(camp.children.filter(o=>o.geometry?.type==='CylinderGeometry'&&
+   FOREST_CAMP_PROPS.some(p=>p.kind==='tent'&&p.r===o.geometry.parameters.radiusTop)).length,0);
  for(const [i,t] of FOREST_CAMP_PROPS.filter(p=>p.kind==='tent').entries()){
   const m=shapes[i];
   assert.equal(m.position.x,t.dx);assert.equal(m.position.z,t.dz);
@@ -52,5 +55,7 @@ test('the three sewn tent canopies are grounded without new materials in the glo
   assert.ok(m.geometry.attributes.position.count/3<=300);
   m.geometry.computeBoundingBox();
   assert.ok(m.geometry.boundingBox.max.y<t.r*1.67+.66);
+  assert.ok(m.geometry.boundingBox.min.y<0,'the painted shell extends below local ground');
+  assert.ok(Math.abs(m.rotation.y-Math.atan2(-t.dx,-t.dz))<1e-10);
  }
 });

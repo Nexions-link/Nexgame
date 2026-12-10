@@ -64,7 +64,7 @@ test('R3 forest crown volumes change, not population, instanced draw calls or co
 test('new art goes into default online game rather than a diagnostic panel',()=>{
  const s=readFileSync(new URL('../planet.js',import.meta.url),'utf8');
  assert.match(s,/const artRemaster=!isPortalPreview/);
- assert.match(s,/createForestGroundTexture\(THREE,\{r2:r2Materials,art:artRemaster\}\)/);
+ assert.match(s,/createForestGroundTexture\(THREE,\{\s*r2:r2Materials,art:artRemaster,packed:artRemaster\s*\}\)/);
  assert.match(s,/createWhisperingForest\(THREE,\{scene,radius:R,heightAt,r2Vegetation,artRemaster\}\)/);
  assert.match(s,/createStartZone\(THREE,scene,\(\)=>R,heightAt,\{r2Materials,r2Vegetation,artRemaster\}\)/);
  assert.doesNotMatch(s,/createR3Editor|R3ScreenshotWizard/);

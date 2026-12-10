@@ -63,8 +63,8 @@ for(let y=0;y<b.height;y++)for(let x=0;x<b.width;x++){
  image.data[i+3]=255;
 }
 ctx.putImageData(image,0,0);
-const out=new URL('../planet-test/assets/terrain/forest-ground-v64670.webp',import.meta.url);
-writeFileSync(out,canvas.toBuffer('image/webp',85));
+const out=new URL('../planet-test/assets/terrain/forest-ground-v64683.webp',import.meta.url);
+writeFileSync(out,canvas.toBuffer('image/webp',84));
 console.log('Baked local forest atlas',b.width,b.height,
  'rocks',propContact.anchors.filter(p=>p.kind==='rock').length,
  'shrubs',propContact.anchors.filter(p=>p.kind==='shrub').length);

@@ -29,7 +29,7 @@ export function createForestTerrainAtlas(THREE,{geometry,material,renderer}){
  const stats=partitionForestTerrain(THREE,geometry);
  let ready=false,enabled=true,relief=null,sourceRelief=null;
  const texture=new THREE.TextureLoader().load(
-  new URL('./assets/terrain/forest-ground-v64670.webp?v=64670',import.meta.url).href,
+  new URL('./assets/terrain/forest-ground-v64683.webp?v=64683',import.meta.url).href,
   ()=>{ready=true;applyMap();},undefined,
   ()=>{console.warn('Forest atlas unavailable: original opaque ground retained');});
  texture.colorSpace=THREE.SRGBColorSpace;

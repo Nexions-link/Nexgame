@@ -13,8 +13,8 @@ import {paintTrackedQuestOnMinimap,paintMinimapPlaces,paintTrackedQuestDestinati
 import {QUEST_GIVERS,trackedQuestMap} from './starter-quest-guidance.js?v=64669';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,readExpedition} from './expedition-quest.js?v=1';
 import {sphericalSlideStep} from './sphere-slide.js?v=1';
-import {forestTrailLatitude,forestLocalPoint,FOREST_ENTRANCE_LONGITUDE,FOREST_TRAIL_END} from './whispering-forest.js?v=64670';
-import {createWhisperingForest,forestMoodAt} from './whispering-forest.js?v=64670';
+import {forestTrailLatitude,forestLocalPoint,FOREST_ENTRANCE_LONGITUDE,FOREST_TRAIL_END} from './whispering-forest.js?v=64683';
+import {createWhisperingForest,forestMoodAt} from './whispering-forest.js?v=64683';
 import {createForestAtmosphere} from './forest-atmosphere.js?v=64671';
 import {r2LightingProfile} from './r2-lighting.js?v=1';
 import {createSphericalDaylightRig} from './spherical-daylight.js?v=2';
@@ -22,11 +22,13 @@ import {createForestFloor} from './forest-floor.js?v=4';
 import {createForestGroundLife} from './forest-ground-life.js?v=64670';
 import {createForestUnderstory} from './forest-understory.js?v=64670';
 import {createForestWildflowers} from './forest-wildflowers.js?v=1';
-import {createForestGroundTexture,forestTextureMask} from './forest-ground-texture.js?v=64670';
+import {createForestGroundTexture,forestTextureMask} from './forest-ground-texture.js?v=64683';
+import {buildPackedForestUV} from './forest-route-uv.js?v=64683';
+import {forestRouteAir} from './forest-route-composition.js?v=64683';
 import {createR2MaterialMaps} from './r2-materials.js?v=1';
 import {createSurfaceMicrodetail} from './surface-microdetail.js?v=64609';
 import {createForestCanopyShadows} from './forest-canopy-shadows.js?v=1';
-import {createForestTerrainAtlas} from './forest-terrain-atlas.js?v=64670';
+import {createForestTerrainAtlas} from './forest-terrain-atlas.js?v=64683';
 import {createSoilScatter} from './soil-scatter.js?v=64609';
 import {createRoadsideDetails} from './roadside-details.js?v=2';
 import {createForestEcology} from './forest-ecology.js?v=10';
@@ -206,6 +208,8 @@ try {
   const localFog=new THREE.Fog(skyDay,105,290);
   const forestFogColor=new THREE.Color('#536e68');
   const forestSkyColor=new THREE.Color('#8ba9a1');
+  const routeFogColor=new THREE.Color('#708277');
+  const routeSkyColor=new THREE.Color('#8a9e8c');
   // Fixed R2 palette allocations outside the frame loop. Original renderer
   // remains untouched whenever the optional atmospheric profile is off.
   const r2ForestFogColor=new THREE.Color('#829c8d');
@@ -232,7 +236,10 @@ try {
   const colorData = new Float32Array(pos.count * 3);
   const groundDirections = new Float32Array(pos.count * 3);
   // One baked texture on the existing opaque globe, never a replacement shader.
-  const groundTexture=isPortalPreview?null:createForestGroundTexture(THREE,{r2:r2Materials,art:artRemaster});
+  const groundTexture=isPortalPreview?null:createForestGroundTexture(THREE,{
+    r2:r2Materials,art:artRemaster,packed:artRemaster
+  });
+  if(groundTexture?.channel===2)buildPackedForestUV(THREE,groundGeo);
   const n0 = new THREE.Vector3();
   const neutralForest=new THREE.Color('#ffffff');
   for (let i = 0; i < pos.count; i++) {
@@ -1117,7 +1124,7 @@ try {
 
   const windowFocus=new THREE.Vector3();let hasWindowFocus=false;
   const clock = new THREE.Clock();
-  let elapsed = 0, uiClock = 0, introClock = 0, forestFogBlend=0, forestShadeBlend=0;
+  let elapsed = 0, uiClock = 0, introClock = 0, forestFogBlend=0, forestShadeBlend=0,routeAirBlend=0;
   let fpsSeconds=0,fpsFrames=0;
   function animate() {
     requestAnimationFrame(animate);
@@ -1142,6 +1149,9 @@ try {
     forestFogBlend+=(desiredForestFog-forestFogBlend)*Math.min(1,dt*1.3);
     const desiredShade=isPortalPreview?0:forestCanopyShadeAt(forestLongitude,forestLatitude);
     forestShadeBlend+=(desiredShade-forestShadeBlend)*Math.min(1,dt*1.15);
+    const routeAir=artRemaster&&!state.orbit&&forestLongitude>.429&&forestLongitude<.955
+      ?forestRouteAir(forestLongitude,(forestLatitude-forestTrailLatitude(forestLongitude))*R):0;
+    routeAirBlend+=(routeAir-routeAirBlend)*Math.min(1,dt*1.3);
     const fogProfile=GRAPHICS_PRESETS[qualityName];
     // Shade follows the traveller, not the whole globe. A clearing gradually
     // restores daylight; combat silhouettes remain legible at every preset.
@@ -1169,10 +1179,15 @@ try {
     localFog.color.copy(skyDay).lerp(
       r2Light?r2ForestFogColor:forestFogColor,
       r2Light?r2Light.fogBlend:forestFogBlend*(.58+.1*forestShadeBlend));
+    if(routeAirBlend>.001){
+      localFog.near*=1+.16*routeAirBlend;
+      localFog.far*=1+.11*routeAirBlend;
+      localFog.color.lerp(routeFogColor,.45*routeAirBlend);
+    }
     if(!state.orbit&&!isPortalPreview)
      scene.background=blendedForestSky.copy(skyDay).lerp(
       r2Light?r2ForestSkyColor:forestSkyColor,
-      r2Light?r2Light.skyBlend:forestFogBlend*(.62+.09*forestShadeBlend));
+      r2Light?r2Light.skyBlend:forestFogBlend*(.62+.09*forestShadeBlend)).lerp(routeSkyColor,.40*routeAirBlend);
     if(measureFrames&&rawDt>0&&rawDt<=.25){
       fpsFrames++;fpsSeconds+=rawDt;
     }else{fpsSeconds=0;fpsFrames=0;}
