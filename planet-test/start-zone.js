@@ -30,7 +30,7 @@ import {VALLEY_MESAS,VALLEY_ROCKS} from './planet-landmarks.js?v=1';
 import {createValleyStoneGeometry} from './valley-stone-sculpt.js?v=1';
 import {createForestGateStoneBatch} from './forest-gate-stone.js?v=64678';
 import {createNaracheValleyWall,NARACHE_VALLEY_WALLS} from './narache-valley-art.js?v=64678';
-import {lakeSurfaceColor,paintLakeRipples,paintLakeBankPixel} from './lake-surface-paint.js?v=64680';
+import {lakeSurfaceColor,paintLakeRipples,paintLakeBankPixel,NARACHE_BANK_PAINT_OUTER_RADIUS} from './lake-surface-paint.js?v=64680';
 import {createNaracheHearth,paintNaracheHearthGround} from './narache-hearth-art.js?v=2';
 import {createLakeReedArt} from './lake-reed-art.js?v=1';
 import {createBanditCampVisuals} from './bandit-camp-visuals.js?v=3';
@@ -393,8 +393,8 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
    }
    if(Math.abs(x-LAKE.x)>LAKE.radiusX*1.35||Math.abs(z-LAKE.z)>LAKE.radiusZ*1.35)return paintNaracheYardPixel(x,z,pixel);
    const radius=lakeRadius(x,z);
-   return radius<=1.29?paintLakeBankPixel(x,z,radius,pixel):
-    paintNaracheYardPixel(x,z,pixel,smooth(1.29,1.35,radius));
+   return radius<=NARACHE_BANK_PAINT_OUTER_RADIUS?paintLakeBankPixel(x,z,radius,pixel):
+    paintNaracheYardPixel(x,z,pixel,smooth(NARACHE_BANK_PAINT_OUTER_RADIUS,1.35,radius));
   }:null,
   edgePaint:(x,z,pixel)=>forestEntranceTilePixel(x,z,pixel,{
    radius:getRadius(),r2:r2Materials,art:artRemaster})

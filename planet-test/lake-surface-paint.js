@@ -95,27 +95,31 @@ export function paintLakeRipples(context,size=256,{art=false}={}){
 
 // Paint into the existing 1280px terrain map, never onto the water or an
 // extra overlay. These colours live in sRGB, the format of the ground canvas.
-const SHORE_WET=[70,80,65],SHORE_SAND=[150,124,83];
-const SHORE_SILT=[118,108,76],SHORE_FLATS=[181,163,120];
-const SHORE_STONE=[[112,114,106],[151,144,122],[181,166,135]];
+export const NARACHE_BANK_PAINT_OUTER_RADIUS=1.29;
+const SHORE_WET=[67,79,67],SHORE_SAND=[174,150,106];
+const SHORE_SILT=[128,115,81],SHORE_FLATS=[190,170,120];
+const SHORE_STONE=[[94,97,89],[145,145,129],[198,181,144]];
 
 export function paintLakeBankPixel(x,z,radius,base){
- if(radius>=1.29)return base;
+ if(radius>=NARACHE_BANK_PAINT_OUTER_RADIUS)return base;
  // Long headlands and shorter indentations vary the width of the bank.
  // Use world metres so pebble proportions stay the same as the sphere resizes.
  const reach=.62*Math.sin(x*.77+z*.51)+.38*Math.cos(x*.43-z*1.03);
  const tongues=.57*Math.cos(x*1.05-z*.73)+.43*Math.sin(x*1.67+z*.99);
- const radial=radius+reach*.037+tongues*.019;
- const meadow=smooth(1.043,1.237,radial);
+ const radial=radius+reach*.053+tongues*.027;
+ // Lock onto the base atlas before the last metre, even where an embayment
+ // extends the sand. The ease has zero slope at the end of each tongue.
+ const fringe=smooth(1.213,NARACHE_BANK_PAINT_OUTER_RADIUS,radius);
+ const meadow=1-(1-smooth(1.055,1.245,radial))*(1-fringe);
  if(meadow===1)return base;
 
  const silt=smooth(.933,1.043,radius+reach*.025+tongues*.012);
- const dry=smooth(1.006,1.17,radial);
+ const dry=smooth(.99,1.125,radial);
  const fleck=scatter(Math.imul(Math.floor(x*19),131071)^Math.floor(z*19))-.5;
  const sediment=Math.sin((radius+reach*.021)*68+1.35*tongues);
- const bars=smooth(.12,.83,sediment)*silt*(1-dry)*(.28+.26*reach+.18*tongues);
- const deposits=smooth(.31,.77,.41+.37*reach+.22*tongues)*
-  smooth(.967,1.021,radius)*(1-smooth(1.122,1.251,radius));
+ const bars=smooth(.12,.83,sediment)*silt*(1-dry)*(.38+.27*reach+.18*tongues);
+ const deposits=smooth(.20,.72,.44+.38*reach+.22*tongues)*
+  smooth(.962,1.012,radius)*(1-smooth(1.13,1.255,radius));
 
  // A stone gets a small contact shadow and a lighter, bevelled shoulder.
  // Sparse clustered cells with differing aspect and angle, not dots in rows.
@@ -129,10 +133,10 @@ export function paintLakeBankPixel(x,z,radius,base){
   const turn=scatter(id^0x364c)*Math.PI*2;
   const along=u*Math.cos(turn)+v*Math.sin(turn);
   const across=-u*Math.sin(turn)+v*Math.cos(turn);
-  const spread=.12+.21*pebble;
+  const spread=.14+.25*pebble;
   const bevel=Math.max(Math.abs(along),Math.abs(across)*1.46)*.68+
    Math.hypot(along,across)*.32;
-  stone=(1-smooth(spread*.68,spread,bevel))*(.50+.47*deposits);
+  stone=(1-smooth(spread*.68,spread,bevel))*(.60+.39*deposits);
   shadow=(1-smooth(spread*.75,spread*1.26,
    Math.hypot((u-.022)*.87,(v-.051)*1.14)))*(.23+.22*deposits);
   lit=clamp01(.60+(u+v)*1.85);

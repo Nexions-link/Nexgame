@@ -319,7 +319,7 @@ test('dry shore deposits stay localized, opaque and deterministic on both banks'
    assert.deepEqual(stones,visit(1.05));
    assert.ok(stones.every(v=>Number.isInteger(v)&&v>=0&&v<=255));
    assert.equal(stones[3],255);
-   assert.equal(visit(1.289),meadow);
+   closeColor(visit(1.289),meadow,1);
    assert.equal(visit(1.29),meadow);
    return luminance(stones);
   });
