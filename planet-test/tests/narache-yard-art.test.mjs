@@ -36,7 +36,7 @@ test('only the remaster uses the yard paint and samples grass once per instance'
  const source=readFileSync(new URL('../start-zone.js',import.meta.url),'utf8');
  assert.match(source,/yardGrassWear:artRemaster\?naracheYardGrassWear:null/);
  assert.match(source,/surfacePaint:artRemaster\?\(x,z,pixel\)=>\{/);
- assert.match(source,/return radius<=1\.25\?paintLakeBankPixel/);
+ assert.match(source,/return radius<=NARACHE_BANK_PAINT_OUTER_RADIUS\?paintLakeBankPixel/);
  assert.match(source,/return paintNaracheHearthGround\(x,z,paintNaracheYardPixel\(x,z,pixel,smooth\(\.74\*\*2,2\.7\*\*2,fromFire2\)\)\)/);
  const scatter=readFileSync(new URL('../sphere-meadow.js',import.meta.url),'utf8');
  assert.ok(scatter.indexOf('grassPoints.map(({x,z})=>yardGrassWear(x,z))')<scatter.indexOf('function rebuild'));
