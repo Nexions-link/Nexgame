@@ -9,14 +9,20 @@ export function dressCopperArrow(THREE,actor){
  const source=jacket.geometry;
  let outfit=cached.get(source);
  if(!outfit){
-  const pos=[],nor=[],col=[],indices=[];
+  const pos=[],nor=[],col=[],indices=[],uv=[],sideUV=[],weights=[],clothUV=[];
   const vec=v=>new THREE.Vector3(...v);
   const color=id=>new THREE.Color(id);
-  const ink=color(0x45473c),olive=color(0x696b50),seam=color(0x99805b);
+  const ink=color(0xc9c5b7),olive=color(0xf6edda),seam=color(0xffe6bd);
   const felt=color(0xac573d),feltDark=color(0x743c30),edge=color(0xc89361);
   const leather=color(0x694837),strap=color(0x805b3c),copper=color(0xd99558);
   const parchment=color(0xe4c995);
-  const add=(p,n,c)=>{pos.push(...p.toArray());nor.push(...n.toArray());col.push(c.r,c.g,c.b);};
+  const add=(p,n,c,k=-1)=>{
+   pos.push(...p.toArray());nor.push(...n.toArray());col.push(c.r,c.g,c.b);
+   for(const [name,out] of [['uv',uv],['sideProjection',sideUV],['projectionWeights',weights],['clothCoord',clothUV]]){
+    const attr=source.attributes[name];
+    out.push(k<0?(name==='projectionWeights'?-1:0):attr.getX(k),k<0?0:attr.getY(k));
+   }
+  };
   function tri(a,b,c,tone){
    const n=b.clone().sub(a).cross(c.clone().sub(a)).normalize();
    if(n.lengthSq()<.5)return;
@@ -32,11 +38,11 @@ export function dressCopperArrow(THREE,actor){
    const c=ink.clone().lerp(olive,folds);
    const hem=Math.min(Math.abs(v-.91+.018*Math.sin(a)),Math.abs(v-.98));
    const dart=Math.abs(Math.abs(u-.5)-(.12+.09*v));
-   if(hem<.034||dart<.03)c.lerp(seam,hem<.034?.58:.31);
+   if(hem<.034||dart<.03)c.lerp(seam,hem<.034?.42:.24);
    // Front and rear straps trace a continuous path over the same shoulder.
    const cross=v-(.48-.39*Math.sin(a)+.045*Math.cos(a));
-   if(Math.abs(cross)<.075)c.lerp(strap,Math.abs(cross)>.044?.77:.97);
-   add(new THREE.Vector3().fromBufferAttribute(position,k),new THREE.Vector3().fromBufferAttribute(normal,k),c);
+   if(Math.abs(cross)<.075&&Math.cos(a)<-.3)c.lerp(strap,Math.abs(cross)>.044?.16:.23);
+   add(new THREE.Vector3().fromBufferAttribute(position,k),new THREE.Vector3().fromBufferAttribute(normal,k),c,k);
   }
   indices.push(...source.index.array);
   let stride=2;
@@ -116,10 +122,34 @@ export function dressCopperArrow(THREE,actor){
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geometry.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geometry.setAttribute('sideProjection',new THREE.Float32BufferAttribute(sideUV,2));
+  geometry.setAttribute('projectionWeights',new THREE.Float32BufferAttribute(weights,2));
+  geometry.setAttribute('clothCoord',new THREE.Float32BufferAttribute(clothUV,2));
   geometry.setIndex(indices);
   geometry.computeBoundingSphere();
   geometry.userData.actorShared=true;
-  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.89});
+  // Keep the original painted seams and leather grain on the base jacket.
+  // Gear triangles carry a distinct mask and use baked colors only; both
+  // layers share the one draw and the atlas already used by the actor.
+  const baseMaterial=jacket.material;
+  const material=baseMaterial.clone();
+  material.vertexColors=true;
+  material.onBeforeCompile=(shader,renderer)=>{
+   baseMaterial.onBeforeCompile(shader,renderer);
+   const from='vec3 fwFront=texture2D(map,vMapUv).rgb;';
+   const to='diffuseColor.rgb*=fwColor;';
+   shader.fragmentShader=shader.fragmentShader
+    .replace(from,`vec3 fwColor=vec3(1.0); if(vFlintWeights.x>=0.0){
+    ${from}`)
+    .replace('vec3 fwColor=mix(fwBase,fwFront,vFlintWeights.x);','fwColor=mix(fwBase,fwFront,vFlintWeights.x);')
+    .replace(to,`}
+    ${to}`)
+    .replace('totalEmissiveRadiance*=fwColor;',
+     'totalEmissiveRadiance*=vFlintWeights.x>=0.0?fwColor:vec3(0.0);');
+  };
+  material.customProgramCacheKey=()=>baseMaterial.customProgramCacheKey()+'-copper-arrow';
+
   material.userData.actorShared=true;
   outfit={geometry,material};
   cached.set(source,outfit);
