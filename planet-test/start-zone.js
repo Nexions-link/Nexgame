@@ -31,6 +31,7 @@ import {VALLEY_MESAS,VALLEY_ROCKS} from './planet-landmarks.js?v=1';
 import {createValleyStoneGeometry} from './valley-stone-sculpt.js?v=1';
 import {createForestGateStoneBatch} from './forest-gate-stone.js?v=64678';
 import {createNaracheValleyWall,NARACHE_VALLEY_WALLS} from './narache-valley-art.js?v=64678';
+import {createNaracheLakeBluff,NARACHE_LAKE_BLUFFS} from './narache-lake-bluffs.js?v=64682';
 import {lakeSurfaceColor,paintLakeRipples,paintLakeBankPixel,NARACHE_BANK_PAINT_OUTER_RADIUS} from './lake-surface-paint.js?v=64680';
 import {createNaracheHearth,paintNaracheHearthGround} from './narache-hearth-art.js?v=2';
 import {createLakeReedArt} from './lake-reed-art.js?v=1';
@@ -273,10 +274,15 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  // original base colours and use the explicit white fallback above.
  rockDark.color.set('#9b8063');
  const valleyWalls=artRemaster?new Map(NARACHE_VALLEY_WALLS.map(id=>[id,createNaracheValleyWall(THREE,id)])):null;
+ // The new bluff body includes its own ledge and summit. Leave all older
+ // cap/grass transforms alone by using the same ordered list minus these IDs.
+ const mesaTops=artRemaster?VALLEY_MESAS.filter((_,i)=>!NARACHE_LAKE_BLUFFS.includes(i)):VALLEY_MESAS;
+ if(valleyWalls)for(const id of NARACHE_LAKE_BLUFFS)
+  valleyWalls.set(id,createNaracheLakeBluff(THREE,id,VALLEY_MESAS[id].height));
  const gateBatch=artRemaster?createForestGateStoneBatch(THREE,rockDark,VALLEY_MESAS.length,valleyWalls):null;
  const mesaBase=gateBatch?.mesh||new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'base'),rockDark,VALLEY_MESAS.length);
- const mesaCap=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'cap'),rockLight,VALLEY_MESAS.length);
- const mesaGrass=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'grass'),leaf,VALLEY_MESAS.length);
+ const mesaCap=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'cap'),rockLight,mesaTops.length);
+ const mesaGrass=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'grass'),leaf,mesaTops.length);
  const boulders=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'boulders'),rock,VALLEY_ROCKS.length);
  for(const obj of [mesaBase,mesaCap,mesaGrass,boulders]){obj.frustumCulled=false;scene.add(obj)}
  const stoneDummy=new THREE.Object3D(),stoneQ=new THREE.Quaternion(),stoneYaw=new THREE.Quaternion();
@@ -293,6 +299,9 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   for(let i=0;i<VALLEY_MESAS.length;i++){
    const v=VALLEY_MESAS[i];
    place(gateBatch||mesaBase,i,v.x,v.z,v.height/2-2,v.radius,v.height,v.radius,v.spin);
+  }
+  for(let i=0;i<mesaTops.length;i++){
+   const v=mesaTops[i];
    place(mesaCap,i,v.x,v.z,v.height-2.8,v.radius*.85,2.3,v.radius*.85,v.spin);
    place(mesaGrass,i,v.x,v.z,v.height-1,v.radius*.76,1.3,v.radius*.76,v.spin);
   }
