@@ -93,25 +93,58 @@ export function paintLakeRipples(context,size=256,{art=false}={}){
  }
 }
 
-// Paint the actual ground under the lake, not an opaque ring on top of it.
-// sRGB here matches the village canvas. The transition contains no alpha.
+// Paint into the existing 1280px terrain map, never onto the water or an
+// extra overlay. These colours live in sRGB, the format of the ground canvas.
+const SHORE_WET=[70,80,65],SHORE_SAND=[150,124,83];
+const SHORE_SILT=[118,108,76],SHORE_FLATS=[181,163,120];
+const SHORE_STONE=[[112,114,106],[151,144,122],[181,166,135]];
+
 export function paintLakeBankPixel(x,z,radius,base){
- if(radius>=1.25)return base;
- const grain=scatter(Math.imul(Math.floor(x*11),131071)^Math.floor(z*11))-.5;
- const patch=.44*Math.sin(x*1.53+z*.87)+.33*Math.cos(z*2.15-x*.66)+
-  .23*Math.sin((x-z)*3.11);
- const dry=smooth(.875,1.10,radius+patch*.026);
- const meadow=smooth(1.05,1.23,radius+patch*.029);
+ if(radius>=1.29)return base;
+ // Long headlands and shorter indentations vary the width of the bank.
+ // Use world metres so pebble proportions stay the same as the sphere resizes.
+ const reach=.62*Math.sin(x*.77+z*.51)+.38*Math.cos(x*.43-z*1.03);
+ const tongues=.57*Math.cos(x*1.05-z*.73)+.43*Math.sin(x*1.67+z*.99);
+ const radial=radius+reach*.037+tongues*.019;
+ const meadow=smooth(1.043,1.237,radial);
  if(meadow===1)return base;
- const grit=grain*10+patch*11;
- const ix=Math.floor(x*2.5),iz=Math.floor(z*2.5);
- const n=Math.imul(ix,715159)^Math.imul(iz,157483);
- const rock=scatter(n)>.78?
-  1-smooth(.16,.42,Math.hypot((x*2.5-ix-.51)*.9,(z*2.5-iz-.52)*1.15)):0;
- const wet=[74,91,80],sand=[154,132,90];
+
+ const silt=smooth(.933,1.043,radius+reach*.025+tongues*.012);
+ const dry=smooth(1.006,1.17,radial);
+ const fleck=scatter(Math.imul(Math.floor(x*19),131071)^Math.floor(z*19))-.5;
+ const sediment=Math.sin((radius+reach*.021)*68+1.35*tongues);
+ const bars=smooth(.12,.83,sediment)*silt*(1-dry)*(.28+.26*reach+.18*tongues);
+ const deposits=smooth(.31,.77,.41+.37*reach+.22*tongues)*
+  smooth(.967,1.021,radius)*(1-smooth(1.122,1.251,radius));
+
+ // A stone gets a small contact shadow and a lighter, bevelled shoulder.
+ // Sparse clustered cells with differing aspect and angle, not dots in rows.
+ const gx=x*1.40,gz=z*1.40,ix=Math.floor(gx),iz=Math.floor(gz);
+ const id=Math.imul(ix,715159)^Math.imul(iz,157483);
+ const pebble=scatter(id);
+ let stone=0,shadow=0,lit=0;
+ if(deposits>.02&&pebble>.31){
+  const u=gx-ix-(.39+.22*scatter(id^0x2993));
+  const v=gz-iz-(.39+.22*scatter(id^0x2317));
+  const turn=scatter(id^0x364c)*Math.PI*2;
+  const along=u*Math.cos(turn)+v*Math.sin(turn);
+  const across=-u*Math.sin(turn)+v*Math.cos(turn);
+  const spread=.12+.21*pebble;
+  const bevel=Math.max(Math.abs(along),Math.abs(across)*1.46)*.68+
+   Math.hypot(along,across)*.32;
+  stone=(1-smooth(spread*.68,spread,bevel))*(.50+.47*deposits);
+  shadow=(1-smooth(spread*.75,spread*1.26,
+   Math.hypot((u-.022)*.87,(v-.051)*1.14)))*(.23+.22*deposits);
+  lit=clamp01(.60+(u+v)*1.85);
+ }
+ const slate=SHORE_STONE[Math.min(2,Math.floor(pebble*3))];
  return [0,1,2].map(i=>{
-  let value=wet[i]+(sand[i]-wet[i])*dry+grit*(1-i*.13);
-  value+=(rock*(i===0?38:29))*(.48+.52*dry);
+  let value=SHORE_WET[i]+(SHORE_SILT[i]-SHORE_WET[i])*silt;
+  value+=(SHORE_SAND[i]-value)*dry;
+  value+=(SHORE_FLATS[i]-value)*bars;
+  value+=(fleck*7+tongues*3)*(1-i*.11);
+  value*=1-shadow*.30;
+  value+=(slate[i]+(lit-.45)*22-value)*stone;
   return Math.round(value+(base[i]-value)*meadow);
  }).concat(255);
 }

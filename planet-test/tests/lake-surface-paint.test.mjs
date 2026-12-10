@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {installDom} from './harness.mjs';
 import {GRAPHICS_PRESETS,graphicsDensity} from '../graphics-quality.js';
 import {lakeSurfaceColor,paintLakeRipples,paintLakeBankPixel} from '../lake-surface-paint.js';
-import {createStartZone,startHeightAt,normalToLocal,canWadeAtLocal,LAKE_SURFACE} from '../start-zone.js';
+import {createStartZone,startHeightAt,normalToLocal,canWadeAtLocal,LAKE,LAKE_SURFACE} from '../start-zone.js';
 
 const TAU=Math.PI*2;
 const hash=array=>createHash('sha256').update(new Uint8Array(
@@ -307,6 +307,25 @@ test('the painted bank tapers into unchanged meadow and resolves dry and wet gro
  assert.ok(luminance(edge)>luminance(ink)*3);
  closeColor(ink,lakeSurfaceColor('water',0,2.1,{art:true}));
  closeColor(edge,lakeSurfaceColor('water',.97,TAU,{art:true}));
+});
+
+test('dry shore deposits stay localized, opaque and deterministic on both banks',()=>{
+ const meadow=Object.freeze([98,118,63,255]);
+ for(const direction of [-1,1]){
+  const near=Array.from({length:48},(_,i)=>{
+   const x=LAKE.x+(i-24)*.22,z=LAKE.z+direction*LAKE.radiusZ*1.04;
+   const visit=r=>paintLakeBankPixel(x,z,r,meadow);
+   const stones=visit(1.05);
+   assert.deepEqual(stones,visit(1.05));
+   assert.ok(stones.every(v=>Number.isInteger(v)&&v>=0&&v<=255));
+   assert.equal(stones[3],255);
+   assert.equal(visit(1.289),meadow);
+   assert.equal(visit(1.29),meadow);
+   return luminance(stones);
+  });
+  assert.ok(Math.max(...near)-Math.min(...near)>18,
+   'deposits and dry glints must break up the shore along both sides');
+ }
 });
 
 test('sculpted cattails stay one instanced batch and within the original triangle budget',()=>{
