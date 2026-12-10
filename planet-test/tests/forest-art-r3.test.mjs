@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {arrangeTrailUnderstory} from '../forest-trail-understory.js';
+import {forestTrailLatitude,forestDistance,FOREST_CAMP} from '../whispering-forest.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {readFileSync} from 'node:fs';
@@ -48,6 +50,9 @@ test('forest keeps all server colliders, trees, positions and 12 instanced batch
  createWhisperingForest(THREE,{scene:newScene,radius:261,heightAt:()=>0,r2Vegetation:true,artRemaster:true});
  const inst=s=>s.children.filter(x=>x.isInstancedMesh&&x.name.startsWith('forest-'));
  const old=inst(oldScene),now=inst(newScene);
+ const expectedFerns=arrangeTrailUnderstory(layout.ground,{trailLatitude:forestTrailLatitude,
+  canPlant:(lon,lat,size)=>forestDistance(lon,lat,FOREST_CAMP.lon,FOREST_CAMP.lat)>FOREST_CAMP.clearingRadius+size
+   &&!layout.trees.some(t=>forestDistance(lon,lat,t.lon,t.lat)<t.radius*.78+size*.65)});
  assert.equal(now.length,12);assert.equal(old.length,12);
  for(let i=0;i<12;i++){
   assert.equal(old[i].name,now[i].name);
@@ -58,6 +63,12 @@ test('forest keeps all server colliders, trees, positions and 12 instanced batch
   assert.equal(groveBatch?extra>=0:extra===0,true);
   for(let j=0;j<old[i].instanceMatrix.count;j++){
    const updatedIndex=groveBatch?j+extra:j;
+   if(old[i].name==='forest-ferns'){
+    const {lon,lat}=expectedFerns[j],r=261.05;
+    const p=[Math.cos(lat)*Math.sin(lon),Math.sin(lat),Math.cos(lat)*Math.cos(lon)].map(v=>Math.fround(v*r));
+    assert.deepEqual(Array.from(now[i].instanceMatrix.array.slice(16*j+12,16*j+15)),p);
+    continue;
+   }
    for(const k of [12,13,14])assert.equal(
     old[i].instanceMatrix.array[16*j+k],
     now[i].instanceMatrix.array[16*updatedIndex+k],

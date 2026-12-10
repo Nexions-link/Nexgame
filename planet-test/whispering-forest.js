@@ -1,6 +1,7 @@
 // P2.3.9: deterministic old-growth forest; only visible crowns evolve.
 // Rendering is client-only; quest rewards and player movement remain server-controlled.
-import {createScoutCanopy} from './scout-canvas-art.js?v=64670';
+import {arrangeTrailUnderstory} from './forest-trail-understory.js?v=64683';
+import {createScoutCanopy} from './scout-canvas-art.js?v=64683';
 import {createScoutCookpot} from './scout-cookpot.js?v=64669';
 import {makeForestCrownGeometry} from './forest-crown-geometry.js?v=6';
 import {createForestBarkTextures,forestBarkQuality} from './forest-bark-texture.js?v=3';
@@ -268,10 +269,11 @@ export function blocksForestAtLocal(x,z,actorRadius=.42,radius=261,height=0){
  }
  return false;
 }
-function fernGeometry(THREE){
+function fernGeometry(THREE,art=false){
  // The six legacy forest fern blades now share the bent-pinnule sculpt.
  // Twelve triangles per plant, exactly as before.
- const fern=forestFernData({fronds:6,segments:1,age:'old'});
+ const fern=art?forestFernData({fronds:3,segments:2,age:'mature'}):
+  forestFernData({fronds:6,segments:1,age:'old'});
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(fern.positions,3));
  geo.setAttribute('color',new THREE.Float32BufferAttribute(fern.colors,3));
@@ -475,7 +477,12 @@ export function createWhisperingForest(THREE,{scene,radius,heightAt,r2Vegetation
   p=>p.tint>.5?'#587157':'#6b815b','detail');
  const under=new THREE.MeshStandardMaterial({color:'#ffffff',side:THREE.DoubleSide,roughness:1});
  const fernMaterial=new THREE.MeshStandardMaterial({color:'#ffffff',side:THREE.DoubleSide,roughness:1,vertexColors:true});
- add('forest-ferns',layout.ground,fernGeometry(THREE),fernMaterial,p=>{
+ const fernRows=artRemaster?arrangeTrailUnderstory(layout.ground,{
+  radius,trailLatitude:forestTrailLatitude,
+  canPlant:(lon,lat,size)=>forestDistance(lon,lat,FOREST_CAMP.lon,FOREST_CAMP.lat,radius)>FOREST_CAMP.clearingRadius+size
+   &&!layout.trees.some(t=>forestDistance(lon,lat,t.lon,t.lat,radius)<t.radius*.78+size*.65)
+ }):layout.ground;
+ add('forest-ferns',fernRows,fernGeometry(THREE,artRemaster),fernMaterial,p=>{
   const growth=forestFernAgeProfile(p.tint,.55);
   return {y:.05,sx:p.size*growth.width,
    sy:p.size*growth.height,sz:p.size*growth.width};
@@ -536,12 +543,15 @@ export function createWhisperingForest(THREE,{scene,radius,heightAt,r2Vegetation
    const {dx:x,dz:z,r}=p;
    // Recess the skirt into the ground: small local slopes cannot expose air
    // beneath the shelter, while its roof stays at the original eye-line.
-   const short=mesh(new THREE.CylinderGeometry(r,r*.98,1.13,9),campSeams,x,.19,z);
-   short.rotation.y=.26;
    if(artRemaster){
-    const canopy=createScoutCanopy(THREE,r,canvasIndex++);
-    canopy.position.set(x,campGroundOffset(x,z),z);campRoot.add(canopy);
+    const facing=Math.atan2(-x,-z),cos=Math.cos(facing),sin=Math.sin(facing);
+    const base=campGroundOffset(x,z);
+    const canopy=createScoutCanopy(THREE,r,canvasIndex++,
+     (u,v)=>campGroundOffset(x+u*cos+v*sin,z-u*sin+v*cos)-base);
+    canopy.position.set(x,base,z);canopy.rotation.y=facing;campRoot.add(canopy);
    }else{
+    const short=mesh(new THREE.CylinderGeometry(r,r*.98,1.13,9),campSeams,x,.19,z);
+    short.rotation.y=.26;
     const roof=mesh(new THREE.ConeGeometry(r,r*1.67,9),campHide,x,r*.835+.65,z);
     roof.rotation.y=.26;
     pole(x,r*.82,z,.14,r*1.92);

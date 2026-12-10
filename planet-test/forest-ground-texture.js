@@ -1,5 +1,7 @@
 // Safe P2.3.8-B: baked sRGB texture for the existing sphere material.
 // No WebGL shader overrides, extra meshes, height changes or colliders.
+import {unpackForestU,unpackForestV} from './forest-route-uv.js?v=64683';
+import {composeForestRouteGround} from './forest-route-composition.js?v=64683';
 import {paintForestRoute} from './forest-route-paint.js?v=64670';
 import {forestTrailLatitude} from './whispering-forest.js';
 import {r2ForestGrade} from './r2-materials.js?v=1';
@@ -164,7 +166,10 @@ export function forestGroundPixel(lon,lat,{r2=false,art=false}={}){
  const detailedFloor=art?paintWoodlandLitter(granularFloor,{
   forestBlend,roadDistance:road.dist,canopy,patch,wet,fine,cross,grit,dry
  }):granularFloor;
- const route=art?paintForestRoute(detailedFloor,{lon,road,patch,medium,dry,wet,broad,fine,cross,canopy}):detailedFloor;
+ const existingRoute=art?paintForestRoute(detailedFloor,{lon,road,patch,medium,dry,wet,broad,fine,cross,canopy}):detailedFloor;
+ const route=art&&lon>.429&&lon<.955?composeForestRouteGround(existingRoute,{
+  lon,lat,center:forestTrailLatitude(lon),wear:road.wear,medium,patch,wet,grit,cross
+ }):existingRoute;
  return [Math.round(mix(255,clamp(route[0]/255)*255,mask)),
   Math.round(mix(255,clamp(route[1]/255)*255,mask)),
   Math.round(mix(255,clamp(route[2]/255)*255,mask)),255];
@@ -187,17 +192,21 @@ export function forestEntranceTilePixel(x,z,villagePixel,{radius=261,r2=false,ar
  const forestPixel=forestGroundPixel(lon,lat,{r2,art});
  return villagePixel.map((c,i)=>i===3?255:Math.round(mix(c,forestPixel[i],feather)));
 }
-export function buildForestGroundPixels(width=1024,height=512,{r2=false,art=false}={}){
+export function buildForestGroundPixels(width=1024,height=512,{r2=false,art=false,packed=false}={}){
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<4||height<4||
   width>2048||height>1024)throw new RangeError('invalid texture dimensions');
  const bytes=new Uint8ClampedArray(width*height*4);
+ const lonColumn=Float64Array.from({length:width},(_,i)=>{
+  const u=(i+.5)/width,lon=TAU*(packed?unpackForestU(u):u)-PI*.5;
+  return lon>PI?lon-TAU:lon;
+ });
  for(let y=0;y<height;y++){
   // Canvas top row is the north pole. SphereGeometry UV mapping is
   // lon = 2*pi*u - pi/2, lat = pi*(v-.5), with CanvasTexture flipY=true.
-  const lat=PI*(.5-(y+.5)/height);
+  const v=1-(y+.5)/height;
+  const lat=PI*((packed?unpackForestV(v):v)-.5);
   for(let x=0;x<width;x++){
-   let lon=TAU*(x+.5)/width-PI*.5;
-   if(lon>PI)lon-=TAU;
+   const lon=lonColumn[x];
    const i=(y*width+x)*4;
    if(lon<.14||lon>1.55||Math.abs(lat+.035)>.46){
     bytes[i]=bytes[i+1]=bytes[i+2]=bytes[i+3]=255;continue;
@@ -208,7 +217,7 @@ export function buildForestGroundPixels(width=1024,height=512,{r2=false,art=fals
  }
  return bytes;
 }
-export function createForestGroundTexture(THREE,{width=2048,height=1024,documentRef=globalThis.document,r2=false,art=false}={}){
+export function createForestGroundTexture(THREE,{width=2048,height=1024,documentRef=globalThis.document,r2=false,art=false,packed=false}={}){
  if(!documentRef?.createElement)return null;
  try{
   const canvas=documentRef.createElement('canvas');
@@ -216,10 +225,11 @@ export function createForestGroundTexture(THREE,{width=2048,height=1024,document
   const ctx=canvas.getContext('2d');
   if(!ctx)return null;
   const image=ctx.createImageData(width,height);
-  image.data.set(buildForestGroundPixels(width,height,{r2,art}));
+  image.data.set(buildForestGroundPixels(width,height,{r2,art,packed}));
   ctx.putImageData(image,0,0);
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;
+  texture.channel=packed?2:0;
   texture.name='NexGameWorld organic forest ground, opaque';
   texture.generateMipmaps=true;
   return texture;

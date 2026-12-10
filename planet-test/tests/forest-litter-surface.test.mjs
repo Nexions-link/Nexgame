@@ -17,10 +17,11 @@ test('leaf drifts brighten warm ground, moss remains green and no alpha is intro
  assert.deepEqual(forestGroundPixel(-1,.35,{art:true,r2:true}),[255,255,255,255]);
 });
 test('local atlas keeps GPU dimensions with no transfer size increase',()=>{
- const asset=readFileSync(new URL('../assets/terrain/forest-ground-v64670.webp',import.meta.url));
- assert.equal(asset.toString('ascii',8,12),'WEBP');
- assert.ok(asset.length<=423172,asset.length);
  const module=readFileSync(new URL('../forest-terrain-atlas.js',import.meta.url),'utf8');
+ const live=module.match(/(forest-ground-v(\d+)\.webp)\?v=(\d+)/);
+ assert.ok(live&&live[2]===live[3]);
+ const asset=readFileSync(new URL('../assets/terrain/'+live[1],import.meta.url));
+ assert.equal(asset.toString('ascii',8,12),'WEBP');
+ assert.ok(asset.length<=349772,asset.length);
  assert.match(module,/width:2048,height:1536/);
- assert.match(module,/forest-ground-v64670\.webp\?v=\d+/);
 });
