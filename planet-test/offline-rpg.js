@@ -1,3 +1,6 @@
+import {NORTH_SCOUT_ID,NORTH_SCOUT_NAME,NORTH_SCOUT_LEVEL,NORTH_SCOUT_FORK,NORTH_SCOUT_CROSSING,
+ NORTH_SCOUT_RIDGE_MARK,NORTH_SCOUT_SUPPLY,NORTH_SCOUT_REWARD,northScoutObjective,northScoutSignalPhase}
+ from './north-scout-survey.js?v=64684';
 import {createExpeditionLandmarkArt} from './expedition-landmark-art.js?v=64656';
 import {raceDisplayName} from './race-identity.js?v=64642';
 import {campCookingFireAt,NARACHE_BROTH,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64669';
@@ -13,8 +16,8 @@ import {createCharacterPreview} from './character-preview.js?v=64608';
 import {createPlayerTradeUi,TRADE_BAG_MIME} from './player-trade-ui.js?v=64612';
 import {renderCharacterSheet} from './character-sheet.js?v=64642';
 import {renderChiefRewardChoice} from './quest-reward-choice.js?v=1';
-import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64669';
-import {createQuestTracking} from './quest-tracking-state.js?v=64669';
+import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64684';
+import {createQuestTracking} from './quest-tracking-state.js?v=64684';
 import {createQuestJournal} from './quest-journal.js?v=64668';
 import {forestMoodAt} from './whispering-forest.js';
 import {createForestAmbience} from './forest-ambience.js?v=1';
@@ -31,7 +34,7 @@ import {dressCopperArrow} from './copper-arrow-outfit.js?v=64679';
 import {readMountQuest,mountQuestOffer,mountQuestJournal} from './mount-quest.js?v=1';
 import {renderMountCollection} from './mount-collection.js?v=1';
 import {forestCampPoint,forestLocalPoint} from './whispering-forest.js';
-import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64669';
+import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64684';
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
 // abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
 import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64652';
@@ -69,8 +72,8 @@ import {createLevelUpFeedback} from './level-up-feedback.js?v=64604';
 import {createSphericalCombatVfx} from './sphere-combat-vfx.js?v=2';
 import {createQuestMarkerFactory} from './quest-markers.js?v=3';
 import {createCameraTargetFilter} from './camera-targeting.js?v=1';
-import {createHostileTargetCycle,nearbyInteractable,CORPSE_LOOT_RANGE} from './interaction-targeting.js?v=64666';
-import {isQuestDock,isQuestSpeaker,isQuestSpeakerInReach,positionQuestDock,questDockAllowsWorld} from './quest-dock.js?v=64666';
+import {createHostileTargetCycle,nearbyInteractable,CORPSE_LOOT_RANGE} from './interaction-targeting.js?v=64684';
+import {isQuestDock,isQuestSpeaker,isQuestSpeakerInReach,positionQuestDock,questDockAllowsWorld} from './quest-dock.js?v=64684';
 import {sphereFacingYaw,turnSphereYaw,sphereFacingError} from './mob-facing.js?v=1';
 import {BOSS_POSITION,SCOUT_POSITION,RELIC_POSITION,QUEST_LINES,mentorChainNumber,mentorGlyph,mentorJournalRows,migrateMentorQuest,createMentorChain} from './mentor-chain.js?v=1';
 import {createMentorWorld} from './mentor-world.js?v=1';
@@ -162,6 +165,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
    safe.banditQuest=row.quests?.bandit||{stage:0,kills:0};
   safe.banditChiefQuest=row.quests?.banditChief||{stage:0};
   safe.expedition=readExpedition(row.quests?.expedition);
+  safe.northScout=row.quests?.northScout??{stage:0};
   safe.forestHunt=readForestHunt(row.quests?.forestHunt);
   safe.forestCache={stage:forestCacheStage(row.quests?.forestCache)};
   safe.scoutSupper={stage:scoutSupperStage(row.quests?.scoutSupper)};
@@ -278,6 +282,34 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   return true;
  };
 
+ const northScoutAvailable=()=>state.northScout?.stage===0&&state.level>=NORTH_SCOUT_LEVEL&&state.expedition.stage>=2;
+ const northLabels={northScoutFork:'Указатель',northScoutBridge:'Сигнальная лента',northScoutRidge:'Знак разведчиков',northScoutDepot:'Полевой склад'};
+ let northPending=null,northSignal=null,northPainted='',northDockSnapshot=null;
+ function northAction(action,extra={}){
+  if(northPending&&performance.now()-northPending.at<4500)return;
+  const requestId=crypto.randomUUID();
+  if(!sendAccountAction('northScout',{action,requestId,...extra}))return;
+  northPending={action,requestId,at:performance.now()};
+  paintNorthSignal();
+ }
+ function paintNorthSignal(){
+  if(modal.hidden||modal.dataset.kind!=='northScoutBridge')return;
+  const button=modal.querySelector('[data-north-signal-button]'),status=modal.querySelector('[data-north-signal-status]');
+  if(!button||!status)return;
+  const now=performance.now();
+  if(northPending&&now-northPending.at>=4500)northPending=null;
+  const phase=northSignal&&northSignal.armedAt===state.northScout?.armedAt?
+   northScoutSignalPhase(northSignal.armedAt,Math.floor(northSignal.serverNow+now-northSignal.at)):'idle';
+  const next=phase+'|'+(northPending?.action||'');
+  if(next===northPainted)return;
+  northPainted=next;
+  scene.getObjectByName('north-scout-clearing-draft')?.userData.setSignalPhase?.(phase);
+  button.dataset.phase=phase;
+  button.disabled=!!northPending||phase==='waiting';
+  button.textContent=phase==='clear'?'Отметить проход':phase==='waiting'?'Жди сигнала':phase==='expired'?'Проверить снова':'Проверить ленту';
+  status.textContent=northPending?'Проверяем…':phase==='clear'?'◆ Свободно!':'waiting'===phase?
+   '● Лента натянута. Подожди.':phase==='expired'?'Сигнал прошёл. Попробуй ещё раз.':'Когда лента опустится, отметь проход.';
+ }
  const rightHand=hero.arms[1]?.hand,leftHand=hero.arms[0]?.hand;
  const modelSlots={weapon:null,shield:null};
  let battlefuryTuning=readBattlefuryTuning(localStorage);
@@ -729,6 +761,37 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  function onEconomyResult(event){
   if(event?.kind==='inventoryDiscard')pendingBagDiscard=false;
   if(!authenticatedProfile||!event)return;
+  if(event.kind==='northScout'){
+   if(event.requestId!==northPending?.requestId)return;
+   const {action}=northPending;northPending=null;
+   if(!event.ok){
+    if(event.reason==='north_scout_wait_for_signal')northSignal=null;
+    const notice=({north_scout_wrong_symbol:'Не тот знак. Вспомни отметку на гребне.',
+     north_scout_wait_for_signal:'Сигнал уже сменился. Проверь ленту снова.',
+     interaction_too_far:'Подойди ближе.',interaction_in_combat:'Сначала выйди из боя.'
+    })[event.reason]||'Действие не выполнено. Попробуй ещё раз.';
+    const status=modal.hidden?null:modal.querySelector('[data-north-depot-status]');
+    if(status&&event.reason==='north_scout_wrong_symbol')status.textContent=notice;
+    else msg(notice);
+    paintNorthSignal();return;
+   }
+   if(action==='arm'){
+    northSignal=event.signal?{...event.signal,at:performance.now()}:null;
+    paintNorthSignal();return;
+   }
+   northSignal=null;
+   if(action==='accept'&&questTracking.trackedIds.length<3&&!questTracking.trackedIds.includes(NORTH_SCOUT_ID))
+    setTrackedQuest(NORTH_SCOUT_ID);
+   if(action==='cross'||action==='choose')scene.getObjectByName('north-scout-clearing-draft')?.userData.setSignalPhase?.('idle');
+   const closes={accept:'expedition',choose:'northScoutFork',cross:'northScoutBridge',read:'northScoutRidge',finish:'northScoutDepot'};
+   if(!modal.hidden&&modal.dataset.kind===closes[action])closeWindow();
+   msg(({accept:'Поручение принято. Найди развилку за лагерем.',
+    choose:questTracking.trackedIds.includes(NORTH_SCOUT_ID)?'Следующая точка отмечена на миникарте.':'Следующая точка: '+northScoutObjective(state.northScout).title,
+    cross:'Путь свободен. Теперь иди к складу.',
+    read:'На знаке две вершины. Найди такой же ящик на складе.',
+    finish:'Путь разведан! +'+NORTH_SCOUT_REWARD.xp+' опыта · +'+NORTH_SCOUT_REWARD.gold+' монет'})[action]);
+   draw(false);return;
+  }
   const recipe=recipes.find(r=>r.cook===event.kind||r.eat===event.kind);
   if(recipe){
    if(cookingPending?.requestId!==event.requestId)return;
@@ -940,6 +1003,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   if(progress.quests?.mentor?.kills!==undefined)state.kills=progress.quests.mentor.kills;
   if(progress.quests?.bandit)state.banditQuest={...progress.quests.bandit};
   state.expedition=readExpedition(progress.quests?.expedition);
+  state.northScout=progress.quests?.northScout??{stage:0};
   state.forestHunt=readForestHunt(progress.quests?.forestHunt);
   state.forestCache={stage:forestCacheStage(progress.quests?.forestCache)};
   state.scoutSupper={stage:scoutSupperStage(progress.quests?.scoutSupper)};
@@ -952,7 +1016,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   if(progress.quests?.banditChief)state.banditChiefQuest={...progress.quests.banditChief};
   state.banditWeaponsQuest=progress.quests?.banditWeapons?{...progress.quests.banditWeapons}:
    {stage:progress.quests?.banditChief?.stage>0?2:0};
-  if(source==='welcome'){chiefRewardSubmitting=false;chiefRewardRenderSnapshot=null;}
+  if(source==='welcome'){chiefRewardSubmitting=false;chiefRewardRenderSnapshot=null;northPending=null;northSignal=null;}
   if(source==='welcome'||source==='usePotion'){
    state.hp=progress.health;
    if(source==='welcome')state.resource=progress.resource;
@@ -1198,6 +1262,28 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
     x:site.x,z:site.z,root,radius:1.1,yaw:.1};
   entities.push(entity);setModelAt(entity);return entity;
  }):[];
+ const northScoutMarker=authenticatedProfile&&!preview?questMarkers.create('?',2.48):null;
+ const northScoutSites=northScoutMarker?[
+  ['northScoutFork',NORTH_SCOUT_FORK],['northScoutBridge',NORTH_SCOUT_CROSSING],
+  ['northScoutRidge',NORTH_SCOUT_RIDGE_MARK],['northScoutDepot',NORTH_SCOUT_SUPPLY]
+ ].map(([kind,point])=>{
+  const root=new THREE.Group();root.visible=false;group.add(root);
+  const entity={kind,point,name:northLabels[kind],x:point.x,z:point.z,root,yaw:0};
+  entities.push(entity);setModelAt(entity);return entity;
+ }):[];
+ let lastNorthScoutStage=null;
+ function updateNorthScoutSites(){
+  const q=state.northScout;
+  const objective=northScoutObjective(q).point;
+  let activeSite=null;
+  for(const [i,entity] of northScoutSites.entries()){
+   const active=entity.point===objective;
+   entity.root.visible=active||(i===0&&q?.stage===2);
+   if(active)activeSite=entity.root;
+  }
+  northScoutMarker.visible=!!activeSite;
+  if(activeSite&&northScoutMarker.parent!==activeSite)activeSite.add(northScoutMarker);
+ }
  const forestCacheProp=authenticatedProfile?(()=>{
   const root=new THREE.Group();
   root.name='forgotten-watch-cache';root.visible=false;group.add(root);
@@ -1867,7 +1953,7 @@ function resetCreatureImpact(mob){
    selectedBagSlot=-1;selectedBagItemId=null;bagRenderSnapshot=null;
   }
   if(kind!=='gatherLoot')camp.cancel();
-  dockSpeaker=speaker;
+  dockSpeaker=speaker;northDockSnapshot=null;
   modal.dataset.kind=kind;
   modal.classList.toggle('quest-dock',isQuestDock(kind));
   modal.setAttribute?.('aria-modal',String(!isQuestDock(kind)&&kind!=='bag'));
@@ -1895,7 +1981,8 @@ function resetCreatureImpact(mob){
    gathering.setChestOpen(false);chestLabel.visible=true;
    if(isOnline())multiplayer.closeChest();
   }
-  modal.hidden=true;dockSpeaker=null;pendingLoot=null;
+  if(modal.dataset.kind==='northScoutBridge')scene.getObjectByName('north-scout-clearing-draft')?.userData.setSignalPhase?.('idle');
+  modal.hidden=true;dockSpeaker=null;pendingLoot=null;northDockSnapshot=null;
   selectedBagSlot=-1;selectedBagItemId=null;bagRenderSnapshot=null;
   if(closingJournal){
    const target=journalReturnFocus&&journalReturnFocus!==document.body&&journalReturnFocus.isConnected!==false&&
@@ -1960,6 +2047,7 @@ function resetCreatureImpact(mob){
    if(nearby.kind==='forestCache'){sendAccountAction('forestCacheOpen');return}
    if(nearby.kind==='expeditionSite'){sendAccountAction('expeditionDiscover',{index:nearby.index});return}
    if(nearby.kind==='scoutLantern'){openWindow('scoutLantern');return}
+   if(northLabels[nearby.kind]){openWindow(nearby.kind);return}
    if(nearby.kind==='expedition'){openWindow('expedition');return}
    if(nearby.kind==='mentor'){openWindow('mentor');return}
    if(nearby.kind==='banditQuest'){openWindow('banditQuest');return}
@@ -2175,7 +2263,7 @@ function resetCreatureImpact(mob){
     hunt.stage===0&&forestHuntAvailable(state)?'!':
     hunt.stage===2||hunt.stage===4?'?':
     q.stage===1?'!':q.stage===2?'·':q.stage===3?'?':
-    forestCacheAvailable(state)?'!':hunt.stage===1||hunt.stage===3||cache===1?'·':null;
+    (forestCacheAvailable(state)||northScoutAvailable())?'!':hunt.stage===1||hunt.stage===3||cache===1?'·':null;
    for(const child of expeditionScout.root.children)if(child.userData.questMarker)child.visible=child.userData.glyph===mark;
    for(const site of expeditionSites){
     site.root.visible=q.stage>=1&&q.stage<4&&!q.visited[site.index];
@@ -2211,11 +2299,12 @@ function resetCreatureImpact(mob){
   else if(authenticatedProfile&&banditStage>0&&banditStage<3)
    $('banditQuestText').textContent=banditStage===2?'Готово! Вернись к следопыту.':
     'Разбойники: '+(state.banditQuest?.kills??0)+' / '+BANDIT_QUEST_KILLS;
+  if(northScoutSites.length&&lastNorthScoutStage!==state.northScout){lastNorthScoutStage=state.northScout;updateNorthScoutSites();}
   const nearby=modal.hidden&&!camp.casting?nearestInteraction():null;
   $('interact').hidden=!nearby||!!pendingServerGather;
-  if(nearby)$('interact').textContent=nearby.kind==='banditWeapon'?'Собрать кинжал':nearby.kind==='gather'?
+  if(nearby)$('interact').textContent=northLabels[nearby.kind]|| (nearby.kind==='banditWeapon'?'Собрать кинжал':nearby.kind==='gather'?
     (nearby.pending?'Забрать':'Собрать'):nearby.kind==='relic'?'Взять перо':nearby.kind==='chest'?'Открыть сундук':
-    nearby.kind==='scoutLantern'?'Осмотреть фонарь':nearby.kind==='mob'?'Обыскать':nearby.kind==='forestCache'?'Открыть тайник':(nearby.kind==='expeditionSite'||nearby.kind==='forestDen')?'Осмотреть':nearby.kind==='vendor'?'Торговец':'Поговорить';
+    nearby.kind==='scoutLantern'?'Осмотреть фонарь':nearby.kind==='mob'?'Обыскать':nearby.kind==='forestCache'?'Открыть тайник':(nearby.kind==='expeditionSite'||nearby.kind==='forestDen')?'Осмотреть':nearby.kind==='vendor'?'Торговец':'Поговорить');
   $('targetNext')?.classList.toggle('target-selected',!!target&&target.hp>0&&!target.dead);
   if(refreshInteractive){
   hotbar.replaceChildren();
@@ -2311,6 +2400,11 @@ function resetCreatureImpact(mob){
  }
  function renderModal(){
   const kind=modal.dataset.kind,title=$('mtitle'),body=$('mbody');
+  if(northLabels[kind]){
+   const snapshot=kind+'|'+state.northScout?.stage+'|'+state.northScout?.route;
+   if(northDockSnapshot===snapshot)return;
+   northDockSnapshot=snapshot;
+  }
   // Keep the focused iPhone input mounted through HUD redraws and server/roster refreshes.
   if(kind==='party'&&isOnline()&&body.querySelector('.ngw-chat-message')){
    const roster=body.querySelector('.ngw-party-roster');
@@ -2347,7 +2441,7 @@ function resetCreatureImpact(mob){
    questTracking.sync();
    const snapshot=JSON.stringify([journalTab,questTracking.trackedIds,state.quest,state.kills,state.level,
     state.gatherStage,state.gatherAvailable,state.banditQuest,state.banditWeaponsQuest,
-    state.banditChiefQuest,state.expedition,state.forestHunt,state.mountQuest,state.forestCache,state.scoutSupper,state.mounts,state.fishing,state.inventory]);
+    state.banditChiefQuest,state.expedition,state.forestHunt,state.mountQuest,state.forestCache,state.scoutSupper,state.northScout,state.mounts,state.fishing,state.inventory]);
    if(journalRenderSnapshot===snapshot&&body.querySelector('.ngw-journal'))return;
    journalRenderSnapshot=snapshot;
   }
@@ -2386,6 +2480,32 @@ function resetCreatureImpact(mob){
    row.append(name);for(const [caption,fn] of actions){const b=document.createElement('button');b.type='button';b.textContent=caption;b.addEventListener('click',fn);row.append(b);}
    body.append(row);
   };
+  if(northLabels[kind]){
+   title.textContent=northLabels[kind];
+   $('msub').textContent='ОЛЕНИЙ КЛЮЧ';
+   if(kind==='northScoutFork'){
+    line('Две дороги к складу','На мостике жди сигнала. На гребне ищи метку.',
+     [['Через мостик',()=>northAction('choose',{route:'crossing'})],['По гребню',()=>northAction('choose',{route:'ridge'})]]);
+   }else if(kind==='northScoutBridge'){
+    line('Мостик над ключом','Ветер натягивает ленту над мостом. Дождись, когда она опустится.',
+     [['Проверить ленту',()=>northAction(northSignal?.armedAt===state.northScout?.armedAt&&body.querySelector('[data-north-signal-button]')?.dataset.phase==='clear'?'cross':'arm')]]);
+    const status=body.querySelector('small');
+    status.dataset.northSignalStatus='';status.setAttribute('role','status');
+    body.querySelector('button').dataset.northSignalButton='';
+    northPainted='';paintNorthSignal();
+   }else if(kind==='northScoutRidge'){
+    line('◬  Две вершины','Найди ящик с таким же знаком.',
+     [['Запомнить знак',()=>northAction('read')]]);
+   }else if(state.northScout?.route==='ridge'){
+    line('Какой ящик открыть?','Выбери знак, который видел на гребне.',
+     [['❧  Лист',()=>northAction('finish',{symbol:'leaf'})],['≋  Вода',()=>northAction('finish',{symbol:'water'})],
+      ['◬  Две вершины',()=>northAction('finish',{symbol:'peak'})]]);
+    const status=body.querySelector('small');status.dataset.northDepotStatus='';
+    status.setAttribute('role','status');
+   }else line('Припасы под навесом','Отметь склад на карте разведчиков.',
+     [['Отметить склад',()=>northAction('finish')]]);
+   return;
+  }
   if(kind==='scoutLantern'){
    title.textContent=SCOUT_LANTERN.title;
    $('msub').textContent='ШЕПЧУЩИЙ ЛЕС · У ТРОПЫ';
@@ -2567,6 +2687,11 @@ function resetCreatureImpact(mob){
    return;
   }
   if(authenticatedProfile&&kind==='expedition'){
+   if(northScoutAvailable())line(NORTH_SCOUT_NAME+' · ур. '+NORTH_SCOUT_LEVEL,
+    'Разведай дорогу к складу за лагерем.',
+    [['Разведать Олений ключ',()=>northAction('accept')]]);
+   else if(state.northScout?.stage===4)line(NORTH_SCOUT_NAME,'Путь к припасам отмечен на карте. Спасибо, разведчик.');
+
    const supper=scoutSupperStage(state.scoutSupper);
    if(supper===1){
     const step=scoutSupperObjective(state.inventory);
@@ -2932,6 +3057,13 @@ function resetCreatureImpact(mob){
       reward:EXPEDITION_REWARD.xp+' опыта · '+EXPEDITION_REWARD.gold+' монет',
       region:'Шепчущий лес',level:EXPEDITION_LEVEL,description:'За холмами начинается Шепчущий лес. Следопыт Дальний Ветер ждёт помощи в разведке новых земель.',
       npc:ex.status==='available'?'Наставник Каменный Рог':'Следопыт Дальний Ветер'});
+    if(northScoutAvailable()||state.northScout?.stage>0){
+     const step=northScoutObjective(state.northScout),stage=state.northScout?.stage;
+     entries.push({id:NORTH_SCOUT_ID,title:NORTH_SCOUT_NAME,region:'Шепчущий лес',level:NORTH_SCOUT_LEVEL,
+      npc:'Следопыт Дальний Ветер',status:stage===4?'completed':stage===0?'available':'current',
+      description:'За лагерем разведчиков две дороги ведут к полевому складу.',
+      objective:step.title,progress:step.text,reward:NORTH_SCOUT_REWARD.xp+' опыта · '+NORTH_SCOUT_REWARD.gold+' монет'});
+    }
     const forestJournal=forestHuntJournal(state.forestHunt,state);
     if(forestJournal.status!=='locked')entries.push({...forestJournal,
       reward:FOREST_HUNT_REWARD.xp+' опыта · '+FOREST_HUNT_REWARD.gold+' монеты',
@@ -3259,6 +3391,7 @@ function resetCreatureImpact(mob){
  }
  function update(dt){
   clock+=dt;
+  paintNorthSignal();
   if(dockSpeaker&&(state.hp<=0||!isQuestSpeakerInReach(dockSpeaker,modal.dataset.kind,distance))){
    closeWindow();draw(false);
   }

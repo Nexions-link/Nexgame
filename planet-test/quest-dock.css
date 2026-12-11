@@ -90,3 +90,17 @@
 #modal.quest-dock .ngw-journal-footer{background:none;border:0;padding:4px 7px}
 #modal.quest-dock #mbody .ngw-journal-footer .wow-button{min-height:38px}
 #modal.quest-dock .ngw-journal-help{display:none}
+
+#modal.quest-dock #mbody [data-north-signal-status]{min-height:2.6em}
+#modal.quest-dock #mbody button[data-north-signal-button][data-phase="clear"]{
+ background:#46664b;color:#faffed;border-color:#acc790;
+}
+#modal.quest-dock #mbody button[data-north-signal-button]:disabled{
+ background:#36362b;color:#eee0bb;border-color:#806e53;opacity:1;
+}
+#modal.quest-dock:is([data-kind="northScoutFork"],[data-kind="northScoutDepot"]) #mbody .rpgRow>div{
+ flex-basis:100%;
+}
+#modal.quest-dock:is([data-kind="northScoutFork"],[data-kind="northScoutDepot"]) #mbody .rpgRow>button{
+ flex:1 1 0;min-width:0;padding-inline:4px;
+}
