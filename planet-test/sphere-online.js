@@ -78,7 +78,7 @@ export function createSphericalPresence({
  onPartyState,onPartyInvite,onPartyNotice,onChat,onChatRejected,
  onTradeInvite,onTradeState,onTradeClosed,onTradeNotice,
  onChestState,onChestStatus,onChestResult,onCombatRejected,onChargeAccepted,onDisconnect,
- onVerifiedProgress,onAuthRejected,onEconomyResult,onPositionCorrection,
+ onVerifiedProgress,onAuthRejected,onEconomyResult,onHighWatchEscort,onPositionCorrection,
  onMountChange=null,onMountRejected=null,onMountCast=null,
  auth=null,url=WORLD_URL,loadBattlefuryScene=null,loadEquipmentScene=null
 }){
@@ -413,6 +413,7 @@ export function createSphericalPresence({
    else if(m.type==='chestResult')onChestResult?.(m);
    else if(m.type==='progressSaved')onVerifiedProgress?.(m.progress,m.source);
    else if(m.type==='progressError')onAuthRejected?.(m.reason||'Ошибка сохранения');
+   else if(auth&&m.type==='highWatchEscort')onHighWatchEscort?.(m.escort);
    else if(m.type==='economyResult')onEconomyResult?.(m);
    else if(m.type==='nameChanged')onPartyNotice?.({message:'Имя обновлено'});
   };

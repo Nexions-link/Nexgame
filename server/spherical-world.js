@@ -1,6 +1,7 @@
 // NexGameWorld: one spherical, shared authoritative PvE world per planet radius.
 // Legacy flat-world sessions are intentionally not attached here.
 import {randomUUID} from 'node:crypto';
+import {createHighWatchSession} from './high-watch-session.js';
 import {createAccountEconomyDispatcher} from './account-economy-dispatch.js';
 import {resolve,dirname,join} from 'node:path';
 import {WebSocket} from 'ws';
@@ -150,7 +151,9 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
    p.equipment=sanitizeSphereEquipment(progress.equipment,progress.level);
    p.maxHp=deriveStats(progress.level,p.equipment).maxHp;
    p.hp=levelUp?p.maxHp:Math.min(p.maxHp,p.hp);
+   p.highWatchSession?.sync(progress);
    send(ws,{type:'progressSaved',source,progress});
+   p.highWatchSession?.publish(Date.now());
    trade.progressChanged(p.id);
    if(levelUp)send(ws,{type:'playerVitals',hp:p.hp,maxHp:p.maxHp,resource:p.resource});
   }
@@ -266,6 +269,7 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
      p.publishTradeProgress=progress=>publishProgress(p,{progress},'trade');
     }
     if(trustedCharacter&&progressStore&&economyStore){
+     p.highWatchSession=createHighWatchSession({player:p,progress:saved,send:event=>send(ws,event)});
      const dispatch=createAccountEconomyDispatcher({
       player:p,economyStore,progressStore,queueSave,
       corpseContext:message=>{
@@ -306,6 +310,7 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
       mount:{owned:p.mountOwned,levelRequired:10,castMs:MOUNT_CAST_MS,mountId:FIRST_MOUNT_ID,...publicMount(p)},
      ...(trustedCharacter?{characterId:p.characterId,
       progress:trustedCharacter.progress,authenticated:true}:{})});
+    p.highWatchSession?.publish(Date.now());
     // Resume only after account gateway validated the character and sent welcome.
     if(!p.characterId||!party.resume(p.id,p.characterId))send(ws,party.state(p.id));
     return;
@@ -510,6 +515,7 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
    for(const p of players.values()){
     if(p.radius!==room.radius)continue;
      if(p.mountState===MOUNT_STATE.CASTING){const next=advanceMount(p,now,{inCombat:now-(p.lastCombatAt||0)<5000,moving:p.moving,dead:p.hp<=0});if(next.mountState!==p.mountState){Object.assign(p,next);sendToId(p.id,{type:'mountChanged',...publicMount(p)});}}
+     p.highWatchSession?.tick(dt*1000,now);
      if(!p.joined||!p.chargeImpact)continue;
     const landed=completeSphereCharge(room.mobs,p,now);
     if(!landed.ok)continue;

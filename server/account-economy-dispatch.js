@@ -1,4 +1,5 @@
 // NexGameWorld authenticated-only action dispatcher.
+import {MOUNT_STATE} from './mount-rules.js';
 import {createFishingSession} from './fishing-session.js';
 import {isUnsafeDatabaseFailure} from './database-failures.js';
 // This module never accepts client-supplied ownership, position or revisions.
@@ -149,6 +150,14 @@ export function createAccountEconomyDispatcher({
    else if(kind==='expeditionArrive')result=await economyStore.expeditionArrive({...params,context});
    else if(kind==='expeditionDiscover')result=await economyStore.expeditionDiscover({...params,context,index:message.index});
    else if(kind==='expeditionTurnIn')result=await economyStore.expeditionTurnIn({...params,context});
+   else if(kind==='highWatch'){
+    const action=message.action;
+    if(!['accept','release-rope','finish'].includes(action)||!player.highWatchSession)
+     throw Object.assign(Error('high_watch_invalid_action'),{code:'high_watch_invalid_action'});
+    if(player.mountState!==MOUNT_STATE.FOOT||context.inCombat)
+     throw Object.assign(Error('high_watch_on_foot'),{code:'high_watch_on_foot'});
+    result=await economyStore.highWatchAction({...params,context,action,escortPhase:player.highWatchSession.phase()});
+   }
    else if(kind==='northScout'){
     const {action,route,symbol}=message;
     if(!['accept','choose','arm','cross','read','finish'].includes(action))

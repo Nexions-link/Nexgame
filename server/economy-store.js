@@ -1,3 +1,4 @@
+import {highWatchTransition} from './high-watch-quest.js';
 // Isolated server-only PostgreSQL economy. No HTTP or WebSocket routes.
 // The controlling world server must authenticate/resolve the character and
 // supply a validated live position, combat state and gather interaction.
@@ -526,6 +527,21 @@ export function createEconomyStore({pool:externalPool,
    return {progress:await save(next),reward:{xp:event.xp,gold:event.gold}};
   });
  }
+ async function highWatchAction(args){
+  return transaction(args,async({state,save,client})=>{
+   revision(state,args.expectedRevision);
+   const {next,event}=highWatchTransition(state,args.context,args.action,args.escortPhase);
+   if(!event)return {progress:await save(next)};
+   const prior=await client.query('SELECT 1 FROM ngw_progress_events WHERE character_id=$1 AND event_key=$2',
+    [args.characterId,event.eventKey]);
+   if(prior.rowCount)fail('high_watch_already_paid');
+   await client.query(["INSERT INTO ngw_progress_events",
+    "(character_id,event_key,event_kind,xp_granted,gold_granted,loot)",
+    "VALUES($1,$2,$3,$4,$5,'[]'::jsonb)"].join(' '),
+    [args.characterId,event.eventKey,event.eventKind,event.xp,event.gold]);
+   return {progress:await save(next),reward:{xp:event.xp,gold:event.gold}};
+  });
+ }
  async function northScoutAction(args){
   return transaction(args,async({state,save,client})=>{
    revision(state,args.expectedRevision);
@@ -708,7 +724,7 @@ export function createEconomyStore({pool:externalPool,
   acceptGather,startGather,finishGather,turnInGather,
   learnLakeFishing,inspectLakeShore,startLakeFishing,landLakeFish,turnInLakeFishing,cookNaracheBroth,consumeNaracheBroth,cookNaracheDace,consumeNaracheDace,
   startMentor,mentorInteract,recordMentorKill,turnInMentor,
-  expeditionAccept,expeditionArrive,expeditionDiscover,expeditionTurnIn,northScoutAction,
+  expeditionAccept,expeditionArrive,expeditionDiscover,expeditionTurnIn,northScoutAction,highWatchAction,
   forestHuntAccept,forestHuntReport,forestHuntInspect,forestHuntTurnIn,
   mountQuestAccept,mountQuestInspect,mountQuestTurnIn,forestCacheAccept,forestCacheOpen,forestCacheTurnIn,
   scoutSupperAccept,scoutSupperTurnIn,startBanditQuest,finishBanditQuest,

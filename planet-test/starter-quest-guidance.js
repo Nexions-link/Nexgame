@@ -1,3 +1,4 @@
+import {HIGH_WATCH_ID,highWatchObjective} from './high-watch-trail.js?v=64685';
 import {SCOUT_SUPPER_ID,scoutSupperStage,scoutSupperObjective} from './scout-supper.js?v=64669';
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST,FISHING_ROD,FISHING_SPOTS} from './fishing-data.js?v=3';
 // Client-only wayfinding. All quest state and rewards remain authoritative on
@@ -12,7 +13,7 @@ import {readForestHunt,forestHuntNextPoint,FOREST_DEN_SITES} from './forest-hunt
 import {readMountQuest,mountQuestWaypoint,MOUNT_QUEST_SITES} from './mount-quest.js';
 import {FOREST_CACHE_ID,FOREST_CACHE_SCOUT,FOREST_CACHE_WATCH,forestCacheStage} from './forest-cache-quest.js?v=64659';
 import {FOREST_WOLF_SPAWNS} from './forest-wolf-spawns.js';
-import {NORTH_SCOUT_ID,northScoutObjective} from './north-scout-survey.js?v=64684';
+import {NORTH_SCOUT_ID,northScoutObjective} from './north-scout-survey.js?v=64685';
 export const QUEST_GIVERS=Object.freeze({
  mentor:Object.freeze({x:-1.5,z:-5}),herbalist:Object.freeze({x:8,z:1}),
  bandit:BANDIT_QUEST_GIVER
@@ -30,6 +31,9 @@ const closest=(points,position)=>{
  return chosen;
 };
 export function questWaypoint(id,state,inventory=[],position={x:0,z:0}){
+ if(id===HIGH_WATCH_ID){
+  const step=highWatchObjective(state);return step?.point?arrived(step.title,step.point):null;
+ }
  if(id===NORTH_SCOUT_ID){
   if(!isAcceptedQuest(id,state))return null;
   const {point,title}=northScoutObjective(state.northScout);
@@ -143,10 +147,11 @@ export function preferredQuestId(state,inventory=[]){
 // An offer is NOT an active objective. Only accepted quests can be pinned.
 // This predicate is client-only; gameplay rewards remain server authoritative.
 export function acceptedQuestIds(state){
- const ids=['mentor','gather-'+(state?.gatherStage??0),'bandit-trail','bandit-weapons','bandit-chief','expedition','forest-hunt','forest-wolf','first-bite',FOREST_CACHE_ID,SCOUT_SUPPER_ID,NORTH_SCOUT_ID];
+ const ids=['mentor','gather-'+(state?.gatherStage??0),'bandit-trail','bandit-weapons','bandit-chief','expedition','forest-hunt','forest-wolf','first-bite',FOREST_CACHE_ID,SCOUT_SUPPER_ID,NORTH_SCOUT_ID,HIGH_WATCH_ID];
  return ids.filter(id=>isAcceptedQuest(id,state));
 }
 export function isAcceptedQuest(id,state){
+ if(id===HIGH_WATCH_ID)return [1,2].includes(state?.highWatch?.stage);
  const mentor=state?.quest??0,bandit=state?.banditQuest?.stage??0,
   weapons=state?.banditWeaponsQuest?.stage??0,chief=state?.banditChiefQuest?.stage??0;
  if(id===NORTH_SCOUT_ID)return [1,2,3].includes(state?.northScout?.stage);

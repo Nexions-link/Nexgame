@@ -1,6 +1,8 @@
+import {HIGH_WATCH_ID,HIGH_WATCH_NAME,HIGH_WATCH_SCOUT,HIGH_WATCH_LEVEL,HIGH_WATCH_REWARD,
+ HIGH_WATCH_TRAIL,HIGH_WATCH_ROPE,HIGH_WATCH_DISTANCE,highWatchAvailable,highWatchObjective} from './high-watch-trail.js?v=64685';
 import {NORTH_SCOUT_ID,NORTH_SCOUT_NAME,NORTH_SCOUT_LEVEL,NORTH_SCOUT_FORK,NORTH_SCOUT_CROSSING,
  NORTH_SCOUT_RIDGE_MARK,NORTH_SCOUT_SUPPLY,NORTH_SCOUT_REWARD,northScoutObjective,northScoutSignalPhase}
- from './north-scout-survey.js?v=64684';
+ from './north-scout-survey.js?v=64685';
 import {createExpeditionLandmarkArt} from './expedition-landmark-art.js?v=64656';
 import {raceDisplayName} from './race-identity.js?v=64642';
 import {campCookingFireAt,NARACHE_BROTH,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64669';
@@ -16,8 +18,8 @@ import {createCharacterPreview} from './character-preview.js?v=64608';
 import {createPlayerTradeUi,TRADE_BAG_MIME} from './player-trade-ui.js?v=64612';
 import {renderCharacterSheet} from './character-sheet.js?v=64642';
 import {renderChiefRewardChoice} from './quest-reward-choice.js?v=1';
-import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64684';
-import {createQuestTracking} from './quest-tracking-state.js?v=64684';
+import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64685';
+import {createQuestTracking} from './quest-tracking-state.js?v=64685';
 import {createQuestJournal} from './quest-journal.js?v=64668';
 import {forestMoodAt} from './whispering-forest.js';
 import {createForestAmbience} from './forest-ambience.js?v=1';
@@ -34,7 +36,7 @@ import {dressCopperArrow} from './copper-arrow-outfit.js?v=64679';
 import {readMountQuest,mountQuestOffer,mountQuestJournal} from './mount-quest.js?v=1';
 import {renderMountCollection} from './mount-collection.js?v=1';
 import {forestCampPoint,forestLocalPoint} from './whispering-forest.js';
-import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64684';
+import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64685';
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
 // abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
 import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64652';
@@ -72,8 +74,8 @@ import {createLevelUpFeedback} from './level-up-feedback.js?v=64604';
 import {createSphericalCombatVfx} from './sphere-combat-vfx.js?v=2';
 import {createQuestMarkerFactory} from './quest-markers.js?v=3';
 import {createCameraTargetFilter} from './camera-targeting.js?v=1';
-import {createHostileTargetCycle,nearbyInteractable,CORPSE_LOOT_RANGE} from './interaction-targeting.js?v=64684';
-import {isQuestDock,isQuestSpeaker,isQuestSpeakerInReach,positionQuestDock,questDockAllowsWorld} from './quest-dock.js?v=64684';
+import {createHostileTargetCycle,nearbyInteractable,CORPSE_LOOT_RANGE} from './interaction-targeting.js?v=64685';
+import {isQuestDock,isQuestSpeaker,isQuestSpeakerInReach,positionQuestDock,questDockAllowsWorld} from './quest-dock.js?v=64685';
 import {sphereFacingYaw,turnSphereYaw,sphereFacingError} from './mob-facing.js?v=1';
 import {BOSS_POSITION,SCOUT_POSITION,RELIC_POSITION,QUEST_LINES,mentorChainNumber,mentorGlyph,mentorJournalRows,migrateMentorQuest,createMentorChain} from './mentor-chain.js?v=1';
 import {createMentorWorld} from './mentor-world.js?v=1';
@@ -166,6 +168,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   safe.banditChiefQuest=row.quests?.banditChief||{stage:0};
   safe.expedition=readExpedition(row.quests?.expedition);
   safe.northScout=row.quests?.northScout??{stage:0};
+  safe.highWatch=row.quests?.highWatch??{stage:0};
   safe.forestHunt=readForestHunt(row.quests?.forestHunt);
   safe.forestCache={stage:forestCacheStage(row.quests?.forestCache)};
   safe.scoutSupper={stage:scoutSupperStage(row.quests?.scoutSupper)};
@@ -610,6 +613,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  function onTradeClosed(event){itemTooltip.hide();playerTrade.onClosed(event)}
  function onTradeNotice(event){itemTooltip.hide();playerTrade.onNotice(event)}
  function onNetworkDisconnect(){
+  highWatchPending=null;onHighWatchEscort(null);
   cookingSerial=null;cookingPending=null;paintCooking();
   targetAttackCue.clear();paintTargetAttackCue();
   playerTrade.disconnect();
@@ -761,6 +765,20 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  function onEconomyResult(event){
   if(event?.kind==='inventoryDiscard')pendingBagDiscard=false;
   if(!authenticatedProfile||!event)return;
+  if(event.kind==='highWatch'){
+   if(event.requestId!==highWatchPending?.requestId)return;
+   const {action}=highWatchPending;highWatchPending=null;
+   if(!event.ok){
+    msg(({high_watch_on_foot:'Спешься и выйди из боя.',interaction_too_far:'Подойди ближе.',
+     high_watch_scout_not_at_bend:'Подведи Инея к ветровалу.',high_watch_not_arrived:'Дождись Инея у укрытия.'})[event.reason]||
+     'Не удалось продолжить сопровождение.');
+   }else if(action==='accept'){
+    if(questTracking.trackedIds.length<3&&!questTracking.trackedIds.includes(HIGH_WATCH_ID))setTrackedQuest(HIGH_WATCH_ID);
+    msg('Веди Инея по тропе и не уходи далеко.');
+   }else if(action==='release-rope')msg('Трос свободен. Теперь к укрытию.');
+   else msg('Кордон открыт · '+HIGH_WATCH_REWARD.xp+' опыта · '+HIGH_WATCH_REWARD.gold+' монеты');
+   draw(false);return;
+  }
   if(event.kind==='northScout'){
    if(event.requestId!==northPending?.requestId)return;
    const {action}=northPending;northPending=null;
@@ -1004,6 +1022,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   if(progress.quests?.bandit)state.banditQuest={...progress.quests.bandit};
   state.expedition=readExpedition(progress.quests?.expedition);
   state.northScout=progress.quests?.northScout??{stage:0};
+  state.highWatch=progress.quests?.highWatch??{stage:0};
   state.forestHunt=readForestHunt(progress.quests?.forestHunt);
   state.forestCache={stage:forestCacheStage(progress.quests?.forestCache)};
   state.scoutSupper={stage:scoutSupperStage(progress.quests?.scoutSupper)};
@@ -1231,7 +1250,8 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   const looks={
    mentor:{fur:0x725438,clothColor:0x427b70,scale:.95},
    vendor:{fur:0x665043,clothColor:0x987046,scale:.94},
-   herbalist:{fur:0x978064,clothColor:0x9d7d50,scale:.89}
+   herbalist:{fur:0x978064,clothColor:0x9d7d50,scale:.89},
+   highWatchScout:{fur:0x8b806e,clothColor:0xa47045,scale:.84}
   };
   const appearance=looks[kind]||looks.mentor;
   const npcActor=makeCharacter({...appearance,npcStyle:kind,costume:kind==='mentor'?'stonehorn':null});
@@ -1283,6 +1303,59 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   }
   northScoutMarker.visible=!!activeSite;
   if(activeSite&&northScoutMarker.parent!==activeSite)activeSite.add(northScoutMarker);
+ }
+ let highWatchPending=null,highWatchActor=null,highWatchPose=null;
+ const highWatchControls={highWatchAccept:['Начать сопровождение','accept'],
+  highWatchRope:['Освободить трос','release-rope'],highWatchFinish:['Сдать задание','finish']};
+ const highWatchTargets=authenticatedProfile&&!preview?[
+  ['highWatchAccept',HIGH_WATCH_TRAIL[0]],['highWatchRope',HIGH_WATCH_ROPE],
+  ['highWatchFinish',HIGH_WATCH_TRAIL.at(-1)]
+ ].map(([kind,point])=>{
+  const root=new THREE.Group();root.visible=false;group.add(root);
+  root.add(questMarkers.create(kind==='highWatchAccept'?'!':'?',kind==='highWatchRope'?1.1:4.7));
+  const e={kind,x:point.x,z:point.z,root,yaw:0};entities.push(e);setModelAt(e);return e;
+ }):[];
+ function onHighWatchEscort(e){
+  if(e&&(!Array.isArray(e.normal)||e.normal.length!==3||!e.normal.every(Number.isFinite)||
+     !Number.isFinite(e.meters)||e.meters<0||e.meters>HIGH_WATCH_DISTANCE||
+     !['first-leg','checkpoint','second-leg','arrived'].includes(e.phase)))return;
+  const prev=state.highWatchEscort;
+  state.highWatchEscort=e?{phase:e.phase,waiting:e.waiting===true,meters:e.meters,
+   point:toLocal(new THREE.Vector3(...e.normal),getRadius())}:null;
+  if(e&&(!prev||prev.phase!==e.phase||prev.waiting!==e.waiting))draw(false);
+  if(!e&&highWatchActor)highWatchActor.root.visible=false;
+ }
+ // Keep the guide alongside the lean-to, rather than inside the
+ // player's usual stopping point. This does not move the server 'turn in' circle.
+ const highWatchStand={x:HIGH_WATCH_TRAIL.at(-1).x+.92,z:HIGH_WATCH_TRAIL.at(-1).z-.83};
+ function updateHighWatch(dt){
+  if(!highWatchTargets.length)return;
+  const e=state.highWatchEscort,ready=isOnline()&&getRadius()===261,offer=ready&&highWatchAvailable(state);
+  highWatchTargets[0].root.visible=offer;
+  highWatchTargets[1].root.visible=ready&&e?.phase==='checkpoint';
+  highWatchTargets[2].root.visible=ready&&e?.phase==='arrived';
+  if(highWatchPending&&Date.now()-highWatchPending.at>6000)highWatchPending=null;
+  if(ready&&(e||(offer&&distance(HIGH_WATCH_TRAIL[0])<35))){
+   if(!highWatchActor){
+    highWatchActor=npc('highWatchScout',HIGH_WATCH_TRAIL[0].x,HIGH_WATCH_TRAIL[0].z,HIGH_WATCH_SCOUT);
+    citizens.pop(); // own walking/idle animation, no generic citizen update
+   }
+   highWatchActor.root.visible=true;
+   const p=e?.phase==='arrived'?highWatchStand:(e?.point??HIGH_WATCH_TRAIL[0]);
+   if(!highWatchPose||Math.hypot(p.x-highWatchPose.x,p.z-highWatchPose.z)>5)
+    highWatchPose={x:p.x,z:p.z,gait:0,yaw:.45};
+   const pose=highWatchPose,dx=p.x-pose.x,dz=p.z-pose.z;
+   const moving=Math.hypot(dx,dz)>.025;
+   if(moving){
+    const from=toNormal(pose.x,pose.z,getRadius()),to=toNormal(p.x,p.z,getRadius());
+    pose.yaw=turnSphereYaw(pose.yaw,sphereFacingYaw(THREE,from,to)??pose.yaw,dt,8);
+    const mix=1-Math.exp(-11*dt);
+    pose.x+=dx*mix;pose.z+=dz*mix;pose.gait+=Math.hypot(dx,dz)*mix;
+   }
+   highWatchActor.x=pose.x;highWatchActor.z=pose.z;highWatchActor.yaw=pose.yaw;
+   setModelAt(highWatchActor);
+   animateSphericalTauren(highWatchActor.actor,{dt,time:clock,walk:moving?.62:0,phase:pose.gait*4.2});
+  }else if(highWatchActor){highWatchActor.root.visible=false;highWatchPose=null;}
  }
  const forestCacheProp=authenticatedProfile?(()=>{
   const root=new THREE.Group();
@@ -2014,6 +2087,12 @@ function resetCreatureImpact(mob){
    if(!isOnline())return msg('Нет связи с сервером');
    const nearby=nearestInteraction();
    if(!nearby)return msg('Подойди ближе к жителю или предмету');
+   if(highWatchControls[nearby.kind]){
+    if(highWatchPending)return;
+    const action=highWatchControls[nearby.kind][1],requestId=crypto.randomUUID();
+    if(sendAccountAction('highWatch',{action,requestId}))highWatchPending={action,requestId,at:Date.now()};
+    draw(false);return;
+   }
    if(nearby.kind==='banditWeapon'){
     const job={kind:'banditWeapon',index:nearby.index,phase:'request'};
     if(sendAccountAction('banditWeaponStart',{index:job.index})){
@@ -2301,8 +2380,8 @@ function resetCreatureImpact(mob){
     'Разбойники: '+(state.banditQuest?.kills??0)+' / '+BANDIT_QUEST_KILLS;
   if(northScoutSites.length&&lastNorthScoutStage!==state.northScout){lastNorthScoutStage=state.northScout;updateNorthScoutSites();}
   const nearby=modal.hidden&&!camp.casting?nearestInteraction():null;
-  $('interact').hidden=!nearby||!!pendingServerGather;
-  if(nearby)$('interact').textContent=northLabels[nearby.kind]|| (nearby.kind==='banditWeapon'?'Собрать кинжал':nearby.kind==='gather'?
+  $('interact').hidden=!nearby||!!pendingServerGather||!!(highWatchControls[nearby?.kind]&&highWatchPending);
+  if(nearby)$('interact').textContent=highWatchControls[nearby.kind]?.[0]||northLabels[nearby.kind]|| (nearby.kind==='banditWeapon'?'Собрать кинжал':nearby.kind==='gather'?
     (nearby.pending?'Забрать':'Собрать'):nearby.kind==='relic'?'Взять перо':nearby.kind==='chest'?'Открыть сундук':
     nearby.kind==='scoutLantern'?'Осмотреть фонарь':nearby.kind==='mob'?'Обыскать':nearby.kind==='forestCache'?'Открыть тайник':(nearby.kind==='expeditionSite'||nearby.kind==='forestDen')?'Осмотреть':nearby.kind==='vendor'?'Торговец':'Поговорить');
   $('targetNext')?.classList.toggle('target-selected',!!target&&target.hp>0&&!target.dead);
@@ -2441,7 +2520,7 @@ function resetCreatureImpact(mob){
    questTracking.sync();
    const snapshot=JSON.stringify([journalTab,questTracking.trackedIds,state.quest,state.kills,state.level,
     state.gatherStage,state.gatherAvailable,state.banditQuest,state.banditWeaponsQuest,
-    state.banditChiefQuest,state.expedition,state.forestHunt,state.mountQuest,state.forestCache,state.scoutSupper,state.northScout,state.mounts,state.fishing,state.inventory]);
+    state.banditChiefQuest,state.expedition,state.forestHunt,state.mountQuest,state.forestCache,state.scoutSupper,state.northScout,state.highWatch,state.highWatchEscort?.phase,state.highWatchEscort?.waiting,state.mounts,state.fishing,state.inventory]);
    if(journalRenderSnapshot===snapshot&&body.querySelector('.ngw-journal'))return;
    journalRenderSnapshot=snapshot;
   }
@@ -3064,6 +3143,12 @@ function resetCreatureImpact(mob){
       description:'За лагерем разведчиков две дороги ведут к полевому складу.',
       objective:step.title,progress:step.text,reward:NORTH_SCOUT_REWARD.xp+' опыта · '+NORTH_SCOUT_REWARD.gold+' монет'});
     }
+    const watch=highWatchObjective(state),watchStage=state.highWatch?.stage??0;
+    if(watch)entries.push({id:HIGH_WATCH_ID,title:HIGH_WATCH_NAME,region:'Шепчущий лес',level:HIGH_WATCH_LEVEL,
+     npc:HIGH_WATCH_SCOUT,status:watchStage===3?'completed':watchStage===0?'available':'current',
+     description:'Иней ждёт у полевого склада за Оленьим ключом. Проведи его через ветровал до нового лесного укрытия.',
+     objective:watch.title,progress:watchStage===3?'Сдано':watchStage===0?'Начать у склада':'Держись рядом с разведчиком',
+     reward:HIGH_WATCH_REWARD.xp+' опыта · '+HIGH_WATCH_REWARD.gold+' монеты'});
     const forestJournal=forestHuntJournal(state.forestHunt,state);
     if(forestJournal.status!=='locked')entries.push({...forestJournal,
       reward:FOREST_HUNT_REWARD.xp+' опыта · '+FOREST_HUNT_REWARD.gold+' монеты',
@@ -3391,6 +3476,7 @@ function resetCreatureImpact(mob){
  }
  function update(dt){
   clock+=dt;
+  updateHighWatch(dt);
   paintNorthSignal();
   if(dockSpeaker&&(state.hp<=0||!isQuestSpeakerInReach(dockSpeaker,modal.dataset.kind,distance))){
    closeWindow();draw(false);
@@ -3707,6 +3793,10 @@ function resetCreatureImpact(mob){
  function getQuestMapState(){
   questTracking.sync();
   const maps=questTracking.trackedIds.map(id=>trackedQuestMap(id,state,state.inventory,player())).filter(Boolean);
+  if(authenticatedProfile&&highWatchAvailable(state)){
+   const lead=HIGH_WATCH_TRAIL[0];
+   maps.push({target:lead,points:[lead],label:'Каменный кордон · Склад',kind:'waypoint'});
+  }
   return maps.length?{...maps[0],overlays:maps.slice(1)}:null;
  }
  function handleSlotKey(key){
@@ -3721,7 +3811,7 @@ function resetCreatureImpact(mob){
   },
   setMultiplayer,onNetworkDisconnect,networkCharacter,onOnlinePlayers,onPartyState,onPartyInvite,onPartyNotice,onChat,onChestState,onChestStatus,onChestResult,
   inviteTrade,onTradeInvite,onTradeState,onTradeClosed,onTradeNotice,
-  onVitals,onCombatEvent,onChargeAccepted,onChargeRejected,onKillCredit,applyServerProgress,onEconomyResult,onMobAttack,onMobStrike,onMobTelegraph,onMobHowl,onNetworkRespawn,onMobSnapshot,
+  onVitals,onCombatEvent,onChargeAccepted,onChargeRejected,onKillCredit,applyServerProgress,onEconomyResult,onHighWatchEscort,onMobAttack,onMobStrike,onMobTelegraph,onMobHowl,onNetworkRespawn,onMobSnapshot,
   // Only the active owner's cosmetic pose is sent; item entitlement remains on server.
   getBattlefuryPose:()=>authenticatedProfile&&state.equipment.weapon?.id===BATTLEFURY_ITEM_ID?
    {...battlefuryTuning}:null,

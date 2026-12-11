@@ -10,11 +10,12 @@ import {createShadowRefreshBudget} from './render-budget.js?v=2';
 import {createStableShadowProjection} from './stable-shadow-projection.js?v=1';
 import {createR2AdaptiveRenderBudget,createR2SceneSnapshot,compareR2SceneSnapshots} from './r2-performance.js?v=1';
 import {paintTrackedQuestOnMinimap,paintMinimapPlaces,paintTrackedQuestDestinationEdges} from './quest-map-overlay.js?v=6';
-import {QUEST_GIVERS,trackedQuestMap} from './starter-quest-guidance.js?v=64684';
+import {QUEST_GIVERS,trackedQuestMap} from './starter-quest-guidance.js?v=64685';
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,readExpedition} from './expedition-quest.js?v=1';
 import {sphericalSlideStep} from './sphere-slide.js?v=1';
 import {forestTrailLatitude,forestLocalPoint,FOREST_ENTRANCE_LONGITUDE,FOREST_TRAIL_END} from './whispering-forest.js?v=64683';
-import {createNorthScoutClearingArt} from './north-scout-clearing-art.js?v=64684';
+import {createHighWatchArt} from './high-watch-art.js?v=64685';
+import {createNorthScoutClearingArt} from './north-scout-clearing-art.js?v=64685';
 import {createWhisperingForest,forestMoodAt} from './whispering-forest.js?v=64683';
 import {createForestAtmosphere} from './forest-atmosphere.js?v=64671';
 import {r2LightingProfile} from './r2-lighting.js?v=1';
@@ -37,11 +38,11 @@ import {createForestLightPools,forestCanopyShadeAt,forestLightResponse} from './
 import {installTouchButtons,installSurfaceZoomGuard,createPointerJoystick} from './touch-input.js?v=2';
 import {installDraggableHudButton,SPELLBOOK_POSITION_KEY,MOUNT_POSITION_KEY} from './target-button-drag.js?v=3';
 import {createKeyboardMovement,isEditableTarget} from './keyboard-movement.js?v=1';
-import {createOfflineRpg} from './offline-rpg.js?v=64684';
-import {questDockAllowsWorld} from './quest-dock.js?v=64684';
+import {createOfflineRpg} from './offline-rpg.js?v=64685';
+import {questDockAllowsWorld} from './quest-dock.js?v=64685';
 import {createFishingHud} from './fishing-hud.js?v=64663';
 import {createFishingScene} from './fishing-scene.js?v=64664';
-import {createSphericalPresence} from './sphere-online.js?v=64658';
+import {createSphericalPresence} from './sphere-online.js?v=64685';
 import {createConnectionIndicator} from './connection-indicator.js?v=1';
 import {syncForestWolfMount} from './mount-visual.js?v=64646';
 import {createMountControls} from './mount-controls.js?v=64650';
@@ -408,6 +409,8 @@ try {
   // The clearing belongs to the playable world, never the round portal preview.
   if(!isPortalPreview)
     createNorthScoutClearingArt(THREE,{scene,radius:R,heightAt});
+  if(!isPortalPreview)
+    createHighWatchArt(THREE,{scene,radius:R,heightAt});
   const roadsideDetails=isPortalPreview?null:createRoadsideDetails(THREE,{scene,radius:R,heightAt,startRoute:ROUTES[1]});
   const forestEcology=isPortalPreview?null:createForestEcology(THREE,{scene,radius:R,heightAt});
   const forestLightPools=isPortalPreview?null:createForestLightPools(THREE,{scene,radius:R,heightAt,r2Lighting});
@@ -757,6 +760,7 @@ try {
         pendingNetworkRotation=new THREE.Quaternion().setFromUnitVectors(state.normal,target);
       }
     },
+    onHighWatchEscort:escort=>rpg.onHighWatchEscort(escort),
     onEconomyResult:event=>{if(!fishingHud.onMessage(event))rpg.onEconomyResult(event);},
     onAuthRejected:reason=>rpg.onPartyNotice({message:reason}),
     onMobAttack:msg=>rpg.onMobAttack(msg),
