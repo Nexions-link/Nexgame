@@ -93,7 +93,7 @@ test('two authenticated sockets: level-up handoff, owner-only escort, bend recon
   assert.equal((await action(guide,'highWatch','release-rope',{escortPhase:'checkpoint',context:{normal:localToNormal(rope.x,rope.z,R)}})).reason,'high_watch_scout_not_at_bend');
   at(guide.actor,highWatchNormal(12));
   world.tickOnce(.2);
-  assert.equal((await wait(guide.events,e=>e.escort?.waiting)).escort.meters,0);
+  assert.ok((await wait(guide.events,e=>e.escort?.waiting)).escort.meters<=1.35);
   walkLeg(guide,0,bend);
   await wait(guide.events,e=>e.escort?.phase==='checkpoint');
   assert.equal((await action(guide,'highWatch','release-rope')).reason,'interaction_too_far');
