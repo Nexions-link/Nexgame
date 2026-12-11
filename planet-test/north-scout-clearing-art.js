@@ -1,7 +1,7 @@
 // North scout clearing, in a development-only scene until gameplay QA passes.
 // One static opaque vertex-painted mesh; no colliders, shadows or textures.
 import {NORTH_SCOUT_FORK,NORTH_SCOUT_CROSSING,NORTH_SCOUT_RIDGE_MARK,NORTH_SCOUT_SUPPLY}
- from './north-scout-survey.js?v=64684';
+ from './north-scout-survey.js?v=64685';
 export function createNorthScoutClearingArt(THREE,{scene,radius,heightAt}){
  const pos=[],rgb=[],p=new THREE.Vector3(),tint=new THREE.Color();
  const timber=new THREE.Color('#856449'),iron=new THREE.Color('#5d6656');

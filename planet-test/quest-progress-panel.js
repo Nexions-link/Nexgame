@@ -1,3 +1,4 @@
+import {HIGH_WATCH_ID,HIGH_WATCH_NAME,highWatchObjective} from './high-watch-trail.js?v=64685';
 import {SCOUT_SUPPER_ID,SCOUT_SUPPER_TITLE,scoutSupperObjective} from './scout-supper.js?v=64669';
 import {FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 // Tiny HUD summaries. Derived from verified live quest progress and inventory,
@@ -5,12 +6,12 @@ import {FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {GATHER_QUESTS} from './gather-world.js?v=64609';
 import {BANDIT_QUEST_KILLS} from './creature-registry.js';
 import {BANDIT_WEAPON_ITEM,BANDIT_WEAPON_REQUIRED} from './bandit-weapons.js';
-import {isAcceptedQuest} from './starter-quest-guidance.js?v=64684';
+import {isAcceptedQuest} from './starter-quest-guidance.js?v=64685';
 import {readExpedition} from './expedition-quest.js';
 import {readForestHunt,FOREST_HUNT_KILLS} from './forest-hunt-quest.js';
 import {FOREST_CACHE_ID,FOREST_CACHE_TITLE,forestCacheStage} from './forest-cache-quest.js?v=64659';
 import {readMountQuest} from './mount-quest.js';
-import {NORTH_SCOUT_ID,NORTH_SCOUT_NAME,northScoutObjective} from './north-scout-survey.js?v=64684';
+import {NORTH_SCOUT_ID,NORTH_SCOUT_NAME,northScoutObjective} from './north-scout-survey.js?v=64685';
 const amount=(inventory,id)=>(Array.isArray(inventory)?inventory:[])
  .reduce((n,row)=>n+(row?.id===id?Math.max(0,Number(row.qty)||0):0),0);
 const bounded=(n,max)=>Math.max(0,Math.min(max,Math.trunc(Number(n)||0)));
@@ -20,6 +21,7 @@ const progress=(id,title,verb,done,total,after)=>({
 });
 export function questProgressSummary(id,state,inventory=state?.inventory||[]){
  if(!isAcceptedQuest(id,state))return null;
+ if(id===HIGH_WATCH_ID)return {id,title:HIGH_WATCH_NAME,detail:highWatchObjective(state).title,complete:state.highWatchEscort?.phase==='arrived'};
  if(id===NORTH_SCOUT_ID)return {id,title:NORTH_SCOUT_NAME,detail:northScoutObjective(state.northScout).title,complete:false};
  if(id===SCOUT_SUPPER_ID){
   const step=scoutSupperObjective(inventory);
