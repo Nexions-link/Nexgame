@@ -14,6 +14,11 @@ export function createAccountEconomyDispatcher({
  const closeChest=()=>{chestEpoch++;chestOpen=false;player.accountChestOpen=false};
  const invoke=(kind,message={})=>{
   const requestedEpoch=chestEpoch;
+  // Check timing when the player's action reaches this connection, not after
+  // a queued save. Sample the actor as well, so moving into position later
+  // cannot make a too-distant action count.
+  const northScoutArrival=kind==='northScout'&&message.action==='cross'?
+   {at:Date.now(),normal:[...player.normal],radius:player.radius}:null;
   let struck=null;
   // Sample the receipt time and consume the active attempt upon arrival,
   // not later when an unrelated save frees the queue.
@@ -144,6 +149,20 @@ export function createAccountEconomyDispatcher({
    else if(kind==='expeditionArrive')result=await economyStore.expeditionArrive({...params,context});
    else if(kind==='expeditionDiscover')result=await economyStore.expeditionDiscover({...params,context,index:message.index});
    else if(kind==='expeditionTurnIn')result=await economyStore.expeditionTurnIn({...params,context});
+   else if(kind==='northScout'){
+    const {action,route,symbol}=message;
+    if(!['accept','choose','arm','cross','read','finish'].includes(action))
+     throw Object.assign(Error('north_scout_invalid_action'),{code:'north_scout_invalid_action'});
+    if(context.inCombat)throw Object.assign(Error('interaction_in_combat'),{code:'interaction_in_combat'});
+    const interactionContext=northScoutArrival?
+     {...context,normal:northScoutArrival.normal,radius:northScoutArrival.radius}:context;
+    result=await economyStore.northScoutAction({...params,context:interactionContext,action,route,symbol,
+     receivedAt:northScoutArrival?.at});
+    if(result?.progress&&result.applied!==false)publishProgress(result,kind);
+    send({type:'economyResult',ok:true,kind,requestId:message.requestId??null,
+     signal:result.signal??null});
+    return;
+   }
    else if(kind==='forestHuntAccept')result=await economyStore.forestHuntAccept({...params,context});
    else if(kind==='forestHuntReport')result=await economyStore.forestHuntReport({...params,context});
    else if(kind==='forestHuntInspect')result=await economyStore.forestHuntInspect({...params,context,index:message.index});

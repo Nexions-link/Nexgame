@@ -1,6 +1,8 @@
 // Isolated server-only PostgreSQL economy. No HTTP or WebSocket routes.
 // The controlling world server must authenticate/resolve the character and
 // supply a validated live position, combat state and gather interaction.
+import {acceptNorthScout,chooseNorthScoutRoute,armNorthScoutSignal,clearNorthScoutCrossing,
+ recordNorthScoutRidge,finishNorthScout} from './north-scout-survey.js';
 import {acceptScoutSupper,finishScoutSupper} from './scout-supper.js';
 import {acceptForestCache,openForestCache,finishForestCache} from './forest-cache-quest.js';
 import {createHash,randomUUID} from 'node:crypto';
@@ -35,7 +37,7 @@ const revision= (state,expected)=>{
  if(state.revision!==expected)fail('stale_revision');
 };
 export function createEconomyStore({pool:externalPool,
- connectionString=process.env.DATABASE_URL,worldRunId=randomUUID()}={}){
+ connectionString=process.env.DATABASE_URL,worldRunId=randomUUID(),northScoutNow=Date.now}={}){
  if(!externalPool&&!connectionString)throw Error('Economy store requires DATABASE_URL');
  const pool=externalPool||createResilientPgPool({
   connectionString,connectionTimeoutMillis:6000,idleTimeoutMillis:30000,
@@ -524,6 +526,35 @@ export function createEconomyStore({pool:externalPool,
    return {progress:await save(next),reward:{xp:event.xp,gold:event.gold}};
   });
  }
+ async function northScoutAction(args){
+  return transaction(args,async({state,save,client})=>{
+   revision(state,args.expectedRevision);
+   const {context}=args;
+   let next,event;
+   switch(args.action){
+    case 'accept':next=acceptNorthScout(state,context);break;
+    case 'choose':next=chooseNorthScoutRoute(state,context,args.route);break;
+    case 'arm':next=armNorthScoutSignal(state,context,northScoutNow());break;
+    case 'cross':next=clearNorthScoutCrossing(state,context,args.receivedAt??northScoutNow());break;
+    case 'read':next=recordNorthScoutRidge(state,context);break;
+    case 'finish':({next,event}=finishNorthScout(state,context,args.symbol));break;
+    default:fail('north_scout_invalid_action',400);
+   }
+   if(args.action==='arm'){
+    const progress=next===state?state:await save(next);
+    return {progress,applied:next!==state,signal:{armedAt:progress.quests.northScout.armedAt,serverNow:northScoutNow()}};
+   }
+   if(!event)return {progress:await save(next)};
+   const prior=await client.query('SELECT 1 FROM ngw_progress_events WHERE character_id=$1 AND event_key=$2',
+    [args.characterId,event.eventKey]);
+   if(prior.rowCount)fail('north_scout_already_paid');
+   await client.query(["INSERT INTO ngw_progress_events",
+    "(character_id,event_key,event_kind,xp_granted,gold_granted,loot)",
+    "VALUES($1,$2,$3,$4,$5,'[]'::jsonb)"].join(' '),
+    [args.characterId,event.eventKey,event.eventKind,event.xp,event.gold]);
+   return {progress:await save(next),reward:{xp:event.xp,gold:event.gold}};
+  });
+ }
  async function forestCacheAccept(args){
   return transaction(args,async({state,save})=>{
    revision(state,args.expectedRevision);
@@ -677,7 +708,7 @@ export function createEconomyStore({pool:externalPool,
   acceptGather,startGather,finishGather,turnInGather,
   learnLakeFishing,inspectLakeShore,startLakeFishing,landLakeFish,turnInLakeFishing,cookNaracheBroth,consumeNaracheBroth,cookNaracheDace,consumeNaracheDace,
   startMentor,mentorInteract,recordMentorKill,turnInMentor,
-  expeditionAccept,expeditionArrive,expeditionDiscover,expeditionTurnIn,
+  expeditionAccept,expeditionArrive,expeditionDiscover,expeditionTurnIn,northScoutAction,
   forestHuntAccept,forestHuntReport,forestHuntInspect,forestHuntTurnIn,
   mountQuestAccept,mountQuestInspect,mountQuestTurnIn,forestCacheAccept,forestCacheOpen,forestCacheTurnIn,
   scoutSupperAccept,scoutSupperTurnIn,startBanditQuest,finishBanditQuest,
