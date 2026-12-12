@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const origin=process.env.NGW_SMOKE_ORIGIN||'http://127.0.0.1:8765';
 const prefix=process.env.NGW_SMOKE_PREFIX||'/nexgameworld/';
-const browser=await chromium.launch();
+const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const context=await browser.newContext({viewport:{width:393,height:740},hasTouch:true,isMobile:true});
  const page=await context.newPage(),errors=[],outside=[];
