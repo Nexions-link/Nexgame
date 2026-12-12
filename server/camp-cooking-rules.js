@@ -1,3 +1,4 @@
+import {SMOKED_PERCH} from '../planet-test/narache-smokehouse.js';
 // Connected separately from the transport: inputs are the locked character
 // snapshot and authoritative world context, not a packet-selected recipe.
 import {addOwnedStacks,consumeOwnedStacks,countItem,requireServerProximity} from './economy-rules.js';
@@ -52,3 +53,5 @@ function eatCookedFood(state,recipe,{currentHp,maxHp,inCombat}={}){
 
 export const eatNaracheBroth=(state,context)=>eatCookedFood(state,NARACHE_BROTH,context);
 export const eatNaracheDace=(state,context)=>eatCookedFood(state,NARACHE_DACE,context);
+
+export const eatSmokedPerch=(state,context)=>eatCookedFood(state,SMOKED_PERCH,context);

@@ -92,20 +92,20 @@ test('existing fishing items have four distinct illustrations in actual backpack
  assert.deepEqual(icons.map(icon=>icon.innerHTML),drawings);
 });
 
-test('both cooked meals have distinct illustrations in actual backpack slots',()=>{
- const ids=['naracheFishBroth','emberDace'];
+test('three cooked meals have distinct illustrations in actual backpack slots',()=>{
+ const ids=['naracheFishBroth','emberDace','smokedNarachePerch'];
  const h=harness({authenticatedProfile:{...hunter(4),inventory:ids.map(id=>({id,qty:1}))}});
  h.get('bag').click();
- const icons=byClass(h.get('mbody'),'slot-icon').slice(0,2);
+ const icons=byClass(h.get('mbody'),'slot-icon').slice(0,ids.length);
  const drawings=ids.map(id=>itemArtwork(id));
- assert.equal(new Set(drawings).size,2);
+ assert.equal(new Set(drawings).size,ids.length);
  for(const drawing of drawings)assert.notEqual(drawing,itemArtwork('unknown'));
  assert.deepEqual(icons.map(icon=>icon.innerHTML),drawings);
 });
 
 test('all catalog items and the healing potion have explicit, distinct, lightweight painted assets in actual bag slots',()=>{
  const ids=[...Object.keys(ITEM_CATALOG),'healingPotion'];
- assert.equal(ids.length,45);
+ assert.equal(ids.length,46);
  const drawings=ids.map(id=>itemArtwork(id));
  assert.equal(new Set(drawings).size,ids.length);
  let bytes=0;

@@ -1,4 +1,4 @@
-import {ITEM_CATALOG,deriveStats,equipmentConflict} from '../items.js?v=64604';
+import {ITEM_CATALOG,deriveStats,equipmentConflict} from '../items.js?v=64686';
 
 // Compare the actual character totals, not misleading isolated gear bonuses.
 const FIELDS=Object.freeze([

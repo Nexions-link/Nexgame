@@ -85,6 +85,7 @@
  #modal #panel.ngw-professions-modal{width:min(360px,calc(100vw - 24px))}
  .ngw-profession-recipes{grid-template-columns:minmax(0,1fr)}
  .ngw-professions .ngw-profession-recipes .ngw-profession-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ngw-professions .ngw-profession-recipe[data-station="smokehouse"]{grid-column:1/-1}
 }
 #top #professionsOpen{
  grid-column:span 2;display:flex;flex-direction:column;justify-content:center;align-items:center;

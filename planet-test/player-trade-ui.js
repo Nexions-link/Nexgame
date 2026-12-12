@@ -1,6 +1,6 @@
 // Private, server-confirmed player exchange. Rendering never changes the bag
 // or purse: only progressSaved can apply the completed transaction.
-import {ITEM_CATALOG} from '../items.js';
+import {ITEM_CATALOG} from '../items.js?v=64686';
 import {QUALITY_VISUALS} from '../item-quality.js';
 
 export const TRADE_BAG_MIME='application/x-ngw-bag-slot';

@@ -14,6 +14,8 @@ import {QUEST_GIVERS,trackedQuestMap} from './starter-quest-guidance.js?v=64685'
 import {EXPEDITION_SCOUT,EXPEDITION_SITES,readExpedition} from './expedition-quest.js?v=1';
 import {sphericalSlideStep} from './sphere-slide.js?v=1';
 import {forestTrailLatitude,forestLocalPoint,FOREST_ENTRANCE_LONGITUDE,FOREST_TRAIL_END} from './whispering-forest.js?v=64683';
+import {createNaracheSmokehouseArt} from './narache-smokehouse-art.js?v=64686';
+import {NARACHE_SMOKEHOUSE} from './narache-smokehouse.js?v=64686';
 import {createHighWatchArt} from './high-watch-art.js?v=64685';
 import {createNorthScoutClearingArt} from './north-scout-clearing-art.js?v=64685';
 import {createWhisperingForest,forestMoodAt} from './whispering-forest.js?v=64683';
@@ -38,14 +40,14 @@ import {createForestLightPools,forestCanopyShadeAt,forestLightResponse} from './
 import {installTouchButtons,installSurfaceZoomGuard,createPointerJoystick} from './touch-input.js?v=2';
 import {installDraggableHudButton,SPELLBOOK_POSITION_KEY,MOUNT_POSITION_KEY} from './target-button-drag.js?v=3';
 import {createKeyboardMovement,isEditableTarget} from './keyboard-movement.js?v=1';
-import {createOfflineRpg} from './offline-rpg.js?v=64685';
-import {questDockAllowsWorld} from './quest-dock.js?v=64685';
-import {createFishingHud} from './fishing-hud.js?v=64663';
+import {createOfflineRpg} from './offline-rpg.js?v=64686';
+import {questDockAllowsWorld} from './quest-dock.js?v=64686';
+import {createFishingHud} from './fishing-hud.js?v=64686';
 import {createFishingScene} from './fishing-scene.js?v=64664';
-import {createSphericalPresence} from './sphere-online.js?v=64685';
+import {createSphericalPresence} from './sphere-online.js?v=64686';
 import {createConnectionIndicator} from './connection-indicator.js?v=1';
 import {syncForestWolfMount} from './mount-visual.js?v=64646';
-import {createMountControls} from './mount-controls.js?v=64650';
+import {createMountControls} from './mount-controls.js?v=64686';
 import {getAccountLaunch,fetchAuthenticatedProfile,AUTH_WORLD_URL} from './account-session.js?v=2';
 import {animateSphericalTauren} from './tauren-animation.js?v=64658';
 import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?v=1';
@@ -411,6 +413,9 @@ try {
     createNorthScoutClearingArt(THREE,{scene,radius:R,heightAt});
   if(!isPortalPreview)
     createHighWatchArt(THREE,{scene,radius:R,heightAt});
+  const smokehouseArt=isPortalPreview?null:createNaracheSmokehouseArt(THREE,{scene,radius:R,heightAt,toNormal:localToNormalAt});
+  const smokehouseNormal=smokehouseArt&&localToNormalAt(NARACHE_SMOKEHOUSE.x,NARACHE_SMOKEHOUSE.z,261);
+
   const roadsideDetails=isPortalPreview?null:createRoadsideDetails(THREE,{scene,radius:R,heightAt,startRoute:ROUTES[1]});
   const forestEcology=isPortalPreview?null:createForestEcology(THREE,{scene,radius:R,heightAt});
   const forestLightPools=isPortalPreview?null:createForestLightPools(THREE,{scene,radius:R,heightAt,r2Lighting});
@@ -710,8 +715,8 @@ try {
     onCombat:(msg,selfId)=>rpg.onCombatEvent(msg,selfId),
     onBowRelease:(msg,pose)=>rpg.onBowRelease(msg,pose),
     onKillCredit:msg=>rpg.onKillCredit(msg),
-    onVerifiedProgress:(progress,source)=>{
-      rpg.applyServerProgress(progress,source);
+    onVerifiedProgress:(progress,source,serverNow)=>{
+      rpg.applyServerProgress(progress,source,serverNow);
       fishingHud.applyProgress(progress);
       mountControls.setLevel(progress?.level);
       if(!document.getElementById('mountButton')?.hidden)mountButtonDrag?.restore();
@@ -1086,7 +1091,8 @@ try {
       {kind:'npc',...QUEST_GIVERS.herbalist},
       {kind:'npc',...QUEST_GIVERS.bandit},
       {kind:'npc',...EXPEDITION_SCOUT},
-      {kind:'camp',...EXPEDITION_SCOUT}
+      {kind:'camp',...EXPEDITION_SCOUT},
+      ...(questState.fishing?.stage===2?[{kind:'camp',...NARACHE_SMOKEHOUSE}]:[])
     ]);
     ctx.fillStyle='#8d6541';ctx.fillRect(-37*scale,-12*scale,20*scale,21*scale);
     // Destination pointers stay above static places and the house footprint.
@@ -1309,6 +1315,8 @@ try {
     forestEcology?.animate(elapsed);
     forestAtmosphere?.animate(elapsed,state.orbit?0:forestFogBlend);
     rpg.update(dt);
+    if(smokehouseArt)smokehouseArt.userData.updateSmoke(R===261&&!state.orbit&&
+     smokehouseNormal.dot(state.normal)>Math.cos(18/261)&&rpg.hasActiveSmokehouse(),elapsed,camera);
     if(fishingVisual){
      fishingUiClock-=dt;
      if(fishingUiClock<=0){

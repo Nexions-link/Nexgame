@@ -1,3 +1,5 @@
+import {SMOKED_PERCH,validSmokehouseBatch} from '../planet-test/narache-smokehouse.js';
+import {loadSmokehouse,collectSmokehouse,readSmokehouseJob} from './narache-smokehouse-rules.js';
 import {highWatchTransition} from './high-watch-quest.js';
 // Isolated server-only PostgreSQL economy. No HTTP or WebSocket routes.
 // The controlling world server must authenticate/resolve the character and
@@ -10,7 +12,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {acceptExpedition,arriveExpedition,discoverExpedition,finishExpedition} from './expedition-quest.js';
 import {acceptForestHunt,reportForestHunt,inspectForestDen,finishForestHunt} from './forest-hunt-quest.js';
 import {NARACHE_BROTH,NARACHE_DACE} from '../planet-test/camp-cooking-data.js';
-import {brewNaracheBroth,eatNaracheBroth,grillNaracheDace,eatNaracheDace,validCampCookingBatch} from './camp-cooking-rules.js';
+import {brewNaracheBroth,eatNaracheBroth,grillNaracheDace,eatNaracheDace,eatSmokedPerch,validCampCookingBatch} from './camp-cooking-rules.js';
 import {learnFishing,requireFishingShore,startFishingCast,reelFishingCast,finishFishingQuest} from './fishing-rules.js';
 import {acceptMountQuest,inspectMountTracks,finishMountQuest} from './mount-quest.js';
 import {createResilientPgPool} from './postgres-pool.js';
@@ -38,7 +40,7 @@ const revision= (state,expected)=>{
  if(state.revision!==expected)fail('stale_revision');
 };
 export function createEconomyStore({pool:externalPool,
- connectionString=process.env.DATABASE_URL,worldRunId=randomUUID(),northScoutNow=Date.now}={}){
+ connectionString=process.env.DATABASE_URL,worldRunId=randomUUID(),northScoutNow=Date.now,smokehouseNow=Date.now}={}){
  if(!externalPool&&!connectionString)throw Error('Economy store requires DATABASE_URL');
  const pool=externalPool||createResilientPgPool({
   connectionString,connectionTimeoutMillis:6000,idleTimeoutMillis:30000,
@@ -349,7 +351,7 @@ export function createEconomyStore({pool:externalPool,
    if(prior!==undefined&&(!prior||!Number.isSafeInteger(prior.serial)||prior.serial<1||
       typeof prior.id!=='string'||!UUID.test(prior.id)||
       !['brew','eat'].includes(prior.kind)||
-      (prior.food!==undefined&&prior.food!==NARACHE_DACE.id)||
+      (prior.food!==undefined&&prior.food!==NARACHE_DACE.id&&!(prior.kind==='eat'&&prior.food===SMOKED_PERCH.id))||
       (prior.batch!==undefined&&(!validCampCookingBatch(prior.batch)||prior.kind!=='brew'))))fail('corrupt_cooking_receipt');
    if(serial===prior?.serial&&requestId===prior.id&&kind===prior.kind&&food===(prior.food??NARACHE_BROTH.id)&&batch===(prior.batch??1))
     return {applied:false,progress:state};
@@ -376,6 +378,29 @@ export function createEconomyStore({pool:externalPool,
  }
  const consumeNaracheBroth=args=>consumeCookedFood(args,NARACHE_BROTH.id,eatNaracheBroth);
  const consumeNaracheDace=args=>consumeCookedFood(args,NARACHE_DACE.id,eatNaracheDace);
+ const consumeSmokedPerch=args=>consumeCookedFood(args,SMOKED_PERCH.id,eatSmokedPerch);
+ async function naracheSmokehouseAction(args){
+  const {requestId,serial,action,qty}=args;
+  if((action==='load'?!validSmokehouseBatch(qty):action!=='collect'||qty!==undefined)||
+     typeof requestId!=='string'||!UUID.test(requestId)||!Number.isSafeInteger(serial)||serial<1)
+   fail('invalid_smoking_request',400);
+  return transaction(args,async({state,save})=>{
+   const prior=state.quests?.naracheSmokehouseReceipt;
+   if(prior!==undefined&&(!prior||!UUID.test(prior.id)||!Number.isSafeInteger(prior.serial)||prior.serial<1||
+      (prior.action==='load'?!validSmokehouseBatch(prior.qty):prior.action!=='collect'||prior.qty!==undefined)))
+    fail('corrupt_smoking_receipt');
+   const now=smokehouseNow();
+   if(serial===prior?.serial&&requestId===prior.id&&action===prior.action&&qty===prior.qty)
+    return {applied:false,progress:state,serverNow:now,job:readSmokehouseJob(state)};
+   if(serial!==(prior?.serial??0)+1||requestId===prior?.id)fail('stale_smoking_request');
+   revision(state,args.expectedRevision);
+   const context=args.liveContext();
+   const {next,...result}=action==='load'?loadSmokehouse(state,context,qty,now):collectSmokehouse(state,context,now);
+   const progress=await save({...next,quests:{...next.quests,
+    naracheSmokehouseReceipt:{serial,id:requestId,action,...(action==='load'?{qty}:{})}}});
+   return {applied:true,progress,serverNow:now,...result};
+  });
+ }
  async function startBanditQuest(args){
   return transaction(args,async({state,save})=>{
    revision(state,args.expectedRevision);
@@ -722,7 +747,7 @@ export function createEconomyStore({pool:externalPool,
  return {
   ping,schemaReady:ready,buy,sell,discard,exchangePlayers,readCorpseLoot,takeCorpseLoot,readChest,readChestStatus,moveChest,
   acceptGather,startGather,finishGather,turnInGather,
-  learnLakeFishing,inspectLakeShore,startLakeFishing,landLakeFish,turnInLakeFishing,cookNaracheBroth,consumeNaracheBroth,cookNaracheDace,consumeNaracheDace,
+  learnLakeFishing,inspectLakeShore,startLakeFishing,landLakeFish,turnInLakeFishing,cookNaracheBroth,consumeNaracheBroth,cookNaracheDace,consumeNaracheDace,consumeSmokedPerch,naracheSmokehouseAction,
   startMentor,mentorInteract,recordMentorKill,turnInMentor,
   expeditionAccept,expeditionArrive,expeditionDiscover,expeditionTurnIn,northScoutAction,highWatchAction,
   forestHuntAccept,forestHuntReport,forestHuntInspect,forestHuntTurnIn,

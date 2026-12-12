@@ -152,7 +152,7 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
    p.maxHp=deriveStats(progress.level,p.equipment).maxHp;
    p.hp=levelUp?p.maxHp:Math.min(p.maxHp,p.hp);
    p.highWatchSession?.sync(progress);
-   send(ws,{type:'progressSaved',source,progress});
+   send(ws,{type:'progressSaved',source,progress,serverNow:Date.now()});
    p.highWatchSession?.publish(Date.now());
    trade.progressChanged(p.id);
    if(levelUp)send(ws,{type:'playerVitals',hp:p.hp,maxHp:p.maxHp,resource:p.resource});
@@ -309,7 +309,7 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
      onlineCount:[...players.values()].filter(x=>x.radius===p.radius).length,
       mount:{owned:p.mountOwned,levelRequired:10,castMs:MOUNT_CAST_MS,mountId:FIRST_MOUNT_ID,...publicMount(p)},
      ...(trustedCharacter?{characterId:p.characterId,
-      progress:trustedCharacter.progress,authenticated:true}:{})});
+      progress:trustedCharacter.progress,authenticated:true,serverNow:Date.now()}:{})});
     p.highWatchSession?.publish(Date.now());
     // Resume only after account gateway validated the character and sent welcome.
     if(!p.characterId||!party.resume(p.id,p.characterId))send(ws,party.state(p.id));

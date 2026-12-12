@@ -22,6 +22,7 @@ export const ITEM_CATALOG={
  silverfinDace:{name:'Серебропёрый елец',icon:'🐟',rarity:'uncommon',quality:'Необычное',sell:4,description:'Осторожная рыба для опытного рыболова.'},
  naracheFishBroth:{name:'Нарачская уха',icon:'🥣',rarity:'common',quality:'Еда',sell:1,stack:10,description:'Походная еда. Восстанавливает до 45 здоровья вне боя.'},
  emberDace:{name:'Елец на углях',icon:'🍢',rarity:'common',quality:'Еда',sell:1,stack:10,description:'Небольшая порция печёной рыбы. Восстанавливает до 25 здоровья вне боя.'},
+ smokedNarachePerch:{name:'Копчёный нарачский окунь',icon:'🐟',rarity:'common',quality:'Еда',sell:1,stack:10,description:'Походная порция с берега Нараче. Восстанавливает до 32 здоровья вне боя.'},
  meadowFlower:{name:'Луговой цветок',icon:'🌼',rarity:'common',quality:'Задание',quest:true,sell:0,description:'Душистый цветок для травницы Тихой Зари. Собирается на лугах возле лагеря.'},
  sunRoot:{name:'Солнечный корень',icon:'🌿',rarity:'common',quality:'Задание',quest:true,sell:0,description:'Мясистый корень на окраинах пастбищ Мулгора.'},
  moonMushroom:{name:'Лунный гриб',icon:'🍄',rarity:'common',quality:'Задание',quest:true,sell:0,description:'Редкий гриб из прохладных низин Мулгора.'},

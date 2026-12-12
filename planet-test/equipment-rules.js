@@ -1,4 +1,4 @@
-import {ITEM_CATALOG,deriveStats,equipmentConflict} from '../items.js?v=64604';
+import {ITEM_CATALOG,deriveStats,equipmentConflict} from '../items.js?v=64686';
 export const EQUIPMENT_LABELS={weapon:'Оружие',shield:'Щит',head:'Голова',chest:'Грудь',legs:'Ноги',hands:'Руки',waist:'Пояс',wrists:'Запястья',feet:'Ступни'};
 const failure=error=>({ok:false,error});
 export function equipFromBag(state,id,inCombat=false){
