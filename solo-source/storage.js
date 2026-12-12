@@ -37,12 +37,12 @@ async function claimLock(){
  let complete,release;
  const availability=new Promise(done=>{complete=done});
  const hold=new Promise(done=>{release=done});
- void navigator.locks.request(DB,{ifAvailable:true},async lock=>{
+ const lockRequest=navigator.locks.request(DB,{ifAvailable:true},async lock=>{
   complete(!!lock);
   if(lock)await hold;
  }).catch(()=>complete(false));
  if(!await availability)throw Error('Игра уже открыта в другой вкладке. Закрой её и попробуй снова.');
- return release;
+ return async()=>{release();await lockRequest;};
 }
 export async function openStandaloneSave(selection){
  const name=normalizeName(selection?.name);
@@ -84,6 +84,6 @@ export async function openStandaloneSave(selection){
   const saved=await progressStore.load(LOCAL_OWNER,id.id);
   const character={accountId:LOCAL_OWNER,characterId:id.id,nickname:id.nickname,raceId:id.race_id,classId:id.class_id};
   return {profile:{...saved,...character},trustedCharacter:{...character,progress:saved},progressStore,economyStore,
-   async close(){try{await pool.close()}finally{releaseLock()}}};
- }catch(error){try{if(pool)await pool.close();else if(db)await db.close()}catch{}finally{releaseLock()}throw error;}
+   async close(){try{await pool.close()}finally{await releaseLock()}}};
+ }catch(error){try{if(pool)await pool.close();else if(db)await db.close()}catch{}finally{await releaseLock()}throw error;}
 }
