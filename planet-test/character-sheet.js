@@ -1,6 +1,6 @@
 import {raceDisplayName} from './race-identity.js?v=64642';
 import {levelProgress} from './level-progression.js';
-import {effectiveShield} from '../items.js?v=64604';
+import {effectiveShield} from '../items.js?v=64686';
 import {getClassDefinition,getClassAbilities} from '../skills.js?v=64604';
 // NexGameWorld character sheet: preserve the item-inspection language of
 // the archived flat NexGame window, with only the online game's real slots.

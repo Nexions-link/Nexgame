@@ -7,7 +7,7 @@ import {HOUSE_CHEST} from './hearth-house.js?v=10';
 import {NORTH_SCOUT_FORK,NORTH_SCOUT_CROSSING,NORTH_SCOUT_RIDGE_MARK,NORTH_SCOUT_SUPPLY} from './north-scout-survey.js?v=64685';
 // Last legal melee blow is 3.45m + 0.35m network tolerance.
 export const CORPSE_LOOT_RANGE=4.5;
-export const INTERACTION_RANGE=Object.freeze({highWatchAccept:3.55,highWatchRope:1.75,highWatchFinish:2.75,northScoutFork:NORTH_SCOUT_FORK.range,
+export const INTERACTION_RANGE=Object.freeze({naracheSmokehouse:2.75,highWatchAccept:3.55,highWatchRope:1.75,highWatchFinish:2.75,northScoutFork:NORTH_SCOUT_FORK.range,
  northScoutBridge:NORTH_SCOUT_CROSSING.range,northScoutRidge:NORTH_SCOUT_RIDGE_MARK.range,northScoutDepot:NORTH_SCOUT_SUPPLY.range,gather:2.8,banditWeapon:2.8,chest:HOUSE_CHEST.range-.5,mentor:4.7,vendor:4.7,herbalist:4.7,banditQuest:4.7,expedition:4.7,expeditionSite:4.2,forestDen:3.9,forestCache:FOREST_CACHE_SITE.range,scoutLantern:SCOUT_LANTERN.range,corpse:CORPSE_LOOT_RANGE});
 export function nearbyInteractable(entities,dist,resourceReady,allowUnknownCorpse=false){
  const rows=[];

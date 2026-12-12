@@ -4,7 +4,7 @@ import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?
 import {beginPlayerHitReaction} from './player-hit-reaction.js?v=1';
 import {sampleChargeMotion,chargeTravelHeading,easeChargeHeading} from './charge-motion.js?v=1';
 import {BATTLEFURY_ITEM_ID,normalizeBattlefuryTuning,applyBattlefuryPose} from './battlefury-tuner.js?v=64658';
-import {remoteEquipmentSpec,remoteWeaponKind} from './remote-equipment.js?v=64604';
+import {remoteEquipmentSpec,remoteWeaponKind} from './remote-equipment.js?v=64686';
 import {equipBowVisual} from './orc-avatar.js?v=64658';
 import {getBowReleasePose} from './bow-visual.js?v=64658';
 import {BOW_RELEASE_PROGRESS,BOW_COMBAT_HOLD_SECONDS} from './bow-pose.js?v=64658';
@@ -310,7 +310,7 @@ export function createSphericalPresence({
      }
      status('syncing');
      try{
-      onVerifiedProgress?.(m.progress,'welcome');
+      onVerifiedProgress?.(m.progress,'welcome',m.serverNow);
       if(validNormal(m.progress.positionNormal))
        onPositionCorrection?.({normal:m.progress.positionNormal,
         heading:m.progress.heading,reason:'resync'});
@@ -411,7 +411,7 @@ export function createSphericalPresence({
    else if(m.type==='chestState')onChestState?.(m);
    else if(m.type==='chestStatus')onChestStatus?.(m);
    else if(m.type==='chestResult')onChestResult?.(m);
-   else if(m.type==='progressSaved')onVerifiedProgress?.(m.progress,m.source);
+   else if(m.type==='progressSaved')onVerifiedProgress?.(m.progress,m.source,m.serverNow);
    else if(m.type==='progressError')onAuthRejected?.(m.reason||'Ошибка сохранения');
    else if(auth&&m.type==='highWatchEscort')onHighWatchEscort?.(m.escort);
    else if(m.type==='economyResult')onEconomyResult?.(m);

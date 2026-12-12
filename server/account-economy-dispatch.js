@@ -60,13 +60,23 @@ export function createAccountEconomyDispatcher({
      item:result.item??null,skill:result.skill??null});
     return;
    }
-   if(['cookNaracheBroth','eatNaracheBroth','cookNaracheDace','eatNaracheDace'].includes(kind)){
-    const eating=kind==='eatNaracheBroth'||kind==='eatNaracheDace';
+   if(kind==='naracheSmokehouse'){
+    const {action,qty,requestId,serial}=message;
+    result=await economyStore.naracheSmokehouseAction({...params,action,qty,requestId,serial,
+     liveContext:()=>({normal:[...player.normal],radius:player.radius,
+      inCombat:player.hp<=0||Date.now()-(player.lastCombatAt||0)<5000})});
+    if(result.applied)publishProgress(result,kind);
+    send({type:'economyResult',ok:true,kind,requestId,applied:result.applied,
+     serverNow:result.serverNow,job:result.job??null,item:result.item??null});
+    return;
+   }
+   if(['cookNaracheBroth','eatNaracheBroth','cookNaracheDace','eatNaracheDace','eatSmokedPerch'].includes(kind)){
+    const eating=kind==='eatNaracheBroth'||kind==='eatNaracheDace'||kind==='eatSmokedPerch';
     const args={...params,requestId:message.requestId,serial:message.serial,batch:message.batch,liveContext:()=>({
      normal:[...player.normal],radius:player.radius,currentHp:player.hp,maxHp:player.maxHp,
      inCombat:player.hp<=0||Date.now()-(player.lastCombatAt||0)<5000})};
     const handlers={cookNaracheBroth:economyStore.cookNaracheBroth,eatNaracheBroth:economyStore.consumeNaracheBroth,
-     cookNaracheDace:economyStore.cookNaracheDace,eatNaracheDace:economyStore.consumeNaracheDace};
+     cookNaracheDace:economyStore.cookNaracheDace,eatNaracheDace:economyStore.consumeNaracheDace,eatSmokedPerch:economyStore.consumeSmokedPerch};
     result=await handlers[kind](args);
     if(result.applied){
      // An incoming hit while SQL committed must not be overwritten by the

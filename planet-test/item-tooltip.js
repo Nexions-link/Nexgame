@@ -1,9 +1,9 @@
 // Original item panels with WoW-style hover/focus and Shift comparison.
 // Behaviour reference: Blizzard's game manual (inventory) and Starter Guide:
 // https://worldofwarcraft.blizzard.com/en-us/news/20165398
-import {ITEM_CATALOG} from '../items.js?v=64604';
+import {ITEM_CATALOG} from '../items.js?v=64686';
 import {getAbilityDefinition} from '../skills.js?v=64604';
-import {compareEquipment,itemStatRows,formatBagEquipmentChanges} from './equipment-comparison.js?v=64604';
+import {compareEquipment,itemStatRows,formatBagEquipmentChanges} from './equipment-comparison.js?v=64686';
 const SLOT={weapon:'Оружие',shield:'Щит',chest:'Грудь',legs:'Ноги',feet:'Ступни',hands:'Кисти рук',waist:'Пояс',wrists:'Запястья'};
 const WEAPON={bow:'Лук',axe:'Топор',sword:'Меч',dagger:'Кинжал'};
 const COLORS={poor:'#9d9d9d',common:'#f5f0df',uncommon:'#1eff00',rare:'#71aaff',epic:'#c58aff'};

@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {createNaracheSmokehouseArt} from '../narache-smokehouse-art.js';
+import {localToNormal} from '../../server/spherical-pve.js';
+test('the lakeside cabinet and all its details stay in one opaque untextured mesh',()=>{
+ const scene=new THREE.Scene();
+ const art=createNaracheSmokehouseArt(THREE,{scene,radius:261,heightAt:()=>.12,
+  toNormal:(x,z,r)=>new THREE.Vector3(...localToNormal(x,z,r))});
+ assert.deepEqual(scene.children,[art]);
+ const {geometry,material}=art,triangles=geometry.attributes.position.count/3;
+ assert.ok(triangles>=500&&triangles<=950,triangles);
+ assert.ok(geometry.attributes.position.array.every(Number.isFinite));
+ assert.ok(geometry.attributes.normal.array.every(Number.isFinite));
+ assert.equal(geometry.groups.length,0);
+ assert.equal(material.map,null);
+ assert.equal(material.transparent,false);
+ assert.equal(art.castShadow,false);
+ const camera=new THREE.PerspectiveCamera();
+ art.userData.updateSmoke(false,0,camera);
+ assert.equal(scene.children.length,1);
+ art.userData.updateSmoke(true,1,camera);
+ assert.equal(scene.children.length,2);
+ const smoke=scene.children[1];
+ assert.equal(smoke.geometry.index.count,6);
+ assert.equal(smoke.material.depthWrite,false);
+ assert.equal(smoke.visible,true);
+ art.userData.updateSmoke(false,2,camera);
+ assert.equal(smoke.visible,false);
+ art.userData.updateSmoke(true,3,camera);
+ assert.equal(scene.children.length,2);
+});

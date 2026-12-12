@@ -1,3 +1,4 @@
+import {NARACHE_SMOKEHOUSE,SMOKED_PERCH,smokehouseView,validSmokehouseBatch} from './narache-smokehouse.js?v=64686';
 import {HIGH_WATCH_ID,HIGH_WATCH_NAME,HIGH_WATCH_SCOUT,HIGH_WATCH_LEVEL,HIGH_WATCH_REWARD,
  HIGH_WATCH_TRAIL,HIGH_WATCH_ROPE,HIGH_WATCH_DISTANCE,highWatchAvailable,highWatchObjective} from './high-watch-trail.js?v=64685';
 import {NORTH_SCOUT_ID,NORTH_SCOUT_NAME,NORTH_SCOUT_LEVEL,NORTH_SCOUT_FORK,NORTH_SCOUT_CROSSING,
@@ -6,7 +7,7 @@ import {NORTH_SCOUT_ID,NORTH_SCOUT_NAME,NORTH_SCOUT_LEVEL,NORTH_SCOUT_FORK,NORTH
 import {createExpeditionLandmarkArt} from './expedition-landmark-art.js?v=64656';
 import {raceDisplayName} from './race-identity.js?v=64642';
 import {campCookingFireAt,NARACHE_BROTH,CAMP_COOKING_CAP} from './camp-cooking-data.js?v=64669';
-import {COOKING_UI_RECIPES,cookingUiBlock,createProfessionsPanel} from './professions-panel.js?v=64669';
+import {COOKING_UI_RECIPES,SMOKED_UI_RECIPE,cookingUiBlock,createProfessionsPanel} from './professions-panel.js?v=64686';
 import {FISHING_GUIDE,FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {createHunterProjectiles} from './hunter-projectiles.js?v=64608';
 import {getBowReleasePose} from './bow-visual.js?v=64658';
@@ -15,8 +16,8 @@ import {createPartyInterface,partyClassInfo} from './party-interface.js?v=64642'
 import {defaultHotbarForClass} from '../hotbar.js?v=64604';
 import {createChestSheet} from './chest-sheet.js?v=3';
 import {createCharacterPreview} from './character-preview.js?v=64608';
-import {createPlayerTradeUi,TRADE_BAG_MIME} from './player-trade-ui.js?v=64612';
-import {renderCharacterSheet} from './character-sheet.js?v=64642';
+import {createPlayerTradeUi,TRADE_BAG_MIME} from './player-trade-ui.js?v=64686';
+import {renderCharacterSheet} from './character-sheet.js?v=64686';
 import {renderChiefRewardChoice} from './quest-reward-choice.js?v=1';
 import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64685';
 import {createQuestTracking} from './quest-tracking-state.js?v=64685';
@@ -39,14 +40,14 @@ import {forestCampPoint,forestLocalPoint} from './whispering-forest.js';
 import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64685';
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
 // abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
-import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64652';
-import {createItemIcon} from './inventory-art.js?v=64650';
-import {createItemTooltip} from './item-tooltip.js?v=64612';
+import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64686';
+import {createItemIcon} from './inventory-art.js?v=64686';
+import {createItemTooltip} from './item-tooltip.js?v=64686';
 import {interfaceShortcut} from './interface-shortcuts.js?v=64651';
 import {getAbilityRangeIndicator,getAbilityResourceIndicator} from './ability-range-visuals.js?v=2';
 import {levelExperienceRequirement,earnedExperienceSince} from './level-progression.js?v=1';
-import {compareEquipment,itemStatRows,formatBagEquipmentChanges} from './equipment-comparison.js?v=64604';
-import {ITEM_CATALOG,MERCHANT_STOCK,deriveStats,itemStackLimit,effectiveShield} from '../items.js?v=64647';
+import {compareEquipment,itemStatRows,formatBagEquipmentChanges} from './equipment-comparison.js?v=64686';
+import {ITEM_CATALOG,MERCHANT_STOCK,deriveStats,itemStackLimit,effectiveShield} from '../items.js?v=64686';
 import {equipBowVisual} from './orc-avatar.js?v=64658';
 import {ABILITY_DEFINITIONS,getAbilityDefinition,getClassDefinition,getClassAbilities,rollHunterDamage,createAbilityRuntime,tickAbilityRuntime,abilityFailure,activateAbility,changeResource,WARRIOR_RAGE_ON_HURT,WARRIOR_RAGE_DECAY} from '../skills.js?v=64604';
 import {DEFAULT_HOTBAR,normalizeHotbar,assignHotbarSlot,availableHotbarActions,actionDefinition} from '../hotbar.js?v=64604';
@@ -62,8 +63,8 @@ import {DAGGER_TUNER_DEFAULTS} from '../dagger-tuner.js?v=0.3.7.0';
 import {SHIELD_TUNER_DEFAULTS} from '../shield-tuner.js?v=0.3.7.0';
 import {GATHER_QUESTS,GATHER_RESPAWN_SECONDS,OFFLINE_CHEST,createGatherWorld} from './gather-world.js?v=64609';
 import {BANDIT_WEAPON_ITEM,BANDIT_WEAPON_REQUIRED,BANDIT_WEAPON_RESPAWN_SECONDS,createBanditWeaponWorld} from './bandit-weapons.js?v=1';
-import {createCampActions} from './camp-actions.js?v=64650';
-import {paintCastBar,hideCastBar} from './cast-bar.js?v=64650';
+import {createCampActions} from './camp-actions.js?v=64686';
+import {paintCastBar,hideCastBar} from './cast-bar.js?v=64686';
 import {createTargetAttackCue} from './target-attack-cue.js?v=1';
 import {createTargetAttackHud} from './target-attack-hud.js?v=1';
 import {OFFLINE_RPG_SAVE_KEY,clearOfflineProgress} from './progress-reset.js?v=1';
@@ -74,19 +75,19 @@ import {createLevelUpFeedback} from './level-up-feedback.js?v=64604';
 import {createSphericalCombatVfx} from './sphere-combat-vfx.js?v=2';
 import {createQuestMarkerFactory} from './quest-markers.js?v=3';
 import {createCameraTargetFilter} from './camera-targeting.js?v=1';
-import {createHostileTargetCycle,nearbyInteractable,CORPSE_LOOT_RANGE} from './interaction-targeting.js?v=64685';
-import {isQuestDock,isQuestSpeaker,isQuestSpeakerInReach,positionQuestDock,questDockAllowsWorld} from './quest-dock.js?v=64685';
+import {createHostileTargetCycle,nearbyInteractable,CORPSE_LOOT_RANGE} from './interaction-targeting.js?v=64686';
+import {isQuestDock,isQuestSpeaker,isQuestSpeakerInReach,positionQuestDock,questDockAllowsWorld} from './quest-dock.js?v=64686';
 import {sphereFacingYaw,turnSphereYaw,sphereFacingError} from './mob-facing.js?v=1';
 import {BOSS_POSITION,SCOUT_POSITION,RELIC_POSITION,QUEST_LINES,mentorChainNumber,mentorGlyph,mentorJournalRows,migrateMentorQuest,createMentorChain} from './mentor-chain.js?v=1';
 import {createMentorWorld} from './mentor-world.js?v=1';
 import {createSphericalTargetRing} from './spherical-target-ring.js?v=1';
 import {animateSphericalTauren} from './tauren-animation.js?v=64658';
 import {beginPlayerHitReaction,resetPlayerHitReaction} from './player-hit-reaction.js?v=1';
-import {incomingShieldHit,sphericalMeleeFacing} from './sphere-combat.js?v=64604';
+import {incomingShieldHit,sphericalMeleeFacing} from './sphere-combat.js?v=64686';
 import {createCombatTimeline,MELEE_RANGE,APPROACH_RANGE,rageForHit,rollMeleeDamage} from './combat-timeline.js?v=2';
 import {equipmentGrip,applyEquipmentTransform} from './equipment-grip.js?v=64658';
 import {createEquipmentVisualSwitcher} from './equipment-visual-switcher.js?v=1';
-import {EQUIPMENT_LABELS,equipFromBag,unequipToBag} from './equipment-rules.js?v=64604';
+import {EQUIPMENT_LABELS,equipFromBag,unequipToBag} from './equipment-rules.js?v=64686';
 import {applyWeaponQuality,itemRarity,QUALITY_VISUALS,highestLootRarity} from '../item-quality.js?v=0.3.7.1';
 import {styleShieldGlb} from '../shield-assets.js?v=0.3.7.1';
 import {canWalkCamp,cameraObstruction} from './sphere-physics.js?v=15';
@@ -102,14 +103,14 @@ import {advanceCreatureStrike,resetCreatureStrike} from './creature-strike.js?v=
 import {createSphericalStomp} from './sphere-skill-effects.js?v=1';
 import {createMobDeath} from './mob-death.js?v=2';
 import {NORMAL_MOB_RESPAWN_SECONDS,advanceCorpseTimer,advanceRespawnTimer,canStoreCorpseRow,takeCorpseRow,takeAllCorpseRows} from './corpse-loot.js?v=4';
-import {rollCreatureLoot} from './loot-tables.js?v=64604';
+import {rollCreatureLoot} from './loot-tables.js?v=64686';
 import {creatureByIndex,CREATURE_SPAWNS,BANDIT_SPAWNS,BANDIT_QUEST_GIVER,BANDIT_QUEST_KILLS,BANDIT_QUEST_MIN_LEVEL,BANDIT_BOSS_SCALE} from './creature-registry.js?v=6';
 import {createForestWolfVisual} from './forest-wolf-visual.js?v=8';
 import {createBanditVisual} from './bandit-visual.js?v=3';
 import {rollCreatureCoins} from './creature-types.js?v=1';
 import {creatureTypeForMob,CREATURE_TYPE_LABELS,CORPSE_COIN_ID,isValidCorpseCoins} from './creature-types.js?v=1';
 import {DOLGONOG_SPAWNS,mobLevelForIndex,mobBaseExperience,monsterKillExperience,monsterDifficulty,MONSTER_LEVEL_COLORS,monsterMaxHealth,monsterAttackDamage} from './mob-levels.js?v=1';
-import {sellInventorySlot,buyBackFromMerchant,restoreBuyback} from './merchant-trade.js?v=64604';
+import {sellInventorySlot,buyBackFromMerchant,restoreBuyback} from './merchant-trade.js?v=64686';
 
 const UP_AXIS=[0,1,0], TAU=Math.PI*2;
 const SPAWNS=DOLGONOG_SPAWNS.slice(0,-1);
@@ -193,23 +194,27 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   return true;
  }
  let cookingSkill=0,cookingSerial=null,cookingPending=null,cookingDisplay='';
+ let smokehouseJob=null,smokehouseSerial=0,smokehousePending=null,smokeClock=null,announcedSmokehouseAt=null;
  const cookHud=$('campCooking'),cookDetail=$('campCookingDetail'),cookTitle=$('campCookingTitle');
  const recipes=COOKING_UI_RECIPES.map(recipe=>({...recipe,
   button:$(recipe.food.id===NARACHE_BROTH.id?'campCookingAction':'campCookingDace')}));
- const professions=createProfessionsPanel({document,items:ITEM_CATALOG,cook:cookingAction});
+ const professions=createProfessionsPanel({document,items:ITEM_CATALOG,cook:cookingAction,smokehouse:smokehouseAction});
  let professionsReturnFocus=null,lastProfessionsState='';
  function professionsSnapshot(){
   const connected=!!(authenticatedProfile&&cookingSerial!==null&&isOnline());
   const normal=connected&&getRadius()===261&&state.hp>0&&canShowCooking()&&playerNormal();
   const fire=normal?campCookingFireAt(normal.x,normal.y,normal.z):null;
   const near=!!fire;
+  const smokingNear=!!normal&&distance(NARACHE_SMOKEHOUSE)<=2.75;
+  const smoke={...currentSmokehouseView(),near:smokingNear,pending:!!smokehousePending,
+   resting:smokingNear&&!inCombat()&&clock-lastCombatAt>=5};
   return {connected,near,fireName:fire?.name,resting:near&&!inCombat()&&clock-lastCombatAt>=5,
-   learned:state.fishing?.stage===2,fishing:state.fishing,skill:cookingSkill,
+   learned:state.fishing?.stage===2,fishing:state.fishing,skill:cookingSkill,smoke,
    count:itemCount,pending:cookingPending?.kind,refresh:professionsSnapshot};
  }
  function refreshProfessions(body,context=professionsSnapshot(),force=false){
   const key=JSON.stringify([context.connected,context.near,context.fireName,context.resting,context.fishing?.stage,
-   context.fishing?.skill,context.fishing?.questFish,context.skill,context.pending,
+   context.fishing?.skill,context.fishing?.questFish,context.skill,context.pending,context.smoke,itemCount(SMOKED_PERCH.ingredient),
    ...recipes.flatMap(r=>r.food.ingredients.map(({id})=>itemCount(id)))]);
   if(!force&&key===lastProfessionsState)return;
   lastProfessionsState=key;
@@ -218,7 +223,21 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  for(const recipe of recipes){
   recipe.titleNode=recipe.button?.querySelector('span');recipe.noteNode=recipe.button?.querySelector('small');
  }
- const foodForItem=id=>recipes.find(({food})=>food.id===id);
+ const foodForItem=id=>id===SMOKED_PERCH.id?SMOKED_UI_RECIPE:recipes.find(({food})=>food.id===id);
+ function smokehouseAction(action,qty){
+  if(smokehousePending||cookingSerial===null||!isOnline())return;
+  if(action==='load'&&!validSmokehouseBatch(qty)||!['load','collect'].includes(action))return;
+  const requestId=crypto.randomUUID();
+  if(!sendAccountAction('naracheSmokehouse',{requestId,serial:smokehouseSerial+1,action,...(action==='load'?{qty}:{})}))return;
+  smokehousePending={requestId,action};professions.status('');paintCooking();
+ }
+ const setSmokeClock=epoch=>{
+  if(Number.isSafeInteger(epoch)&&epoch>0)smokeClock={epoch,monotonic:performance.now()};
+ };
+ function currentSmokehouseView(){
+  const time=smokeClock?smokeClock.epoch+performance.now()-smokeClock.monotonic:Date.now();
+  return smokehouseView(smokehouseJob,time);
+ }
  function paintCooking(){
   if(!cookHud)return;
   if(!modal.hidden&&modal.dataset.kind!=='professions'){
@@ -252,7 +271,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  }
  function cookingAction(kind,batch=1){
   if(cookingSerial===null||cookingPending)return;
-  const recipe=recipes.find(r=>r.cook===kind||r.eat===kind);
+  const recipe=kind===SMOKED_UI_RECIPE.eat?SMOKED_UI_RECIPE:recipes.find(r=>r.cook===kind||r.eat===kind);
   if(!recipe)return;
   if(kind===recipe.cook&&cookingUiBlock(recipe.food,professionsSnapshot(),batch))return;
   if(kind===recipe.eat){
@@ -614,7 +633,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  function onTradeNotice(event){itemTooltip.hide();playerTrade.onNotice(event)}
  function onNetworkDisconnect(){
   highWatchPending=null;onHighWatchEscort(null);
-  cookingSerial=null;cookingPending=null;paintCooking();
+  cookingSerial=null;cookingPending=null;smokehousePending=null;paintCooking();
   targetAttackCue.clear();paintTargetAttackCue();
   playerTrade.disconnect();
   if(!authenticatedProfile)return;
@@ -810,7 +829,18 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
     finish:'Путь разведан! +'+NORTH_SCOUT_REWARD.xp+' опыта · +'+NORTH_SCOUT_REWARD.gold+' монет'})[action]);
    draw(false);return;
   }
-  const recipe=recipes.find(r=>r.cook===event.kind||r.eat===event.kind);
+  if(event.kind==='naracheSmokehouse'){
+   if(event.requestId!==smokehousePending?.requestId)return;
+   const {action}=smokehousePending;smokehousePending=null;
+   if(event.ok)setSmokeClock(event.serverNow);
+   const detail=event.ok?(action==='load'?'Окуни заложены. Можно пойти рыбачить.':
+    'Копчёный окунь ×'+(event.item?.qty||1)+' в рюкзаке'):
+    ({smokehouse_not_ready:'Партия ещё не готова.',inventory_full:'В рюкзаке нет места. Партия подождёт.',
+     interaction_too_far:'Подойди к коптильне.',smoking_requires_rest:'Коптить можно только вне боя.'})[event.reason]||
+    'Коптильня недоступна. Проверь навык и запас окуней.';
+   professions.status(detail);msg(detail);paintCooking();return;
+  }
+  const recipe=event.kind===SMOKED_UI_RECIPE.eat?SMOKED_UI_RECIPE:recipes.find(r=>r.cook===event.kind||r.eat===event.kind);
   if(recipe){
    if(cookingPending?.requestId!==event.requestId)return;
    cookingPending=null;paintCooking();
@@ -1000,7 +1030,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   }
   draw(false);
  }
- function applyServerProgress(progress,source='checkpoint'){
+ function applyServerProgress(progress,source='checkpoint',serverNow){
   if(!authenticatedProfile||!progress||!Number.isInteger(progress.level))return;
   if(source==='welcome')cancelBowShot(true);
   const previousLevel=state.level,previousXp=state.xp,previousGold=state.gold;
@@ -1030,6 +1060,9 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   state.fishing=progress.quests?.fishing??null;
   cookingSkill=progress.quests?.campCooking?.skill??0;
   cookingSerial=progress.quests?.campCookingReceipt?.serial??0;
+  smokehouseJob=progress.quests?.naracheSmokehouse??null;
+  smokehouseSerial=progress.quests?.naracheSmokehouseReceipt?.serial??0;
+  setSmokeClock(serverNow);
   paintCooking();
   state.mounts=Array.isArray(progress.quests?.mounts)?[...progress.quests.mounts]:[];
   if(progress.quests?.banditChief)state.banditChiefQuest={...progress.quests.banditChief};
@@ -1282,6 +1315,11 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
     x:site.x,z:site.z,root,radius:1.1,yaw:.1};
   entities.push(entity);setModelAt(entity);return entity;
  }):[];
+ if(authenticatedProfile&&!preview){
+  const root=new THREE.Group();group.add(root);
+  const marker={kind:'naracheSmokehouse',x:NARACHE_SMOKEHOUSE.x,z:NARACHE_SMOKEHOUSE.z,root,yaw:0};
+  entities.push(marker);setModelAt(marker);
+ }
  const northScoutMarker=authenticatedProfile&&!preview?questMarkers.create('?',2.48):null;
  const northScoutSites=northScoutMarker?[
   ['northScoutFork',NORTH_SCOUT_FORK],['northScoutBridge',NORTH_SCOUT_CROSSING],
@@ -2087,6 +2125,9 @@ function resetCreatureImpact(mob){
    if(!isOnline())return msg('Нет связи с сервером');
    const nearby=nearestInteraction();
    if(!nearby)return msg('Подойди ближе к жителю или предмету');
+   if(nearby.kind==='naracheSmokehouse'){
+    professions.selectSmokehouse();openWindow('professions');return;
+   }
    if(highWatchControls[nearby.kind]){
     if(highWatchPending)return;
     const action=highWatchControls[nearby.kind][1],requestId=crypto.randomUUID();
@@ -2381,7 +2422,7 @@ function resetCreatureImpact(mob){
   if(northScoutSites.length&&lastNorthScoutStage!==state.northScout){lastNorthScoutStage=state.northScout;updateNorthScoutSites();}
   const nearby=modal.hidden&&!camp.casting?nearestInteraction():null;
   $('interact').hidden=!nearby||!!pendingServerGather||!!(highWatchControls[nearby?.kind]&&highWatchPending);
-  if(nearby)$('interact').textContent=highWatchControls[nearby.kind]?.[0]||northLabels[nearby.kind]|| (nearby.kind==='banditWeapon'?'Собрать кинжал':nearby.kind==='gather'?
+  if(nearby)$('interact').textContent=(nearby.kind==='naracheSmokehouse'?'Коптильня':null)||highWatchControls[nearby.kind]?.[0]||northLabels[nearby.kind]|| (nearby.kind==='banditWeapon'?'Собрать кинжал':nearby.kind==='gather'?
     (nearby.pending?'Забрать':'Собрать'):nearby.kind==='relic'?'Взять перо':nearby.kind==='chest'?'Открыть сундук':
     nearby.kind==='scoutLantern'?'Осмотреть фонарь':nearby.kind==='mob'?'Обыскать':nearby.kind==='forestCache'?'Открыть тайник':(nearby.kind==='expeditionSite'||nearby.kind==='forestDen')?'Осмотреть':nearby.kind==='vendor'?'Торговец':'Поговорить');
   $('targetNext')?.classList.toggle('target-selected',!!target&&target.hp>0&&!target.dead);
@@ -3476,6 +3517,11 @@ function resetCreatureImpact(mob){
  }
  function update(dt){
   clock+=dt;
+  if(smokehouseJob&&announcedSmokehouseAt!==smokehouseJob.readyAt&&currentSmokehouseView().phase==='ready'&&
+     isOnline()&&modal.hidden&&getRadius()===261&&!inCombat()){
+   announcedSmokehouseAt=smokehouseJob.readyAt;
+   msg('Копчёный окунь готов. Коптильня отмечена на миникарте.');
+  }
   updateHighWatch(dt);
   paintNorthSignal();
   if(dockSpeaker&&(state.hp<=0||!isQuestSpeakerInReach(dockSpeaker,modal.dataset.kind,distance))){
@@ -3797,6 +3843,8 @@ function resetCreatureImpact(mob){
    const lead=HIGH_WATCH_TRAIL[0];
    maps.push({target:lead,points:[lead],label:'Каменный кордон · Склад',kind:'waypoint'});
   }
+  if(isOnline()&&smokehouseJob&&currentSmokehouseView().phase==='ready')
+   maps.push({points:[NARACHE_SMOKEHOUSE],label:'Копчёный окунь готов',kind:'waypoint'});
   return maps.length?{...maps[0],overlays:maps.slice(1)}:null;
  }
  function handleSlotKey(key){
@@ -3804,7 +3852,7 @@ function resetCreatureImpact(mob){
   return false;
  }
  persist();draw();void updateEquipmentVisuals();
- return {update,paintCooking,flushBowReleases,onBowRelease,targetNearest,interact,resetWorldTransforms,canMoveTo,onRespawn,onResetProgress,handleSlotKey,getApproachTarget,stopAutoApproach,cancelAutoApproach,
+ return {update,paintCooking,hasActiveSmokehouse:()=>!!smokehouseJob&&isOnline()&&currentSmokehouseView().phase==='smoking',flushBowReleases,onBowRelease,targetNearest,interact,resetWorldTransforms,canMoveTo,onRespawn,onResetProgress,handleSlotKey,getApproachTarget,stopAutoApproach,cancelAutoApproach,
   setMountControls(controller){mountControlsRef=controller},
   refreshMountCollection(){
    if(!modal.hidden&&modal.dataset.kind==='mounts')renderModal();
