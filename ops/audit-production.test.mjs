@@ -144,3 +144,34 @@ test('require the Flintwalker creation screen, model and a real atlas when the l
  routes[root+'flintwalker-extremities.js']='export function flintExtremity(){} export function setFlintHandPose(){}';
  assert.equal((await auditProduction({fetchImpl,expectedSha:SHA})).publishedSha,SHA);
 });
+
+test('live standalone release never contacts the game server, including for verification',async()=>{
+ const p='/nexgameworld/',w=p+'planet-test/',version='0.6.46.88';
+ const testSha='c'.repeat(40);
+ const fixtures={
+  [w+'version.json']:{version,mode:'standalone'},
+  [p+'upstream-commit.txt']:testSha,
+  [w+'index.html']:`<main data-build="${version}"></main><meta content="connect-src 'self'"><script>import('./planet.js?v=64688')</script>`,
+  [p+'solo-start.html']:'<button>Войти в игру</button><input id="characterName">',
+  [p+'solo-start.js']:"localStorage.setItem('test','x')",
+  [w+'planet.js']:"import('./solo/runtime.js').then(m=>m.openStandaloneSave())",
+  [w+'solo/runtime.js']:"const db='idb://nexgameworld-solo-v1';",
+  [p+'account.js']:"location.replace('./solo-start.html')",
+  [w+'solo/build.json']:{engine:'standalone'}
+ };
+ const urls=[];
+ const fetchImpl=async(href,opts={})=>{
+  const u=new URL(href);urls.push(u);assert.equal(u.origin,'https://nexions.ru');
+  if(u.pathname===w+'solo/vendor/pglite.wasm'){
+   assert.equal(opts.method,'HEAD');return new Response(null,{headers:{'content-type':'application/wasm'}});
+  }
+  const fixture=fixtures[u.pathname];
+  if(fixture===undefined)return new Response('missing',{status:404});
+  return new Response(typeof fixture==='string'?fixture:JSON.stringify(fixture),{headers:{
+   'content-type':u.pathname.endsWith('.js')?'text/javascript':'text/plain'}});
+ };
+ assert.deepEqual(await auditProduction({fetchImpl,expectedSha:testSha,requireStandalone:true}),
+  {version,publishedSha:testSha,mode:'standalone',serverRequired:false});
+ assert.ok(urls.length>8);
+ await assert.rejects(auditProduction({fetchImpl,expectedSha:'b'.repeat(40),requireStandalone:true}),/mirror commit is stale/);
+});

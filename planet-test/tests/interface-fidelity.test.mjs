@@ -62,7 +62,7 @@ test('hover/focus and Shift compare only display information; touch long-press s
 
 test('right-click equipment uses the existing server equip action and never predicts ownership changes',()=>{
  const h=harness({authenticatedProfile:profile}),sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
  h.get('bag').click();const before=JSON.stringify([h.rpg.state.equipment,h.rpg.state.inventory]);
  context(occupied(h)[0]);assert.deepEqual(sent.at(-1),{kind:'equip',bagSlot:0,equipmentSlot:'weapon'});
  assert.equal(JSON.stringify([h.rpg.state.equipment,h.rpg.state.inventory]),before);
@@ -71,14 +71,14 @@ test('right-click equipment uses the existing server equip action and never pred
 
 test('right-click cannot bypass a weapon level requirement',()=>{
  const h=harness({authenticatedProfile:{...profile,level:1}}),sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(...args)=>{sent.push(args);return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(...args)=>{sent.push(args);return true;}});
  h.get('bag').click();context(occupied(h)[0]);
  assert.equal(sent.length,0);assert.match(h.get('toast').textContent,/уровень 3/);
 });
 
 test('right-click potion retains server authority and the existing offline consumption rules',()=>{
  const h=harness({authenticatedProfile:profile}),sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
  h.get('bag').click();const before=JSON.stringify([h.rpg.state.hp,h.rpg.state.inventory]);
  context(occupied(h)[1]);assert.equal(sent.at(-1).kind,'usePotion');
  assert.equal(JSON.stringify([h.rpg.state.hp,h.rpg.state.inventory]),before);

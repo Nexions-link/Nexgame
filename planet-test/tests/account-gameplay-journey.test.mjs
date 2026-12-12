@@ -8,7 +8,7 @@ test('authenticated quest, corpse loot, equipment, shared storage and return to 
  const profile={nickname:'Путник',level:10,experience:20,gold:40,health:90,resource:0,
   inventory:bag,equipment:{},quests:{mentor:{step:0,kills:0},gather:{stage:0}},actionBar:[]};
  const h=harness({x:-9,z:-24,authenticatedProfile:profile}),sent=[];
- h.rpg.setMultiplayer({connected:true,
+ h.rpg.setWorldEngine({connected:true,
   economy:(kind,p)=>{sent.push({kind,...p});return true},
   openChest:()=>true,closeChest:()=>true,moveChest:(...args)=>{sent.push({kind:'chestMove',args});return true}});
  const quest={...profile,revision:1,quests:{mentor:{step:1,kills:0},gather:{stage:0}}};

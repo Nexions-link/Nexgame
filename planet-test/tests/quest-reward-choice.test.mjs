@@ -11,7 +11,7 @@ function prepare(){
    banditWeapons:{stage:2},banditChief:{stage:2}},actionBar:[]};
  const h=harness({x:BANDIT_QUEST_GIVER.x,z:BANDIT_QUEST_GIVER.z,authenticatedProfile:hero});
  const calls=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{calls.push({kind,args});return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{calls.push({kind,args});return true;}});
  h.rpg.interact();
  assert.equal(h.get('modal').dataset.kind,'banditQuest');
  const controls=()=>descendants(h.get('mbody'));

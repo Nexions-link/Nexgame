@@ -30,9 +30,9 @@ test('profile requests authenticate and verify hero identity without sending tok
   async()=>({ok:false,status:401})),/Сессия завершена/);
 });
 
-test('authenticated play cannot apply local healing potion or cast while disconnected',()=>{
+test('local gameplay waits for the save engine before using a potion or casting',()=>{
  const source=readFileSync(new URL('../../planet-test/offline-rpg.js',import.meta.url),'utf8');
  assert.match(source,/if\(authenticatedProfile&&id==='healingPotion'\)/);
- assert.match(source,/if\(authenticatedProfile&&!isOnline\(\)\)/);
+ assert.match(source,/if\(authenticatedProfile&&!worldReady\(\)\)/);
  assert.match(source,/function persist\(\)\{if\(preview\|\|authenticatedProfile\)return;/);
 });

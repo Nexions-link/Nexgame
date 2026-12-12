@@ -10,7 +10,8 @@ test('server build, playable HTML and public release manifest use one version',(
  const server=read('../index.js');
  const match=server.match(/\bBUILD\s*=\s*['"]([0-9]+(?:\.[0-9]+){2,3})['"]/);
  assert.ok(match,'server/index.js must declare a numerical BUILD version');
- assert.equal(match[1],manifest.version,'Render /health and /ready build must match the published client');
+ if(manifest.mode!=='standalone')assert.equal(match[1],manifest.version,'The online service must match an online client');
+ else assert.match(read('../../planet-test/planet.js'),/import\('.\/solo\/runtime\.js\?v=/);
  const declared=[...client.matchAll(/\bdata-build="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(declared,[manifest.version],'the game launcher must load the same release');
 });

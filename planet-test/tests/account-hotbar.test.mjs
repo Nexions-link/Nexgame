@@ -23,7 +23,7 @@ async function drop(h,source,slot){
 test('account hotbar is saved via server when dragging a book skill to slot 8, and restored on relog',async()=>{
  const profile={level:1,inventory:Array(12).fill(null),actionBar:[]};
  const h=harness({authenticatedProfile:profile}),sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true}});
  assert.equal(h.rpg.state.hotbar[0].id,'autoAttack');
  h.get('spellbookButton').click();
  assert.equal(h.get('spellbookPopover').hidden,false,'new book is a nonmodal popover');

@@ -3,3 +3,7 @@ node_modules/
 # Local shared-chest state (use a persistent disk in production)
 server/chest-data.json
 server/chest-data.json.tmp
+
+# Generated standalone runtime; the canonical Pages mirror builds it from source.
+/node_modules/
+/planet-test/solo/

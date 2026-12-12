@@ -4,7 +4,7 @@ import {harness,descendants} from './harness.mjs';
 
 test('authenticated corpse opens the loot window and takes items only after server acknowledgement',()=>{
  const h=harness({x:-9,z:-24,authenticatedProfile:{}}),sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
  h.rpg.onMobSnapshot([{index:0,phase:'corpse',life:1,hp:0,x:-9,z:-23}]);
  for(let i=0;i<20;i++)h.rpg.update(.1);
  const loot=[{id:'feather',qty:1},{id:'batteredBuckler',qty:1}];
@@ -33,7 +33,7 @@ test('authenticated corpse opens the loot window and takes items only after serv
 test('loot sheet displays quality, quantity and prevents duplicate online take requests',()=>{
  const h=harness({x:-9,z:-24,authenticatedProfile:{nickname:'Герой',level:3,inventory:[],equipment:{}}});
  const sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,p)=>{sent.push({kind,...p});return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,p)=>{sent.push({kind,...p});return true;}});
  h.rpg.onMobSnapshot([{index:0,phase:'corpse',life:2,hp:0,x:-9,z:-23}]);
  for(let i=0;i<20;i++)h.rpg.update(.1);
  const loot=[{id:'feather',qty:3},{id:'batteredBuckler',qty:1}];
@@ -60,7 +60,7 @@ test('loot sheet displays quality, quantity and prevents duplicate online take r
 
 test('loot action appears at killing distance without stepping closer or waiting for fall',()=>{
  const h=harness({x:-9,z:-26.8,authenticatedProfile:{nickname:'Воин',level:10,health:100,inventory:[],equipment:{}}}),sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true}});
  h.rpg.onMobSnapshot([{index:0,phase:'corpse',life:11,hp:0,x:-9,z:-23}]);
  h.rpg.onEconomyResult({ok:true,kind:'lootAvailable',mobId:'dolgonog-0',life:11,loot:[{id:'feather',qty:1}]});
  h.rpg.draw();
@@ -99,7 +99,7 @@ test('server progress displays exact experience gained even across a level-up an
 test('server-approved coins appear as loot and are not added to wallet until collected',()=>{
  const profile={nickname:'Воин',level:3,gold:30,inventory:[],equipment:{},health:110};
  const h=harness({x:-9,z:-24,authenticatedProfile:profile}),sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,params)=>{
+ h.rpg.setWorldEngine({connected:true,economy:(kind,params)=>{
   sent.push({kind,...params});return true;
  }});
  h.rpg.onMobSnapshot([{index:0,phase:'corpse',life:25,hp:0,x:-9,z:-23}]);
@@ -173,7 +173,7 @@ test('the overlay never expands the target HUD or intercepts touch interactions'
 
 test('a corpse can be inspected even if asynchronous loot notification was missed',()=>{
  const h=harness({x:-9,z:-24,authenticatedProfile:{nickname:'Воин',level:4,inventory:[],equipment:{}}}),sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
  h.rpg.onMobSnapshot([{index:0,phase:'corpse',life:33,hp:0,x:-9,z:-23}]);
  // No lootAvailable packet. The corpse still must expose the authoritative
  // lootOpen action, even during the falling animation.
@@ -190,7 +190,7 @@ test('a corpse can be inspected even if asynchronous loot notification was misse
 
 test('an empty corpse can be confirmed and does not repeatedly advertise loot',()=>{
  const h=harness({x:-9,z:-24,authenticatedProfile:{nickname:'Воин',level:4,inventory:[],equipment:{}}}),sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
  h.rpg.onMobSnapshot([{index:0,phase:'corpse',life:34,hp:0,x:-9,z:-23}]);
  h.rpg.draw();
  assert.equal(h.get('interact').hidden,false);

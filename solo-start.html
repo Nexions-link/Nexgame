@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1d1b">
+<title>NexGameWorld · Одиночная игра</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#0d1d1b;color:#f5e6bf}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;
+ background:radial-gradient(ellipse at 45% 21%,#2b4539,#0d1d1b 72%)}
+main{width:min(100%,440px);padding:clamp(22px,6vw,36px);border:1px solid #786b49;
+ border-radius:14px;background:#172720;box-shadow:0 12px 40px #060e0e88}
+h1{font:400 clamp(29px,8vw,42px)/1.15 Georgia,serif;margin:10px 0}
+p,small,summary{color:#c6cbbb}
+button,input,select{font:inherit;width:100%;min-height:46px;color:inherit;border:1px solid #827552;border-radius:6px;padding:8px 11px;background:#102019}
+button{color:#182117;background:#e1c385;font-weight:700;cursor:pointer;margin-top:12px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #fff0bb;outline-offset:3px}
+label{display:block;margin:11px 0 3px}
+details{margin:12px 0}
+[hidden]{display:none!important}
+#localError{color:#ffb6a2;margin-bottom:0}
+.badge{font-size:.76rem;letter-spacing:.13em;color:#e3c18d;text-transform:uppercase}
+</style>
+<script type="module" src="./solo-start.js?v=64688"></script>
+</head>
+<body><main>
+<div class="badge">Одиночная игра</div>
+<h1>NexGameWorld</h1>
+<p>Прогресс сохраняется в этом браузере. На другом устройстве игра начнётся заново.</p>
+<button id="start" type="button">Войти в игру</button>
+<form id="characterForm" hidden>
+<label for="characterName">Имя персонажа</label>
+<input id="characterName" required minlength="3" maxlength="24" autocomplete="off" placeholder="Например, Медный Ветер">
+<details><summary>Раса и класс</summary>
+<label for="race">Раса</label><select id="race"><option value="hornfolk">Кремнеход</option><option value="orc">Орк</option></select>
+<label for="role">Класс</label><select id="role"><option value="warrior">Воин</option><option value="hunter">Охотник</option></select>
+</details>
+<button type="submit">Играть</button>
+</form>
+<p id="localError" role="alert" hidden></p>
+</main></body>
+</html>

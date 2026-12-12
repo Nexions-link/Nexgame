@@ -12,11 +12,9 @@ import {FISHING_GUIDE,FISHING_GUIDE_QUEST} from './fishing-data.js?v=2';
 import {createHunterProjectiles} from './hunter-projectiles.js?v=64608';
 import {getBowReleasePose} from './bow-visual.js?v=64658';
 import {BOW_COMBAT_HOLD_SECONDS} from './bow-pose.js?v=64658';
-import {createPartyInterface,partyClassInfo} from './party-interface.js?v=64642';
 import {defaultHotbarForClass} from '../hotbar.js?v=64604';
 import {createChestSheet} from './chest-sheet.js?v=3';
 import {createCharacterPreview} from './character-preview.js?v=64608';
-import {createPlayerTradeUi,TRADE_BAG_MIME} from './player-trade-ui.js?v=64686';
 import {renderCharacterSheet} from './character-sheet.js?v=64686';
 import {renderChiefRewardChoice} from './quest-reward-choice.js?v=1';
 import {questWaypoint,isAcceptedQuest,trackedQuestMap} from './starter-quest-guidance.js?v=64685';
@@ -39,7 +37,7 @@ import {renderMountCollection} from './mount-collection.js?v=1';
 import {forestCampPoint,forestLocalPoint} from './whispering-forest.js';
 import {questProgressSummary,renderQuestProgressPanel} from './quest-progress-panel.js?v=64685';
 // Offline spherical NexGame systems. Use the unchanged production rules for items,
-// abilities, hotbar, loot and dummy statistics; do not connect to multiplayer or saves.
+// abilities, hotbar, loot and dummy statistics; do not connect to worldEngine or saves.
 import {HOTBAR_ART,HOTBAR_SHORT,HOTBAR_AUTO_ACTIVE} from './native-hotbar-art.js?v=64686';
 import {createItemIcon} from './inventory-art.js?v=64686';
 import {createItemTooltip} from './item-tooltip.js?v=64686';
@@ -53,7 +51,6 @@ import {ABILITY_DEFINITIONS,getAbilityDefinition,getClassDefinition,getClassAbil
 import {DEFAULT_HOTBAR,normalizeHotbar,assignHotbarSlot,availableHotbarActions,actionDefinition} from '../hotbar.js?v=64604';
 import {attachAbilityDrag} from './ability-drag-drop.js?v=1';
 import {attachBagDiscardDrag} from './bag-discard-drag.js?v=64612';
-import {goToCharacterSelection} from './character-navigation.js?v=1';
 import {TRAINING_DUMMY,createTrainingStats,applyTrainingHit,updateTrainingTarget} from '../training.js?v=0.3.5.1';
 import {PLAINSTRIDER_REQUIRED_CLIPS,validatePlainstriderGltf,advancePlainstriderVisual,resetPlainstriderVisual,resetWalkingClip,PLAINSTRIDER_VISUAL_SCALE} from '../plainstrider-model.js?v=0.6.43.35';
 import {AXE_TUNER_DEFAULTS} from '../axe-tuner.js?v=0.3.7.0';
@@ -201,7 +198,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  const professions=createProfessionsPanel({document,items:ITEM_CATALOG,cook:cookingAction,smokehouse:smokehouseAction});
  let professionsReturnFocus=null,lastProfessionsState='';
  function professionsSnapshot(){
-  const connected=!!(authenticatedProfile&&cookingSerial!==null&&isOnline());
+  const connected=!!(authenticatedProfile&&cookingSerial!==null&&worldReady());
   const normal=connected&&getRadius()===261&&state.hp>0&&canShowCooking()&&playerNormal();
   const fire=normal?campCookingFireAt(normal.x,normal.y,normal.z):null;
   const near=!!fire;
@@ -225,7 +222,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  }
  const foodForItem=id=>id===SMOKED_PERCH.id?SMOKED_UI_RECIPE:recipes.find(({food})=>food.id===id);
  function smokehouseAction(action,qty){
-  if(smokehousePending||cookingSerial===null||!isOnline())return;
+  if(smokehousePending||cookingSerial===null||!worldReady())return;
   if(action==='load'&&!validSmokehouseBatch(qty)||!['load','collect'].includes(action))return;
   const requestId=crypto.randomUUID();
   if(!sendAccountAction('naracheSmokehouse',{requestId,serial:smokehouseSerial+1,action,...(action==='load'?{qty}:{})}))return;
@@ -296,8 +293,8 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   return -1;
  };
  const sendAccountAction=(kind,params={})=>{
-  if(!isOnline())return msg('Нет связи с сервером. Изменения не применены.');
-  if(!multiplayer.economy(kind,{...params,
+  if(!worldReady())return msg('Локальный мир недоступен. Изменения не применены.');
+  if(!worldEngine.economy(kind,{...params,
    ...(['merchantBuy','merchantSell'].includes(kind)?{requestId:crypto.randomUUID()}:{} )})){
    msg('Не удалось отправить команду');return false;
   }
@@ -345,7 +342,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  const characterPreview=createCharacterPreview({THREE,heroRoot:hero.root});
  hero.root.userData.equipmentGrip={weapon:equipmentGrip('weapon'),shield:equipmentGrip('shield')};
  hero.root.userData.weaponKind='none';
- const modelLoader=import('https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js')
+ const modelLoader=import('./vendor/GLTFLoader.js?v=160')
   .then(({GLTFLoader})=>new GLTFLoader()).catch(()=>null);
  // Keep the decoded GLB in memory: progress checkpoints must never trigger
  // another network fetch (or remove visible gear from the player's hand).
@@ -447,7 +444,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   blockRemaining=0,approach=null,chargeRequestedAt=0;
  const targetAttackCue=createTargetAttackCue(),targetAttackHud=createTargetAttackHud({document});
  function paintTargetAttackCue(){
-  targetAttackHud.paint(targetAttackCue.read(target,{connected:isOnline(),playerAlive:state.hp>0}));
+  targetAttackHud.paint(targetAttackCue.read(target,{connected:worldReady(),playerAlive:state.hp>0}));
  }
  const timeline=createCombatTimeline();
  let bowAttack=null,pendingBowRelease=null,bowGeneration=0,bowCombatUntil=-1;
@@ -466,7 +463,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  function bowShotValid(shot,allowDead=false){
   if(!shot||shot.generation!==bowGeneration||state.hp<=0||
     ITEM_CATALOG[state.equipment.weapon?.id]?.weaponKind!=='bow'||
-    authenticatedProfile&&!isOnline())return false;
+    authenticatedProfile&&!worldReady())return false;
   const enemy=shot.target,def=getAbilityDefinition(shot.abilityId);
   if(!enemy?.root?.visible||enemy.life!==shot.life||!def||
     !allowDead&&!isLivingHostile(enemy)||distance(enemy)>def.range||!facesTarget(enemy))return false;
@@ -488,7 +485,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   // new arrows too, so projectile.update cannot advance a fresh release
   // before its very first rendered frame at the string.
   for(const release of remoteBowReleases.splice(0)){
-   if(isOnline()&&release.mob.root.visible&&release.mob.life===release.life)
+   if(worldReady()&&release.mob.root.visible&&release.mob.life===release.life)
     fired=fireBowArrow(release.abilityId,release.pose,arrowTarget(release.mob))||fired;
   }
   const shot=pendingBowRelease;pendingBowRelease=null;
@@ -500,7 +497,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   return fireBowArrow(shot.abilityId,pose,shot.point)||fired;
  }
  function onBowRelease(event,pose){
-  if(!isOnline()||getAbilityDefinition(event?.abilityId)?.classId!=='hunter')return false;
+  if(!worldReady()||getAbilityDefinition(event?.abilityId)?.classId!=='hunter')return false;
   const mob=mobs.find(row=>row.id===event.mobId);
   if(!mob?.root?.visible||mob.life!==event.life||!pose?.origin)return false;
   if(remoteBowReleases.length>=48)remoteBowReleases.shift();
@@ -538,112 +535,22 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  const stompEffect=createSphericalStomp({THREE,parent:group,getRadius,heightAt});
  const up=new THREE.Vector3(...UP_AXIS),anchorQuat=new THREE.Quaternion(),spinQuat=new THREE.Quaternion();
  const mobs=[],entities=[],citizens=[];
- let multiplayer=null,partyState={groupId:null,leaderId:null,members:[]},onlinePlayers=[],onlineChest=null;
+ let worldEngine=null,onlineChest=null;
  let mountControlsRef=null,mountCollectionFilter='all',mountCollectionSnapshot=null;
- let selectedAllyId=null;
- const chatHistory=[];
- // Refresh the live party and nearby-player list without touching the chat input.
- // iOS Safari closes its keyboard if the focused input is detached.
- function paintPartyRoster(roster){
-  partyInterface.renderRoster(roster);
- }
- const rosterKey=rows=>JSON.stringify(rows.map(({id,name,level})=>[id,name,level]).sort((a,b)=>a[0].localeCompare(b[0])));
- function paintChatHistory(){
-  const log=$('partyChatLog');
-  if(!log)return;
-  const atBottom=log.scrollHeight-log.clientHeight-log.scrollTop<35;
-  log.replaceChildren();
-  for(const entry of chatHistory){
-   const row=document.createElement('div');
-   row.className='ngw-chat-entry';
-   const prefix=document.createElement('strong');
-   prefix.textContent=(entry.channel==='party'?'[Группа] ':'[Мир] ')+(entry.name||'Игрок')+': ';
-   const body=document.createElement('span');
-   body.textContent=entry.text;
-   row.append(prefix,body);log.append(row);
-  }
-  if(atBottom)log.scrollTop=log.scrollHeight;
- }
- function paintAllyTarget(){
-  partyInterface.update();
-  const ally=selectedAllyId?onlinePlayers.find(player=>player.id===selectedAllyId):null;
-  const frame=$('allyFrame');
-  frame.hidden=!ally||!isOnline();
-  if(!ally||!isOnline())return false;
-  $('allyName').textContent=ally.name||'Игрок';
-  $('allyLevel').textContent='Уровень '+(ally.level||1)+' · '+
-   raceDisplayName(ally.raceId,'Игрок')+' · '+partyClassInfo(ally.classId).name;
-  const max=Number(ally.maxHp)||0,hp=Math.max(0,Number(ally.hp)||0);
-  $('allyHpFill').style.width=(max>0?clamp(hp/max*100,0,100):0)+'%';
-  $('allyHpText').textContent=max>0?Math.ceil(hp)+' / '+max:'HP —';
-  const alreadyMember=partyState.members.some(member=>member.id===ally.id);
-  const notLeader=!!partyState.groupId&&partyState.leaderId!==multiplayer?.selfId;
-  const invite=$('allyInvite');
-  invite.disabled=alreadyMember||notLeader||partyState.members.length>=5;
-  invite.textContent=alreadyMember?'В вашей группе':notLeader?'Приглашает лидер':'Пригласить в группу';
-  return true;
- }
- function selectAlly(id){
-  if(!onlinePlayers.some(row=>row.id===id))return;
-  targetEntity(null);
-  selectedAllyId=id;
-  draw();
- }
- function inviteSelectedAlly(){
-  if(!selectedAllyId||!isOnline())return msg('Игрок недоступен');
-  if(!multiplayer.invite(selectedAllyId))msg('Не удалось отправить приглашение');
- }
  let chestRetryTimer=null,chestRetryCount=0;
  function clearChestRetry(){
   if(chestRetryTimer!==null)clearTimeout(chestRetryTimer);
   chestRetryTimer=null;chestRetryCount=0;
  }
  const receivedCredits=new Set();
- const isOnline=()=>!!multiplayer?.connected;
- const partyInterface=createPartyInterface({getTransport:()=>multiplayer,
-  getParty:()=>partyState,getPlayers:()=>onlinePlayers,getSelected:()=>selectedAllyId,
-  getSelf:()=>({name:authenticatedProfile?.nickname||'Странник',level:state.level,
-   hp:state.hp,maxHp:stats().maxHp,resource:state.resource,classId,
-   raceId:authenticatedProfile?.raceId||'hornfolk'}),
-  onSelect:id=>{selectAlly(id);if(!modal.hidden&&modal.dataset.kind==='party')closeWindow();},
-  onOpenRoster:()=>openWindow('party'),onTrade:inviteTrade,onNotice:message=>msg(message)});
- function setMultiplayer(transport){multiplayer=transport||null;partyInterface.update();}
- const playerTrade=createPlayerTradeUi({
-  getInventory:()=>serverBagSlots,getGold:()=>state.gold,
-  getPlayerName:()=>authenticatedProfile?.nickname||'Вы',isConnected:isOnline,
-  respond:(...args)=>multiplayer?.tradeRespond?.(...args)??false,
-  offer:(...args)=>multiplayer?.tradeOffer?.(...args)??false,
-  accept:(...args)=>multiplayer?.tradeAccept?.(...args)??false,
-  cancel:(...args)=>multiplayer?.tradeCancel?.(...args)??false,
-  notice:message=>msg(message),openInventory:()=>{
-   if(!modal.hidden&&modal.dataset.kind==='bag')closeWindow();else openWindow('bag');
-  },
-  renderItemIcon:(id,doc)=>createItemIcon(doc,id,ITEM_CATALOG[id]),
-  bindItemTooltip:(node,id)=>itemTooltip.bind(node,id)
- });
- function inviteTrade(id=selectedAllyId){
-  if(!authenticatedProfile)return msg('Обмен доступен авторизованным персонажам.');
-  if(!id||!isOnline()||!onlinePlayers.some(player=>player.id===id))return msg('Игрок недоступен для обмена.');
-  if(inCombat())return msg('Обмен недоступен во время боя.');
-  return multiplayer.tradeInvite?.(id)||msg('Не удалось отправить приглашение к обмену.');
- }
- function onTradeInvite(event){if(isOnline()){itemTooltip.hide();playerTrade.onInvite(event)}}
- function onTradeState(event){if(isOnline()){itemTooltip.hide();playerTrade.onState(event)}}
- function onTradeClosed(event){itemTooltip.hide();playerTrade.onClosed(event)}
- function onTradeNotice(event){itemTooltip.hide();playerTrade.onNotice(event)}
- function onNetworkDisconnect(){
+ const worldReady=()=>!!worldEngine?.connected;
+ function setWorldEngine(engine){worldEngine=engine||null;}
+ function onWorldStopped(){
   highWatchPending=null;onHighWatchEscort(null);
   cookingSerial=null;cookingPending=null;smokehousePending=null;paintCooking();
   targetAttackCue.clear();paintTargetAttackCue();
-  playerTrade.disconnect();
   if(!authenticatedProfile)return;
-  partyInterface.reset();
-  cancelBowShot(true);
-  pendingBagDiscard=false;
-  // A reconnect creates a new socket; authenticated membership can be restored.
-  // Never display stale party controls until the server publishes fresh state.
-  onPartyState({groupId:null,leaderId:null,members:[]});
-  selectedAllyId=null;
+  cancelBowShot(true);pendingBagDiscard=false;
   autoplay=false;approach=null;chargeRequestedAt=0;timeline.clear();
   resetPlayerHitReaction(hero.root.userData);
   pendingLootTake=null;chiefRewardSubmitting=false;chiefRewardRenderSnapshot=null;
@@ -652,34 +559,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   if(!modal.hidden&&modal.dataset.kind==='chest')closeWindow();
   draw(false);
  }
- function networkCharacter(){return {level:state.level,hp:state.hp,equipment:state.equipment};}
- function onOnlinePlayers(rows){
-  const next=Array.isArray(rows)?rows:[];
-  const changed=rosterKey(next)!==rosterKey(onlinePlayers);
-  onlinePlayers=next;
-  const lostSelection=!!selectedAllyId&&!next.some(peer=>peer.id===selectedAllyId);
-  if(lostSelection)selectedAllyId=null;
-  paintAllyTarget();
-  if(lostSelection)draw(false);
-  if(changed&&!modal.hidden&&modal.dataset.kind==='party')paintPartyRoster($('mbody').querySelector('.ngw-party-roster'));
- }
- function onPartyState(event){
-  partyState=event||{groupId:null,leaderId:null,members:[]};
-  paintAllyTarget();
-  if(!modal.hidden&&modal.dataset.kind==='party')paintPartyRoster($('mbody').querySelector('.ngw-party-roster'));
- }
- function onPartyInvite(event){
-  partyInterface.receiveInvite(event);
- }
- function onPartyNotice(event){if(event?.message)msg(event.message);}
- function onChat(event){
-  if(!event?.text)return;
-  chatHistory.push({channel:event.channel,name:event.name,text:event.text});
-  if(chatHistory.length>60)chatHistory.shift();
-  paintChatHistory();
-  if(modal.hidden||modal.dataset.kind!=='party')
-   msg((event.channel==='party'?'[Группа] ':'[Мир] ')+(event.name||'Игрок')+': '+event.text,3.3);
- }
+ function showNotice(event){if(event?.message)msg(event.message);}
  function onChestState(event){
   onlineChest={...(onlineChest||{}),...event};
   if(Array.isArray(event?.inventory))syncServerBag(event.inventory);
@@ -713,14 +593,14 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
    // A server-owned hero position can trail the client after Safari throttles
    // frames. Recheck only an OPEN rejection, never an inventory mutation.
    if(awaitingOpen&&event?.reason==='interaction_too_far'&&
-      (!event.kind||event.kind==='chestOpen')&&isOnline()&&chestRetryCount<12){
+      (!event.kind||event.kind==='chestOpen')&&worldReady()&&chestRetryCount<12){
     chestRetryCount++;
     if(chestRetryTimer!==null)clearTimeout(chestRetryTimer);
     chestRetryTimer=setTimeout(()=>{
      chestRetryTimer=null;
      if(modal.hidden||modal.dataset.kind!=='chest'||Array.isArray(onlineChest?.slots))return;
-     if(!isOnline()||multiplayer.openChest(onlineChest?.inventory)===false){
-      closeWindow();msg('Нет связи с сервером');
+     if(!worldReady()||worldEngine.openChest(onlineChest?.inventory)===false){
+      closeWindow();msg('Локальный мир недоступен');
      }
     },700);
     renderModal();return;
@@ -760,7 +640,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   serverGatherTimer=setTimeout(()=>{
    serverGatherTimer=null;
    if(pendingServerGather!==job)return;
-   if(!isOnline()){stopServerGatherCast();return}
+   if(!worldReady()){stopServerGatherCast();return}
    job.phase='finishing';
    paintServerGatherCast(job,100,true);
    const sent=job.kind==='banditWeapon'?
@@ -772,7 +652,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  function updateServerGatherCast(){
   const job=pendingServerGather;
   if(!job||!['casting','finishing'].includes(job.phase))return;
-  if(!isOnline()){stopServerGatherCast();return}
+  if(!worldReady()){stopServerGatherCast();return}
   if(Date.now()-job.startedAt>10000){
    stopServerGatherCast();msg('Сервер не подтвердил сбор. Попробуй снова.');return;
   }
@@ -992,10 +872,10 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   if(event?.abilityId==='charge')chargeRequestedAt=0;
   if(getAbilityDefinition(event?.abilityId)?.classId==='hunter'&&
     (bowAttack?.abilityId===event.abilityId||pendingBowRelease?.abilityId===event.abilityId))cancelBowShot();
-  onPartyNotice({message:event.reason||'Способность недоступна'});
+  showNotice({message:event.reason||'Способность недоступна'});
  }
  function onVitals(event){
-  if(!isOnline())return;
+  if(!worldReady())return;
   if(Number.isFinite(event.hp))state.hp=Math.max(0,Math.min(stats().maxHp,event.hp));
   if(Number.isFinite(event.resource))state.resource=clamp(event.resource,0,100);
   if(state.hp<=0)cancelBowShot();
@@ -1038,7 +918,6 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   state.xp=progress.experience;
   state.gold=progress.gold;
   if(Array.isArray(progress.inventory))syncServerBag(progress.inventory);
-  playerTrade.refreshInventory();
   if(progress.equipment&&typeof progress.equipment==='object')
    state.equipment=progress.equipment;
   if(progress.quests?.mentor?.step!==undefined)
@@ -1114,7 +993,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   msg('Награда за '+mob.name+': опыт '+gainedXp);
  }
  function onMobAttack(event){
-  if(!isOnline())return;
+  if(!worldReady())return;
   // End the visual windup on the server-confirmed hit, not on client guesswork.
   const attacker=mobs.find(m=>m.id===event?.mobId);
   if(attacker){
@@ -1137,7 +1016,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  }
  // Observers see real impact; the victim already plays the hit in onMobAttack.
  function onMobStrike(event,selfId){
-  if(!isOnline()||event?.targetId===selfId)return;
+  if(!worldReady()||event?.targetId===selfId)return;
   const mob=mobs.find(m=>m.id===event?.mobId);
   if(!mob||mob.corpse||!mob.root.visible||event.life!==mob.life)return;
   targetAttackCue.finish(event,mob);paintTargetAttackCue();
@@ -1145,7 +1024,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   mob.visualStrikeHitSequence=(mob.visualStrikeHitSequence||0)+1;
  }
  function onMobHowl(event){
-  if(!isOnline()||typeof event?.mobId!=='string'||!Array.isArray(event.helperIds))return;
+  if(!worldReady()||typeof event?.mobId!=='string'||!Array.isArray(event.helperIds))return;
   const source=mobs.find(m=>m.id===event.mobId);
   if(!source||source.corpse||!source.root.visible||event.life!==source.life||
     source.family!=='forestWolf')return;
@@ -1163,7 +1042,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   }
  }
  function onMobTelegraph(event){
-  if(!isOnline()||typeof event?.mobId!=='string')return;
+  if(!worldReady()||typeof event?.mobId!=='string')return;
   const mob=mobs.find(e=>e.id===event.mobId);
   if(!mob||mob.corpse||!mob.root.visible||event.life!==mob.life)return;
   targetAttackCue.begin(event,mob);paintTargetAttackCue();
@@ -1188,7 +1067,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   resetPosition?.();updateSelection();persist();draw();msg('Герой возродился у костра');
  }
  function onMobSnapshot(rows){
-  if(!isOnline()||!Array.isArray(rows))return;
+  if(!worldReady()||!Array.isArray(rows))return;
   const byIndex=new Map(rows.filter(x=>Number.isInteger(x.index)).map(x=>[x.index,x]));
   for(const mob of mobs){
    const remote=byIndex.get(mob.index);
@@ -1368,7 +1247,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
  const highWatchStand={x:HIGH_WATCH_TRAIL.at(-1).x+.92,z:HIGH_WATCH_TRAIL.at(-1).z-.83};
  function updateHighWatch(dt){
   if(!highWatchTargets.length)return;
-  const e=state.highWatchEscort,ready=isOnline()&&getRadius()===261,offer=ready&&highWatchAvailable(state);
+  const e=state.highWatchEscort,ready=worldReady()&&getRadius()===261,offer=ready&&highWatchAvailable(state);
   highWatchTargets[0].root.visible=offer;
   highWatchTargets[1].root.visible=ready&&e?.phase==='checkpoint';
   highWatchTargets[2].root.visible=ready&&e?.phase==='arrived';
@@ -1577,7 +1456,7 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   paintChestLabel();
  }
  function paintChestLabel(){
-  const occupied=isOnline()?knownChestUsed:state.chestInventory.length;
+  const occupied=worldReady()?knownChestUsed:state.chestInventory.length;
   const count=Number.isInteger(occupied)?occupied+'/'+OFFLINE_CHEST.slots:
    '—/'+OFFLINE_CHEST.slots;
   if(count===lastChestLabel)return;
@@ -1586,8 +1465,8 @@ export function createOfflineRpg({THREE,scene,hero,makeCharacter,playerNormal,ge
   chestContext.textAlign='center';chestContext.textBaseline='middle';
   chestContext.lineJoin='round';chestContext.strokeStyle='#2d2017';
   chestContext.font='bold 33px Georgia,serif';chestContext.lineWidth=6;
-  chestContext.strokeText('Общий сундук',256,55,476);
-  chestContext.fillStyle='#ffe0a0';chestContext.fillText('Общий сундук',256,55,476);
+  chestContext.strokeText('Личный сундук',256,55,476);
+  chestContext.fillStyle='#ffe0a0';chestContext.fillText('Личный сундук',256,55,476);
   chestContext.font='bold 30px Georgia,serif';chestContext.lineWidth=5;
   chestContext.strokeText(count,256,112,440);
   chestContext.fillStyle='#d9cba9';chestContext.fillText(count,256,112,440);
@@ -1752,7 +1631,7 @@ function resetCreatureImpact(mob){
   // on a parent pivot (no accumulated bone rotations or root movement).
   gltf.mixer.update(delta);
   const stance=advanceCreatureSecondary(gltf.secondary,delta,{
-   kind:'raider',yaw:isOnline()?mob.renderYaw??mob.yaw:mob.yaw,
+   kind:'raider',yaw:worldReady()?mob.renderYaw??mob.yaw:mob.yaw,
    walking:gait.walking,speed:Math.min(1,gltf.gait.rate||0),
    attacking,attackRemaining:gltf.attackRemaining,hitWeight:impact.weight,hitSide:impact.side,
    strikePrepare:strike.prepare,strikeImpact:strike.impact,strikeRecover:strike.recover,
@@ -1840,7 +1719,7 @@ function resetCreatureImpact(mob){
     windupRemaining:mob.attackWindup,windupDuration:mob.visualStrikeWindupSeconds||.4
    });
    const stance=advanceCreatureSecondary(bird.secondary,dt,{
-    kind:'longstrider',yaw:isOnline()?mob.renderYaw??mob.yaw:mob.yaw,
+    kind:'longstrider',yaw:worldReady()?mob.renderYaw??mob.yaw:mob.yaw,
     walking:gait.walking,speed:Math.min(1,bird.gait?.rate||0),
     attacking:bird.mode==='Peck',attackRemaining:bird.attackRemaining,
     hitWeight:impact.weight,hitSide:impact.side,
@@ -1999,7 +1878,6 @@ function resetCreatureImpact(mob){
   if(target!==entity){autoplay=false;approach=null;}
   if(!entity&&timeline.current?.skill!=='thunderStomp')timeline.clear();
   target=entity;
-  selectedAllyId=null;
   updateSelection();draw();
  }
  function targetNearest(step=1){
@@ -2043,7 +1921,7 @@ function resetCreatureImpact(mob){
   }
  }
  const chestSheet=createChestSheet({items:ITEM_CATALOG,qualityColors:QUALITY_VISUALS,
-  move:(...args)=>isOnline()?multiplayer.moveChest(...args):false,notify:msg});
+  move:(...args)=>worldReady()?worldEngine.moveChest(...args):false,notify:msg});
  function openWindow(kind){
   const speaker=isQuestSpeaker(kind)?entities.find(entity=>isQuestSpeakerInReach(entity,kind,distance)):null;
   if(isQuestSpeaker(kind)&&!speaker)return;
@@ -2069,12 +1947,12 @@ function resetCreatureImpact(mob){
   modal.classList.toggle('quest-dock',isQuestDock(kind));
   modal.setAttribute?.('aria-modal',String(!isQuestDock(kind)&&kind!=='bag'));
   modal.hidden=false;paintCooking();
-  if(kind==='chest'&&!isOnline()&&!authenticatedProfile){gathering.setChestOpen(true);chestLabel.visible=false;}
-  if(kind==='chest'&&isOnline()){
+  if(kind==='chest'&&!worldReady()&&!authenticatedProfile){gathering.setChestOpen(true);chestLabel.visible=false;}
+  if(kind==='chest'&&worldReady()){
    const items=authenticatedProfile?serverBagSlots.map(row=>row?{...row}:null):[...state.inventory];
    while(items.length<12)items.push(null);
    onlineChest={slots:null,inventory:items};
-   if(multiplayer.openChest(items)===false){closeWindow();msg('Нет связи с сервером');return;}
+   if(worldEngine.openChest(items)===false){closeWindow();msg('Локальный мир недоступен');return;}
   }
   renderModal();
   layoutQuestDock();
@@ -2090,7 +1968,7 @@ function resetCreatureImpact(mob){
   if(modal.dataset.kind==='chest'){
    clearChestRetry();
    gathering.setChestOpen(false);chestLabel.visible=true;
-   if(isOnline())multiplayer.closeChest();
+   if(worldReady())worldEngine.closeChest();
   }
   if(modal.dataset.kind==='northScoutBridge')scene.getObjectByName('north-scout-clearing-draft')?.userData.setSignalPhase?.('idle');
   modal.hidden=true;dockSpeaker=null;pendingLoot=null;northDockSnapshot=null;
@@ -2109,7 +1987,7 @@ function resetCreatureImpact(mob){
  function onResetProgress(fn){resetProgressView=typeof fn==='function'?fn:null;}
  function resetProgress(){
   if(preview)return;
-  if(authenticatedProfile)return msg('Прогресс этого героя хранится на сервере и не сбрасывается локально.');
+  if(authenticatedProfile)return msg('Прогресс этого героя хранится в этом браузере.');
   if(!window.confirm('Сбросить весь прогресс тестового персонажа? Задания, уровень, инвентарь, экипировка и сундук начнутся заново. Настройки графики сохранятся.'))return;
   if(!clearOfflineProgress(localStorage,{preview})){
    msg('Не удалось сбросить сохранение. Проверь разрешение на хранение данных.');return;
@@ -2122,7 +2000,7 @@ function resetCreatureImpact(mob){
  function interact(){
   if(authenticatedProfile){
    if(!modal.hidden||pendingServerGather)return;
-   if(!isOnline())return msg('Нет связи с сервером');
+   if(!worldReady())return msg('Локальный мир недоступен');
    const nearby=nearestInteraction();
    if(!nearby)return msg('Подойди ближе к жителю или предмету');
    if(nearby.kind==='naracheSmokehouse'){
@@ -2209,12 +2087,12 @@ function resetCreatureImpact(mob){
   state.hotbar=normalizeHotbar(state.hotbar,classId,state.level);persist();
  }
  function harm(enemy,damage,skill='autoAttack'){
-  if(authenticatedProfile&&!isOnline())return;
+  if(authenticatedProfile&&!worldReady())return;
   if(!isLivingHostile(enemy))return;
   lastCombatAt=clock;
   if(classId==='warrior')state.resource=changeResource(state.resource,rageForHit(skill),classId);
   if(enemy.kind==='dummy'){applyTrainingHit(enemy,damage,clock,skill);combatFeedback.hit(enemy,damage,skill);combatVfx.trigger(enemy,skill==='heavyStrike'?'strong':skill==='thunderStomp'?'stomp':'hit');persist();draw();return;}
-  if(enemy.kind!=='mob'||enemy.dead||isOnline())return;
+  if(enemy.kind!=='mob'||enemy.dead||worldReady())return;
   lastCombatAt=clock;enemy.hp=Math.max(0,enemy.hp-damage);enemy.aggro=true;enemy.returning=false;enemy.hit=HIT_REACTION_SECONDS;
   enemy.visualHitSequence=(enemy.visualHitSequence||0)+1;
   combatFeedback.hit(enemy,damage,skill);
@@ -2258,7 +2136,7 @@ function resetCreatureImpact(mob){
  function castAction(id,{fromBag=false}={}){
   if(id==='healingPotion'&&itemCount('healingPotion')===0){msg('Лечебных настоев нет в рюкзаке');return false;}
   if(authenticatedProfile&&id==='healingPotion')return sendAccountAction('usePotion');
-  if(authenticatedProfile&&!isOnline()){
+  if(authenticatedProfile&&!worldReady()){
    msg('Связь с сервером отсутствует. Боевые действия приостановлены.');
    return false;
   }
@@ -2273,13 +2151,13 @@ function resetCreatureImpact(mob){
   }
   if(def.classId==='hunter'&&ITEM_CATALOG[state.equipment.weapon?.id]?.weaponKind!=='bow'){msg('Нужен лук');return false;}
   if(id==='charge'){
-   if(!isOnline()||target?.kind!=='mob'){
+   if(!worldReady()||target?.kind!=='mob'){
     msg('Рывок доступен только в онлайн-бою с противником');return false;
    }
    if(chargeRequestedAt&&Date.now()-chargeRequestedAt<2500)return false;
    const failure=abilityFailure(def,{...abilityContext(),facing:true});
    if(failure){msg(failure);return false;}
-   if(!multiplayer.sendCharge(target.id)){msg('Рывок не отправлен на сервер');return false;}
+   if(!worldEngine.sendCharge(target.id)){msg('Рывок не отправлен на сервер');return false;}
    chargeRequestedAt=Date.now();
    return true;
   }
@@ -2305,13 +2183,13 @@ function resetCreatureImpact(mob){
   const result=activateAbility(def,abilityContext());
   if(!result.ok){msg(result.error);return false;}
   approach=null;state.resource=result.resource;
-  if(id==='healingPotion'){takeItem('healingPotion');state.hp=Math.min(stats().maxHp,state.hp+55);if(isOnline())multiplayer.sendHeal();msg('Здоровье восстановлено');}
+  if(id==='healingPotion'){takeItem('healingPotion');state.hp=Math.min(stats().maxHp,state.hp+55);if(worldReady())worldEngine.sendHeal();msg('Здоровье восстановлено');}
   else if(id==='heavyStrike'||def.classId==='hunter'){beginTimedAttack(id,target);lastCombatAt=clock;}
   else if(id==='thunderStomp')timeline.start(id);
   persist();draw();return true;
  }
  function useAbility(slot){
-  if(authenticatedProfile&&!isOnline())return msg('Сервер недоступен — атаки временно отключены.');
+  if(authenticatedProfile&&!worldReady())return msg('Локальный мир недоступен — атаки временно отключены.');
   const action=actionDefinition(state.hotbar[slot],classId,state.level);
   if(!action)return msg('Пустая ячейка');
   return castAction(action.abilityId);
@@ -2331,8 +2209,7 @@ function resetCreatureImpact(mob){
   $('xpFill').style.width=Math.min(100,state.xp/xpRequired(state.level)*100)+'%';
   $('xpText').textContent='Опыт '+state.xp+' / '+xpRequired(state.level);
   const hostile=target&&['mob','dummy'].includes(target.kind)&&target.root.visible&&target.hp>0&&!target.dead;
-  const allySelected=paintAllyTarget();
-  $('targetFrame').hidden=!hostile;$('targetPlaceholder').hidden=!!hostile||allySelected;
+  $('targetFrame').hidden=!hostile;$('targetPlaceholder').hidden=!!hostile;
   if(hostile){
     const difficulty=target.kind==='mob'?monsterDifficulty(state.level,target.level):'yellow';
     // Keep the full creature name readable. The level is a separate compact
@@ -2525,11 +2402,6 @@ function resetCreatureImpact(mob){
    if(northDockSnapshot===snapshot)return;
    northDockSnapshot=snapshot;
   }
-  // Keep the focused iPhone input mounted through HUD redraws and server/roster refreshes.
-  if(kind==='party'&&isOnline()&&body.querySelector('.ngw-chat-message')){
-   const roster=body.querySelector('.ngw-party-roster');
-   if(roster){paintPartyRoster(roster);return;}
-  }
   // iOS Safari scroll anchoring is disrupted whenever the inventory panel's
   // children are destroyed, even if scrollTop is restored synchronously.
   // Skip all DOM replacement when actual bag and equipment data are unchanged.
@@ -2544,7 +2416,7 @@ function resetCreatureImpact(mob){
   if(kind==='professions'&&body.querySelector('.ngw-professions')){refreshProfessions(body);return;}
   if(kind==='battlefuryTuner'&&body.querySelector('.battlefury-tuner'))return;
   if(kind==='bag'){
-   const snapshot=JSON.stringify([state.inventory,state.equipment,state.level,playerTrade.active]);
+   const snapshot=JSON.stringify([state.inventory,state.equipment,state.level]);
    if(bagRenderSnapshot===snapshot&&body.querySelector('.inventory-grid')){
     paintBagMoney(body.querySelector('.wow-money'));
     return;
@@ -2579,9 +2451,8 @@ function resetCreatureImpact(mob){
   $('panel').classList.toggle('ngw-mount-modal',kind==='mounts');
   $('panel').classList.toggle('ngw-professions-modal',kind==='professions');
   $('panel').classList.toggle('inventory-modal',kind==='bag');
-  $('panel').classList.toggle('party-modal',kind==='party');
   $('panel').classList.toggle('battlefury-modal',kind==='battlefuryTuner');
-  $('msub').textContent=isQuestSpeaker(kind)?'РАЗГОВОР':isOnline()?'NEXGAMEWORLD · ОБЩИЙ МИР':'NEXGAMEWORLD · ЛОКАЛЬНЫЙ РЕЖИМ';
+  $('msub').textContent=isQuestSpeaker(kind)?'РАЗГОВОР':worldReady()?'NEXGAMEWORLD · ОБЩИЙ МИР':'NEXGAMEWORLD · ЛОКАЛЬНЫЙ РЕЖИМ';
   // Settings controls are shown exclusively in the dedicated settings view.
   // Never expose sliders inside the menu, NPC dialogues or any other modal.
   $('cameraControl').hidden=kind!=='settings';
@@ -2589,7 +2460,7 @@ function resetCreatureImpact(mob){
   $('panel').classList.toggle('settings-modal',kind==='settings');
   $('panel').classList.toggle('game-menu-modal',kind==='menu');
   title.textContent=({bag:'Рюкзак',character:'Персонаж',mounts:'Коллекция маунтов',professions:'Профессии',quests:'Журнал заданий',
-   merchant:'Торговец',loot:'Добыча',menu:'Меню',settings:'Настройки',herbalist:'Травница Тихая Заря',chest:'Сундук',gatherLoot:'Собранный ресурс',mentor:'Наставник Каменный Рог',banditQuest:'Следопыт Медная Стрела',expedition:'Следопыт Дальний Ветер',party:'Группа',battlefuryTuner:'Тюнер · Боевой гнев'})[kind]||'NexGameWorld';
+   merchant:'Торговец',loot:'Добыча',menu:'Меню',settings:'Настройки',herbalist:'Травница Тихая Заря',chest:'Сундук',gatherLoot:'Собранный ресурс',mentor:'Наставник Каменный Рог',banditQuest:'Следопыт Медная Стрела',expedition:'Следопыт Дальний Ветер',battlefuryTuner:'Тюнер · Боевой гнев'})[kind]||'NexGameWorld';
   itemTooltip.hide();
   if(kind!=='quests'||!body.querySelector('.ngw-journal'))body.replaceChildren();
   if(kind==='professions'){refreshProfessions(body,professionsSnapshot(),true);return;}
@@ -2638,13 +2509,13 @@ function resetCreatureImpact(mob){
    renderMountCollection(document,body,{
     ownedMountIds:authenticatedProfile?state.mounts:[],
     level:state.level,mountQuest:state.mountQuest,
-    connected:!!authenticatedProfile&&!!isOnline()&&!!current?.connected,
+    connected:!!authenticatedProfile&&!!worldReady()&&!!current?.connected,
     mountState:current?.state||'foot',
     activeMountId:current?.state&&current.state!=='foot'?'forest_wolf':null,
     filter:mountCollectionFilter,
     onFilter:next=>{mountCollectionFilter=next;renderModal();},
     onToggle:mountId=>{
-     if(mountId!=='forest_wolf'||!current?.owned||!isOnline())return;
+     if(mountId!=='forest_wolf'||!current?.owned||!worldReady())return;
      if(current.activate())closeWindow();
     },
     onQuest:()=>{
@@ -2708,34 +2579,9 @@ function resetCreatureImpact(mob){
    characterPreview.mount(viewport,gesture);
    return;
   }
-  if(kind==='party'){
-   if(!isOnline()){line('Нет подключения','Группы и чат доступны при подключении к общему миру.');return;}
-   const roster=document.createElement('section');roster.className='ngw-party-roster';
-   body.append(roster);paintPartyRoster(roster);
-   const log=document.createElement('div');
-   log.id='partyChatLog';log.className='ngw-chat-log';log.setAttribute('role','log');
-   log.setAttribute('aria-label','Последние сообщения чата');
-   body.append(log);paintChatHistory();
-   const message=document.createElement('input');message.type='text';message.maxLength=180;
-   message.className='ngw-chat-message';
-   message.placeholder='Написать сообщение…';message.style.cssText='width:100%;margin:8px 0;padding:9px';
-   body.append(message);
-   const sendMessage=channel=>{
-    if(message.value.trim()&&multiplayer.sendChat(channel,message.value.trim())){
-     message.value='';msg('Сообщение отправлено',1.2);
-    }
-   };
-   message.addEventListener('keydown',event=>{
-    if(event.key==='Enter'){event.preventDefault();sendMessage('world');}
-   });
-   line('Чат','Enter — в мир · сообщения текущей сессии',[
-    ['В мир',()=>sendMessage('world')],['В группу',()=>sendMessage('party')]
-   ]);
-   return;
-  }
-  if(kind==='chest'&&(isOnline()||authenticatedProfile)){
-   title.textContent='Общий сундук';
-   chestSheet.render(body,onlineChest,{connected:isOnline(),syncing:chestRetryCount>0});
+  if(kind==='chest'&&(worldReady()||authenticatedProfile)){
+   title.textContent='Личный сундук';
+   chestSheet.render(body,onlineChest,{connected:worldReady(),syncing:chestRetryCount>0});
    return;
   }
   if(authenticatedProfile&&kind==='herbalist'){
@@ -2963,7 +2809,7 @@ function resetCreatureImpact(mob){
     actions.append(button);
    };
    item('Выбор персонажа','Вернуться к своим героям или создать нового',
-    ()=>goToCharacterSelection(globalThis.sessionStorage,globalThis.location));
+    ()=>globalThis.location.assign('../solo-start.html'));
    item('Маунты','Коллекция ездовых животных и призыв',()=>openWindow('mounts'));
    item('Настройки','Камера, следование, графика и счётчик FPS',
     ()=>openWindow('settings'));
@@ -3001,8 +2847,7 @@ function resetCreatureImpact(mob){
     detail.textContent='Нажми на предмет, чтобы узнать подробности.';
     const dropHelp=document.createElement('small');
     dropHelp.className='ngw-bag-discard-help';
-    dropHelp.textContent=playerTrade.active?
-     'Перетащи предмет в окно обмена.':
+    dropHelp.textContent=
      'Удержи и перетащи за край, чтобы выбросить.';
     for(let i=0;i<12;i++){
       const item=state.inventory[i],def=item&&ITEM_CATALOG[item.id];
@@ -3016,17 +2861,6 @@ function resetCreatureImpact(mob){
         const icon=createItemIcon(document,item.id,def,'slot-icon');
         const qty=document.createElement('span');qty.className='slot-count';qty.textContent=item.qty>1?item.qty:'';
         cell.append(icon,qty);
-        if(authenticatedProfile){
-         cell.draggable=playerTrade.active;
-         cell.addEventListener('pointerdown',()=>{cell.draggable=playerTrade.active;});
-         cell.addEventListener('dragstart',event=>{
-          if(!playerTrade.active){event.preventDefault?.();return;}
-          const physical=serverBagSlot(i);
-          if(physical<0||!event.dataTransfer){event.preventDefault?.();return;}
-          event.dataTransfer.setData(TRADE_BAG_MIME,String(physical));
-          event.dataTransfer.effectAllowed='copy';
-         });
-        }
         itemTooltip.bind(cell,item.id);
         let inputType='mouse';
         cell.addEventListener('pointerdown',event=>{inputType=event.pointerType||'mouse';});
@@ -3045,7 +2879,7 @@ function resetCreatureImpact(mob){
          else if(authenticatedProfile&&foodForItem(item.id))cookingAction(foodForItem(item.id).eat);
         });
         attachBagDiscardDrag(cell,{document,panel:$('panel'),
-         canDiscard:()=>!playerTrade.active,
+         canDiscard:()=>true,
          item:{id:item.id,qty:item.qty,name:def?.name||'Предмет'},
          onDiscard:()=>{
           if(pendingBagDiscard)return msg('Предыдущее удаление ещё сохраняется');
@@ -3062,7 +2896,7 @@ function resetCreatureImpact(mob){
           if(!window.confirm('Удалить '+name+(item.qty>1?' ×'+item.qty:'')+
             ' из рюкзака?\nВосстановить удалённый предмет нельзя.'))return;
           if(authenticatedProfile){
-           if(!isOnline())return msg('Нет связи с сервером — удаление отменено');
+           if(!worldReady())return msg('Локальный мир недоступен — удаление отменено');
            pendingBagDiscard=true;
            const accepted=sendAccountAction('inventoryDiscard',{
             bagSlot:physicalSlot,itemId:item.id,qty:item.qty,requestId:crypto.randomUUID()
@@ -3324,7 +3158,7 @@ function resetCreatureImpact(mob){
  function setHotbarEntry(slot,entry){
   if(!Number.isInteger(slot)||slot<0||slot>=8)return;
   if(authenticatedProfile){
-   if(!isOnline()){msg('Сервер недоступен — назначение не сохранено');return;}
+   if(!worldReady()){msg('Локальный мир недоступен — назначение не сохранено');return;}
    if(!sendAccountAction('hotbarSet',{slot,entry}))return;
    // Keep the book and its existing drag sources mounted while the server
    // persists the assignment; the server reply redraws only the hotbar.
@@ -3431,11 +3265,7 @@ function resetCreatureImpact(mob){
   ['untrackQuest',()=>{setTrackedQuest(null);draw(false);} ],
   ['spellbookButton',toggleSpellbook],
   ['pause',()=>openWindow('menu')],
-  ['partyOpen',()=>openWindow('party')],
   ['targetClear',()=>{targetEntity(null);autoplay=false;draw()}],
-  ['allyClear',()=>{selectedAllyId=null;draw()}],
-  ['allyInvite',inviteSelectedAlly],
-  ['allyActions',()=>{if(selectedAllyId)partyInterface.openMenu(selectedAllyId,$('allyActions'));}],
   ['dummyReset',()=>{dummy.trainingStats=createTrainingStats();draw();}]
  ];
  for(const [id,fn] of actions){const node=$(id);if(node)bind(node,'click',fn);}
@@ -3454,6 +3284,7 @@ function resetCreatureImpact(mob){
   if(key==='escape'&&!spellbook.hidden){closeSpellbook();e.preventDefault();return;}
   if(key==='escape'&&!modal.hidden){closeWindow();e.preventDefault();return;}
   const panel=interfaceShortcut(e);
+  if(panel==='party')return;
   if(panel==='spellbook'&&(modal.hidden||modal.dataset.kind==='bag')){
    if(!modal.hidden)closeWindow();toggleSpellbook();e.preventDefault();return;
   }
@@ -3483,10 +3314,6 @@ function resetCreatureImpact(mob){
   const entityHit=intersects.find(v=>v.distance<100);
   const hit=entityHit?.object;
   const selected=hit?visible.find(o=>{let p=hit;while(p){if(p===o.root)return true;p=p.parent;}return false;}):null;
-  const allyHit=multiplayer?.pickPlayer?.(picker,100);
-  if(allyHit?.peer&&(!entityHit||allyHit.distance<entityHit.distance)){
-   selectAlly(allyHit.peer.id);return;
-  }
   if(selected?.kind==='mob'&&selected.corpse){
    if(distance(selected)<=CORPSE_LOOT_RANGE)showCorpseLoot(selected);
    return;
@@ -3518,7 +3345,7 @@ function resetCreatureImpact(mob){
  function update(dt){
   clock+=dt;
   if(smokehouseJob&&announcedSmokehouseAt!==smokehouseJob.readyAt&&currentSmokehouseView().phase==='ready'&&
-     isOnline()&&modal.hidden&&getRadius()===261&&!inCombat()){
+     worldReady()&&modal.hidden&&getRadius()===261&&!inCombat()){
    announcedSmokehouseAt=smokehouseJob.readyAt;
    msg('Копчёный окунь готов. Коптильня отмечена на миникарте.');
   }
@@ -3528,7 +3355,6 @@ function resetCreatureImpact(mob){
    closeWindow();draw(false);
   }
   itemTooltip.refresh();
-  partyInterface.tick();
   if(forestAmbience.enabled){
    const normal=playerNormal();
    forestAmbience.update(clock,
@@ -3538,7 +3364,7 @@ function resetCreatureImpact(mob){
   characterPreview.tick(dt);
   hunterProjectiles.update(dt);
   // Recover a mobile connection that stopped responding after a loot request.
-  if(pendingLootTake&&(!isOnline()||Date.now()-pendingLootTake.at>8500)){
+  if(pendingLootTake&&(!worldReady()||Date.now()-pendingLootTake.at>8500)){
    pendingLootTake=null;
    if(!modal.hidden&&modal.dataset.kind==='loot'){
     renderModal();
@@ -3546,28 +3372,28 @@ function resetCreatureImpact(mob){
    }
   }
   gathering.updateChestMotion(dt);
-  if(isOnline()&&distance(gathering.chest)<12&&clock>=nextChestStatusCheck){
+  if(worldReady()&&distance(gathering.chest)<12&&clock>=nextChestStatusCheck){
    // A lost/too-early proximity response must not leave the label at —/18
    // until the player opens the chest. Retry faster until a count is known.
-   if(multiplayer.requestChestStatus())
+   if(worldEngine.requestChestStatus())
     nextChestStatusCheck=clock+(knownChestUsed===null?1.5:8);
   }
-  if(!isOnline()){
+  if(!worldReady()){
    knownChestUsed=null;lastChestRevision=-1;nextChestStatusCheck=-1;
   }
   paintChestLabel();
   blockRemaining=Math.max(0,blockRemaining-dt);
   // Never convert unconfirmed online swings into local damage on disconnect.
-  if(authenticatedProfile&&!isOnline())timeline.clear();
+  if(authenticatedProfile&&!worldReady())timeline.clear();
   if(bowAttack&&!bowShotValid(bowAttack))cancelBowShot();
-  const impact=authenticatedProfile&&!isOnline()?null:timeline.update(dt);
+  const impact=authenticatedProfile&&!worldReady()?null:timeline.update(dt);
   if(impact?.skill==='thunderStomp'){
    stompEffect.trigger(playerNormal());
-   if(isOnline())multiplayer.sendAttack('thunderStomp');
+   if(worldReady())worldEngine.sendAttack('thunderStomp');
    let hits=0;
    for(const enemy of [...mobs,dummy])if(isLivingHostile(enemy)&&distance(enemy)<4.5){
-    if(enemy.kind==='mob'&&!isOnline())enemy.stun=2.5;
-    if(enemy.kind==='dummy'||!isOnline())harm(enemy,6,impact.skill);
+    if(enemy.kind==='mob'&&!worldReady())enemy.stun=2.5;
+    if(enemy.kind==='dummy'||!worldReady())harm(enemy,6,impact.skill);
     hits++;
    }
    msg('Громовая поступь: '+hits+' целей');
@@ -3577,13 +3403,13 @@ function resetCreatureImpact(mob){
    const shot=bowAttack;bowAttack=null;
    if(shot&&shot.abilityId===impact.skill&&shot.target===impact.target&&bowShotValid(shot)){
     pendingBowRelease={...shot,point:arrowTarget(shot.target)};
-    if(isOnline()&&shot.target.kind==='mob')multiplayer.sendAttack(impact.skill,shot.target.id);
+    if(worldReady()&&shot.target.kind==='mob')worldEngine.sendAttack(impact.skill,shot.target.id);
     else harm(shot.target,rollHunterDamage(state.level,impact.skill),impact.skill);
    }
   }else if(impact&&isLivingHostile(impact.target)&&distance(impact.target)<=(getAbilityDefinition(impact.skill)?.range||MELEE_RANGE)){
    if(facesTarget(impact.target)){
     const bonus=impact.skill==='heavyStrike'?(getAbilityDefinition(impact.skill).damageBonus||0):0;
-    if(isOnline()&&impact.target.kind==='mob')multiplayer.sendAttack(impact.skill,impact.target.id);
+    if(worldReady()&&impact.target.kind==='mob')worldEngine.sendAttack(impact.skill,impact.target.id);
     else harm(impact.target,classId==='hunter'?rollHunterDamage(state.level,impact.skill):rollMeleeDamage(stats(),bonus),impact.skill);
    }else if(impact.skill!=='autoAttack')msg('Цель не перед вами',1.1);
   }
@@ -3607,7 +3433,7 @@ function resetCreatureImpact(mob){
   mentorWorld.update(state,clock);
   if(state.quest===7&&distance(mentorWorld.scout)<5.5){
    if(authenticatedProfile){
-    if(isOnline()&&(!lastServerScoutRequest||Date.now()-lastServerScoutRequest>4500)){
+    if(worldReady()&&(!lastServerScoutRequest||Date.now()-lastServerScoutRequest>4500)){
      lastServerScoutRequest=Date.now();
      sendAccountAction('mentorInteract',{interaction:'scout'});
     }
@@ -3621,11 +3447,11 @@ function resetCreatureImpact(mob){
     const id=approach.abilityId;approach=null;castAction(id);
    }
   }
-  if(autoplay&&(!authenticatedProfile||isOnline())&&!approach&&worldAvailable()&&!camp.casting&&swing<=0){
+  if(autoplay&&(!authenticatedProfile||worldReady())&&!approach&&worldAvailable()&&!camp.casting&&swing<=0){
    if(classId!=='hunter'||((hero.root.userData.walkBlend||0)<.05&&ITEM_CATALOG[state.equipment.weapon?.id]?.weaponKind==='bow')){if(hitEnemy(target))swing=classId==='hunter'?2:stats().speed;}
   }
   for(const mob of mobs){
-   if(isOnline())mob.attackWindup=Math.max(0,(mob.attackWindup||0)-dt);
+   if(worldReady())mob.attackWindup=Math.max(0,(mob.attackWindup||0)-dt);
    mob.hit=Math.max(0,(mob.hit||0)-dt);
    mob.alertRemaining=Math.max(0,(mob.alertRemaining||0)-dt);
    mob.howlRemaining=Math.max(0,(mob.howlRemaining||0)-dt);
@@ -3651,8 +3477,8 @@ function resetCreatureImpact(mob){
     mob.alertTag.visible=mob.alertRemaining>0&&mob.root.visible&&!mob.corpse;
     if(mob.alertTag.visible)mob.alertTag.position.y=(mob.family==='bandit'?4.25:mob.family==='forestWolf'?3.65:mob.boss?4:4.95)+Math.sin(clock*7)*.1;
    }
-   if(isOnline()||authenticatedProfile){
-    if(authenticatedProfile&&isOnline()&&mob.corpse&&!mob.lootKnown&&distance(mob)<=CORPSE_LOOT_RANGE&&clock>=(mob.lootInspectAt||0)){
+   if(worldReady()||authenticatedProfile){
+    if(authenticatedProfile&&worldReady()&&mob.corpse&&!mob.lootKnown&&distance(mob)<=CORPSE_LOOT_RANGE&&clock>=(mob.lootInspectAt||0)){
      mob.lootInspectAt=clock+3;
      sendAccountAction('lootInspect',{mobId:mob.id,life:mob.life});
     }
@@ -3832,7 +3658,7 @@ function resetCreatureImpact(mob){
  }
  function getAnimationState(){
   return {gather:camp.casting||['casting','finishing'].includes(pendingServerGather?.phase),combat:inCombat(),attack:timeline.attackProgress,
-   bowCombat:state.hp>0&&(!authenticatedProfile||isOnline())&&
+   bowCombat:state.hp>0&&(!authenticatedProfile||worldReady())&&
     (inCombat()||clock<bowCombatUntil||autoplay&&isLivingHostile(target)),
    stomp:timeline.stompProgress,blockRemaining,weaponKind:hero.root.userData.weaponKind||'none'};
  }
@@ -3843,7 +3669,7 @@ function resetCreatureImpact(mob){
    const lead=HIGH_WATCH_TRAIL[0];
    maps.push({target:lead,points:[lead],label:'Каменный кордон · Склад',kind:'waypoint'});
   }
-  if(isOnline()&&smokehouseJob&&currentSmokehouseView().phase==='ready')
+  if(worldReady()&&smokehouseJob&&currentSmokehouseView().phase==='ready')
    maps.push({points:[NARACHE_SMOKEHOUSE],label:'Копчёный окунь готов',kind:'waypoint'});
   return maps.length?{...maps[0],overlays:maps.slice(1)}:null;
  }
@@ -3852,13 +3678,12 @@ function resetCreatureImpact(mob){
   return false;
  }
  persist();draw();void updateEquipmentVisuals();
- return {update,paintCooking,hasActiveSmokehouse:()=>!!smokehouseJob&&isOnline()&&currentSmokehouseView().phase==='smoking',flushBowReleases,onBowRelease,targetNearest,interact,resetWorldTransforms,canMoveTo,onRespawn,onResetProgress,handleSlotKey,getApproachTarget,stopAutoApproach,cancelAutoApproach,
+ return {update,paintCooking,hasActiveSmokehouse:()=>!!smokehouseJob&&worldReady()&&currentSmokehouseView().phase==='smoking',flushBowReleases,onBowRelease,targetNearest,interact,resetWorldTransforms,canMoveTo,onRespawn,onResetProgress,handleSlotKey,getApproachTarget,stopAutoApproach,cancelAutoApproach,
   setMountControls(controller){mountControlsRef=controller},
   refreshMountCollection(){
    if(!modal.hidden&&modal.dataset.kind==='mounts')renderModal();
   },
-  setMultiplayer,onNetworkDisconnect,networkCharacter,onOnlinePlayers,onPartyState,onPartyInvite,onPartyNotice,onChat,onChestState,onChestStatus,onChestResult,
-  inviteTrade,onTradeInvite,onTradeState,onTradeClosed,onTradeNotice,
+  setWorldEngine,onWorldStopped,showNotice,onChestState,onChestStatus,onChestResult,
   onVitals,onCombatEvent,onChargeAccepted,onChargeRejected,onKillCredit,applyServerProgress,onEconomyResult,onHighWatchEscort,onMobAttack,onMobStrike,onMobTelegraph,onMobHowl,onNetworkRespawn,onMobSnapshot,
   // Only the active owner's cosmetic pose is sent; item entitlement remains on server.
   getBattlefuryPose:()=>authenticatedProfile&&state.equipment.weapon?.id===BATTLEFURY_ITEM_ID?
@@ -3869,7 +3694,7 @@ function resetCreatureImpact(mob){
   getWindowView(){
    if(modal.hidden||!modal.className.split(' ').includes('world-sheet'))return null;
    let focus=null;
-   if(modal.dataset.kind==='chest'&&(!(isOnline()||authenticatedProfile)||Array.isArray(onlineChest?.slots))){
+   if(modal.dataset.kind==='chest'&&(!(worldReady()||authenticatedProfile)||Array.isArray(onlineChest?.slots))){
     focus=gathering.chest.root.localToWorld(new THREE.Vector3(0,1.1,0));
     focus.lerp(hero.root.position.clone().addScaledVector(playerNormal(),1.8),.5);
    }

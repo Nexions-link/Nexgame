@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:">
 <meta name="theme-color" content="#352d1d">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -17,7 +18,6 @@
  grid-template-columns:repeat(5,minmax(0,1fr));
  width:min(210px,52vw);gap:4px
 }
-#top #partyOpen{grid-column:auto}
 #top .smallButton{
  width:100%;min-width:0;height:38px;min-height:38px;
  display:grid;place-items:center;padding:0;line-height:1;
@@ -51,39 +51,6 @@
 <link rel="stylesheet" href="./mount-controls.css?v=64613">
 <link rel="stylesheet" href="./cast-bar.css?v=64613">
 <link rel="stylesheet" href="./mount-collection.css?v=1">
-<style id="ngw-connection-guard">
-#connectionBanner[hidden]{display:none!important}
-#connectionBanner{position:fixed;inset:0;z-index:65;box-sizing:border-box;
- display:grid;place-items:center;padding:18px max(14px,env(safe-area-inset-right,0px));
- background:rgba(10,17,16,.60);backdrop-filter:blur(2px);
- -webkit-backdrop-filter:blur(2px);pointer-events:auto}
-#connectionBanner .ngw-connection-panel{box-sizing:border-box;width:min(360px,100%);
- padding:23px 19px 20px;border:1px solid #bca477;border-radius:13px;
- background:linear-gradient(155deg,#29372e,#1a2421);color:#f5e8ca;
- box-shadow:0 16px 56px #0009;display:flex;flex-direction:column;
- align-items:center;gap:12px;text-align:center;font:14px/1.5 system-ui,sans-serif}
-.ngw-connection-spinner{width:34px;height:34px;border-radius:50%;
- border:3px solid #a9bda052;border-top-color:#edd398;
- animation:ngw-connection-turn .85s linear infinite}
-.ngw-connection-spinner[hidden],.ngw-connection-action[hidden]{display:none!important}
-.ngw-connection-title{font:700 19px/1.25 system-ui,sans-serif}
-.ngw-connection-stage{color:#e5c997;font:600 11px/1.4 system-ui,sans-serif;
- letter-spacing:.035em;text-transform:uppercase}
-.ngw-connection-detail{margin:0;max-width:295px;font:13px/1.5 system-ui,sans-serif;
- color:#d3ddcf}
-.ngw-connection-action{padding:10px 14px;min-height:44px;border:1px solid #cdb780;
- border-radius:8px;background:#4c604b;color:#fff4d8;font:600 13px system-ui,sans-serif;
- cursor:pointer;touch-action:manipulation}
-.ngw-connection-action:focus-visible{outline:2px solid #ffdb90;outline-offset:3px}
-#connectionBanner[data-status="auth_required"] .ngw-connection-panel,
-#connectionBanner[data-status="incompatible"] .ngw-connection-panel{border-color:#c47764}
-@keyframes ngw-connection-turn{to{transform:rotate(360deg)}}
-@media(max-width:480px){#connectionBanner .ngw-connection-panel{padding:20px 16px}
- .ngw-connection-title{font-size:18px}}
-@media(prefers-reduced-motion:reduce){
- .ngw-connection-spinner{animation:none;border-top-color:#edd398}
-}
-</style>
 <style id="planet-native-adapter">
 /* The exact original HUD sizing and styling is sourced from ../style.css. */
 #viewport{position:fixed;inset:0;z-index:0;touch-action:none;outline:none}
@@ -99,7 +66,7 @@
 #loading{position:fixed;z-index:70;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#4a503d,#171c17);font:normal 23px Georgia,serif;color:#efd6a0;transition:opacity .25s;flex-direction:column;gap:15px;text-align:center;padding:18px}
 #loading.is-done{opacity:0;pointer-events:none}
 #loading::before{content:'';display:block;width:32px;height:32px;border-radius:50%;
- border:3px solid #d5b98757;border-top-color:#f6d590;animation:ngw-connection-turn 1s linear infinite}
+ border:3px solid #d5b98757;border-top-color:#f6d590;animation:ngw-boot-turn 1s linear infinite}
 #loading.is-done::before{animation:none}
 
 #failure{position:fixed;z-index:80;left:14px;right:14px;top:38%;display:none;padding:16px;background:#28271def;border:2px solid #a58a54;text-align:center;color:#f9e2ae;font:16px/1.55 system-ui,sans-serif}
@@ -459,12 +426,11 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </script>
 <link rel="stylesheet" href="./wow-ui.css?v=64610">
 <link rel="stylesheet" href="./item-tooltip.css?v=64612">
-<link rel="stylesheet" href="./party-interface.css?v=64611">
 <link rel="stylesheet" href="./quest-journal.css?v=64668">
 <link rel="stylesheet" href="./quest-dock.css?v=64685">
 <link rel="stylesheet" href="./inventory-dock.css?v=64649">
 <link rel="stylesheet" href="./professions-dock.css?v=64686">
-<link rel="stylesheet" href="./player-trade.css?v=64612">
+<style>@keyframes ngw-boot-turn{to{transform:rotate(360deg)}}</style>
 </head>
 <body>
 <main id="viewport" aria-label="Сферический мир NexGameWorld"></main>
@@ -503,23 +469,13 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
   <button id="dummyReset" type="button" title="Сбросить замер урона">Сбросить замер</button>
  </div>
 </div>
-<div id="allyFrame" class="frame" hidden aria-label="Выбранный игрок">
- <button type="button" id="allyClear" aria-label="Снять выбор союзника">×</button>
- <strong id="allyName">Игрок</strong><span id="allyLevel">Кремнеход · Воин</span>
- <div class="ally-health"><span id="allyHpFill"></span></div>
- <span id="allyHpText">HP —</span>
- <div class="wow-ally-actions"><button type="button" id="allyInvite">Пригласить в группу</button><button type="button" id="allyActions" aria-label="Действия игрока" aria-haspopup="menu">⋮</button></div>
-</div>
 <div id="targetPlaceholder" class="frame" aria-label="Слот выбранной цели">
  <span class="target-placeholder-heading">ЦЕЛЬ</span>
  <span class="target-placeholder-hint">Не выбрана</span>
 </div>
 <div id="minimapFrame" role="button" tabindex="0" aria-pressed="false" aria-label="Открыть всю планету — нажать миникарту" title="Вся планета"><canvas id="minimap" width="240" height="240" aria-label="Карта ближайшей местности"></canvas><span class="north">С</span><span id="mapLabel">Лагерь Нараче</span></div>
 <aside id="questProgressPanel" hidden aria-label="Прогресс отслеживаемых заданий"></aside>
-<aside id="ngwPartyFrames" hidden aria-label="Участники группы"></aside>
 </div>
-<aside id="ngwPartyMenu" hidden aria-label="Действия игрока"></aside>
-<div id="ngwPartyPrompt" hidden></div>
 <div id="zoneTitle"><span id="area">Лагерь Нараче</span><small>М У Л Г О Р</small></div>
 <aside id="quest" hidden>
  <button id="questJournalOpen" type="button" aria-label="Открыть журнал заданий">Задания <span aria-hidden="true">↗</span></button>
@@ -528,10 +484,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
  <div id="gatherQuestTracker" hidden><span id="gatherQuestStage">Сбор · 1 / 3</span><b id="gatherQuestTitle"></b><p id="gatherQuestText"></p></div>
  <div id="trackedQuestHint" class="ngw-route-hint" hidden aria-live="off"><span class="ngw-route-marker" aria-hidden="true">⌖</span><span id="trackedQuestText"></span><button id="untrackQuest" type="button" aria-label="Выключить отслеживание задания" title="Выключить отслеживание">×</button></div></aside>
 <nav id="top" aria-label="Основные действия персонажа">
- <button class="smallButton" id="partyOpen" type="button" aria-label="Группа (O / G)" title="Группа (O / G)">
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display:block;width:22px;height:22px;max-width:22px;max-height:22px;flex:none"><circle cx="9" cy="8" r="3"/><path d="M3.5 19v-2a5.5 5.5 0 0 1 11 0v2M17 11a3 3 0 1 0-1.5-5.6M17 13a5 5 0 0 1 4 5v1"/></svg>
- </button>
- <button class="smallButton" id="character" type="button" aria-label="Персонаж (C)" title="Персонаж (C)">
+  <button class="smallButton" id="character" type="button" aria-label="Персонаж (C)" title="Персонаж (C)">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display:block;width:22px;height:22px;max-width:22px;max-height:22px;flex:none"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2H5Z"/></svg>
  </button>
  <button class="smallButton" id="mountCollectionOpen" type="button" aria-label="Коллекция маунтов (N)" title="Коллекция маунтов (N)">
@@ -553,7 +506,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 </nav>
 
 
-<aside id="planetBuildWidget" data-build="0.6.46.87" aria-label="Версия сферической NexGameWorld">
+<aside id="planetBuildWidget" data-build="0.6.46.88" aria-label="Версия сферической NexGameWorld">
   <button id="planetVersionBadge" type="button" aria-expanded="false" aria-controls="planetBuildPanel" title="Версия и изменения NexGameWorld">
     <span>Alpha —</span>
     <span id="planetBuildNew" hidden></span>
@@ -622,9 +575,8 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <div id="actionsBar" role="toolbar" aria-label="Панель из восьми настраиваемых ячеек"></div>
 <div id="xpWrap"><div id="xpFill"></div><span id="xpText">Опыт 0 / 100</span></div>
 
-<div id="help">1–8 — способности · Вращение планеты — свайп · Книга — умения · Цель — выбрать<span class="desktop-control-hint"> · ПК: WASD/стрелки — движение, мышь — камера, Tab — цель, E — действие, B/I — сумка, P — книга, O/G — группа, L/J — задания, C — персонаж, M — маунт, N — коллекция</span></div>
-<aside id="connectionBanner" role="status" aria-live="polite" aria-label="Подключение к игровому серверу" hidden></aside>
-<div id="build"><span id="fpsCounter" hidden aria-label="Частота кадров">FPS —</span><span id="onlineStatus" aria-live="polite">Локальный режим · 1 игрок</span><span>NexGameWorld · Alpha</span></div>
+<div id="help">1–8 — способности · Вращение планеты — свайп · Книга — умения · Цель — выбрать<span class="desktop-control-hint"> · ПК: WASD/стрелки — движение, мышь — камера, Tab — цель, E — действие, B/I — сумка, P — книга, L/J — задания, C — персонаж, M — маунт, N — коллекция</span></div>
+<div id="build"><span id="fpsCounter" hidden aria-label="Частота кадров">FPS —</span><span>NexGameWorld · Alpha</span></div>
 <div id="combatError" role="status" aria-live="polite"></div><div id="toast" role="status"></div>
 
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle" hidden><div id="panel"><button id="modalClose" type="button" aria-label="Закрыть окно">×</button><div class="panel-corner">◆</div><span class="eyebrow" id="msub"></span><h2 id="mtitle"></h2><div class="ornament">━━━━ ◆ ━━━━</div><div id="mbody"></div><section id="cameraControl" class="camera-settings" hidden aria-label="Настройки камеры">
@@ -693,7 +645,7 @@ html.portal-preview #loading{font:15px system-ui,sans-serif;text-align:center}
 <script src="./build-status.js?v=3" defer></script>
 <script type="module">
   // If a dependency fails to load, show a useful error instead of an endless sky.
-  import('./planet.js?v=64687').catch(error=>{
+  import('./planet.js?v=64688').catch(error=>{
     const loading=document.getElementById('loading');
     const failure=document.getElementById('failure');
     if(loading)loading.classList.add('is-done');

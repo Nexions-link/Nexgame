@@ -95,7 +95,7 @@ export function sanitizeBattlefuryPresence(raw){
  }
  return normalizeBattlefuryTuning(raw);
 }
-export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHEST_DATA_FILE||join(dirname(resolve(process.env.CHEST_DATA_FILE||'chest-data.json')),'nexgameworld-chest.json'))}={}){
+export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHEST_DATA_FILE||join(dirname(resolve(process.env.CHEST_DATA_FILE||'chest-data.json')),'nexgameworld-chest.json')),solo=false,autoTick=true}={}){
  const players=new Map(),connections=new Map();
  const counters={movementRejected:0,positionCorrections:0,progressSaveFailures:0,snapshotsSent:0};
  const rooms=new Map(RADII.map(radius=>[radius,{radius,mobs:createSphericalMobs(),tick:0}]));
@@ -104,9 +104,9 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
   if(player?.id===id)send(ws,event)};
  const sendInRoom=(radius,event)=>{for(const [ws,p] of connections)
   if(p?.radius===radius)send(ws,event)};
- const party=createPartyManager({players,send:sendToId});
- const trade=createPlayerTradeManager({players,send:sendToId});
- const chat=createChatManager({players,parties:party,send:sendToId,
+ const party=solo?{expire(){},suspend(){},disconnect(){}}:createPartyManager({players,send:sendToId});
+ const trade=solo?{tick(){},close(){},progressChanged(){},disconnect(){}}:createPlayerTradeManager({players,send:sendToId});
+ const chat=solo?{disconnect(){}}:createChatManager({players,parties:party,send:sendToId,
   broadcast:event=>{const from=players.get(event.fromId);if(from)sendInRoom(from.radius,event);}});
  const chest=createSharedChest({players,send:sendToId,
   broadcast:event=>{for(const p of players.values())if(!p.accountId)sendToId(p.id,event)},filePath:chestFilePath});
@@ -157,7 +157,7 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
    trade.progressChanged(p.id);
    if(levelUp)send(ws,{type:'playerVitals',hp:p.hp,maxHp:p.maxHp,resource:p.resource});
   }
-  if(connections.size>=MAX_PLAYERS){
+  if(connections.size>=(solo?1:MAX_PLAYERS)){
    ws.close(1013,'World is full');
    return {accepted:false,drain};
   }
@@ -263,7 +263,7 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
     }
     p.savedInventory=Array.isArray(saved?.inventory)?saved.inventory:null;
     p.savedGold=saved?.gold??null;
-    if(trustedCharacter&&progressStore&&typeof economyStore?.exchangePlayers==='function'){
+    if(!solo&&trustedCharacter&&progressStore&&typeof economyStore?.exchangePlayers==='function'){
      p.queueTradeSave=queueSave;
      p.exchangeTrade=args=>economyStore.exchangePlayers(args);
      p.publishTradeProgress=progress=>publishProgress(p,{progress},'trade');
@@ -312,10 +312,11 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
       progress:trustedCharacter.progress,authenticated:true,serverNow:Date.now()}:{})});
     p.highWatchSession?.publish(Date.now());
     // Resume only after account gateway validated the character and sent welcome.
-    if(!p.characterId||!party.resume(p.id,p.characterId))send(ws,party.state(p.id));
+    if(!solo&&(!p.characterId||!party.resume(p.id,p.characterId)))send(ws,party.state(p.id));
     return;
    }
    if(!current)return;
+   if(solo&&/^(party|trade|chat|rename)/.test(m.type))return;
    if(['tradeInvite','tradeRespond','tradeOffer','tradeAccept','tradeCancel'].includes(m.type)){
     trade.handle(current.id,m);return;
    }
@@ -573,11 +574,11 @@ export function createSphericalWorld({chestFilePath=resolve(process.env.NGW_CHES
   }
   trade.tick(now);
  }
- timer=setInterval(()=>{
+ if(autoTick)timer=setInterval(()=>{
   const now=Date.now(),dt=Math.min(.25,(now-clock)/1000);clock=now;
   tickOnce(dt,now);
  },TICK_MS);
- timer.unref?.();
+ timer?.unref?.();
  return {attach,population:()=>players.size,mobCount:()=>rooms.get(261).mobs.length,
   close:()=>{clearInterval(timer);trade.close()},tickOnce,rooms,players,trade,metrics:()=>({...counters})};
 }

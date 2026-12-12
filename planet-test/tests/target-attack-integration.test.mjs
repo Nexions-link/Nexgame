@@ -10,7 +10,7 @@ function onlineTarget(){
   inventory:[],equipment:{weapon:{id:'wornAxe'}}};
  const h=harness({x:spec.x,z:spec.z-8,authenticatedProfile:profile});
  const attacks=[],transport={connected:true,requestChestStatus:()=>true,sendAttack:(...row)=>attacks.push(row)};
- h.rpg.setMultiplayer(transport);
+ h.rpg.setWorldEngine(transport);
  const snapshot=(change={})=>({index:spec.index,id:spec.id,x:spec.x,z:spec.z,hp:500,life:1,phase:'alive',attackWindup:false,...change});
  const cue=(change={})=>({mobId:spec.id,life:1,targetId:'self',windupMs:400,...change});
  h.rpg.onMobSnapshot([snapshot()]);h.rpg.targetNearest();
@@ -81,7 +81,7 @@ test('real impact and observer strike, life replacement, death and disconnect re
  assert.equal(h.get('targetAttackCue').hidden,true);
  h.rpg.onMobSnapshot([h.snapshot({life:3})]);h.rpg.targetNearest();h.rpg.onMobTelegraph(h.cue({life:3}));
  assert.equal(h.get('targetAttackCue').hidden,false);
- h.transport.connected=false;h.rpg.onNetworkDisconnect();assert.equal(h.get('targetAttackCue').hidden,true);
+ h.transport.connected=false;h.rpg.onWorldStopped();assert.equal(h.get('targetAttackCue').hidden,true);
  h.transport.connected=true;h.rpg.draw(false);assert.equal(h.get('targetAttackCue').hidden,true);
  h.rpg.onMobTelegraph(h.cue({life:3}));h.rpg.onNetworkRespawn({hp:120});
  assert.equal(h.get('targetAttackCue').hidden,true);
