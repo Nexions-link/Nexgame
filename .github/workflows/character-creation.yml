@@ -15,10 +15,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm install --no-save playwright && npm run build:standalone && npx playwright install --with-deps chromium
       - name: Serve the canonical standalone build
         run: |
           mkdir -p /tmp/ngw-preview/nexgameworld
+          test -s planet-test/solo/runtime.js
+          test -s planet-test/solo/vendor/pglite.wasm
           cp -r planet-test assets bestiary /tmp/ngw-preview/nexgameworld/
           cp *.js *.css solo-start.html /tmp/ngw-preview/nexgameworld/
           python3 -m http.server 8765 --directory /tmp/ngw-preview > /tmp/ngw-http.log 2>&1 &
