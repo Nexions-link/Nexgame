@@ -32,6 +32,7 @@ import {createValleyStoneGeometry} from './valley-stone-sculpt.js?v=1';
 import {createForestGateStoneBatch} from './forest-gate-stone.js?v=64678';
 import {createNaracheValleyWall,NARACHE_VALLEY_WALLS} from './narache-valley-art.js?v=64678';
 import {createNaracheLakeBluff,NARACHE_LAKE_BLUFFS} from './narache-lake-bluffs.js?v=64682';
+import {createNaracheHorizonCliff,NARACHE_HORIZON_CLIFFS} from './narache-horizon.js?v=64687';
 import {lakeSurfaceColor,paintLakeRipples,paintLakeBankPixel,NARACHE_BANK_PAINT_OUTER_RADIUS} from './lake-surface-paint.js?v=64680';
 import {createNaracheHearth,paintNaracheHearthGround} from './narache-hearth-art.js?v=2';
 import {createLakeReedArt} from './lake-reed-art.js?v=1';
@@ -276,9 +277,11 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  const valleyWalls=artRemaster?new Map(NARACHE_VALLEY_WALLS.map(id=>[id,createNaracheValleyWall(THREE,id)])):null;
  // The new bluff body includes its own ledge and summit. Leave all older
  // cap/grass transforms alone by using the same ordered list minus these IDs.
- const mesaTops=artRemaster?VALLEY_MESAS.filter((_,i)=>!NARACHE_LAKE_BLUFFS.includes(i)):VALLEY_MESAS;
+ const mesaTops=artRemaster?VALLEY_MESAS.filter((_,i)=>!NARACHE_LAKE_BLUFFS.includes(i)&&!NARACHE_HORIZON_CLIFFS.includes(i)):VALLEY_MESAS;
  if(valleyWalls)for(const id of NARACHE_LAKE_BLUFFS)
   valleyWalls.set(id,createNaracheLakeBluff(THREE,id,VALLEY_MESAS[id].height));
+ if(valleyWalls)for(const id of NARACHE_HORIZON_CLIFFS)
+  valleyWalls.set(id,createNaracheHorizonCliff(THREE,id));
  const gateBatch=artRemaster?createForestGateStoneBatch(THREE,rockDark,VALLEY_MESAS.length,valleyWalls):null;
  const mesaBase=gateBatch?.mesh||new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'base'),rockDark,VALLEY_MESAS.length);
  const mesaCap=new THREE.InstancedMesh(createValleyStoneGeometry(THREE,'cap'),rockLight,mesaTops.length);
