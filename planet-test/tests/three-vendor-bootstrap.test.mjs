@@ -30,11 +30,11 @@ test('Failed module loads show a manual PC retry without endless reload loops',(
  assert.match(page,/url\.searchParams\.set\('ngw_retry',String\(Date\.now\(\)\)\)/);
  assert.doesNotMatch(page,/setInterval\(.*reload/);
 });
-test('release manifest, native import cache-key and VPS server agree',()=>{
+test('release manifest, native import cache-key agree without a VPS build',()=>{
  const v=JSON.parse(read('../version.json')).version;
  const page=read('../index.html');
- const server=read('../../server/index.js');
+ assert.equal(JSON.parse(read('../version.json')).mode,'standalone');
  assert.ok(page.includes('data-build="'+v+'"'));
- assert.ok(server.includes("BUILD='"+v+"'"));
+ assert.doesNotMatch(read('../planet.js'),/api\.nexions\.ru|createSphericalPresence/);
  assert.match(page,/import\('\.\/planet\.js\?v=\d+'\)/);
 });

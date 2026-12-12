@@ -34,7 +34,7 @@ function withFakeCastClock(run){
 test('dagger pickup shows herbalist cast bar, kneels for 1.5 seconds, then releases on server acknowledgement',()=>{
  withFakeCastClock(clock=>{
   const h=harness({x:-62,z:-10,authenticatedProfile:banditProfile()}),sent=[];
-  h.rpg.setMultiplayer({connected:true,economy:(kind,params)=>{
+  h.rpg.setWorldEngine({connected:true,economy:(kind,params)=>{
    sent.push({kind,...params});return true;
   }});
   h.rpg.update(.016);
@@ -80,7 +80,7 @@ test('dagger pickup shows herbalist cast bar, kneels for 1.5 seconds, then relea
 test('failed dagger cast restores HUD, standing pose and movement without granting an item',()=>{
  withFakeCastClock(clock=>{
   const h=harness({x:-62,z:-10,authenticatedProfile:banditProfile()}),sent=[];
-  h.rpg.setMultiplayer({connected:true,economy:(kind,params)=>{sent.push({kind,...params});return true;}});
+  h.rpg.setWorldEngine({connected:true,economy:(kind,params)=>{sent.push({kind,...params});return true;}});
   h.rpg.update(.016);h.rpg.interact();
   h.rpg.onEconomyResult({ok:true,kind:'banditWeaponStart',castMs:1500});
   assert.equal(h.rpg.getAnimationState().gather,true);
@@ -99,7 +99,7 @@ test('online herbalist collecting uses the same visible casting bar and kneeling
    quests:{gather:{stage:1,accepted:true}},
    inventory:Array(12).fill(null)};
   const h=harness({x:-12,z:10,authenticatedProfile:profile}),sent=[];
-  h.rpg.setMultiplayer({connected:true,economy:(kind,params)=>{sent.push({kind,...params});return true;}});
+  h.rpg.setWorldEngine({connected:true,economy:(kind,params)=>{sent.push({kind,...params});return true;}});
   h.rpg.update(.016);h.rpg.interact();
   assert.equal(sent.at(-1)?.kind,'gatherStart');
   h.rpg.onEconomyResult({ok:true,kind:'gatherStart',castMs:1500});

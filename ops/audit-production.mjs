@@ -10,7 +10,8 @@ export async function auditProduction({
  expectedSha=null,
  siteOrigin='https://nexions.ru',
  worldOrigin='https://api.nexions.ru',
- timeoutMs=55000
+ timeoutMs=55000,
+ requireStandalone=false
 }={}){
  if(typeof fetchImpl!=='function')throw Error('fetch is required');
  let requestSerial=0;
@@ -44,6 +45,31 @@ export async function auditProduction({
   }
   return format==='json'?response.json():response.text();
  };
+ const liveManifest=await get(siteOrigin,'/nexgameworld/planet-test/version.json');
+ if(liveManifest?.mode==='standalone'||requireStandalone){
+  if(liveManifest?.mode!=='standalone'||!VERSION.test(liveManifest.version))throw Error('Standalone client has not reached the public mirror');
+  const root='/nexgameworld/',world=root+'planet-test/';
+  const [stamp,html,launcher,launchScript,game,bundle,legacyEntry,build]=await Promise.all([
+   get(siteOrigin,root+'upstream-commit.txt','text'),get(siteOrigin,world+'index.html','text'),
+   get(siteOrigin,root+'solo-start.html','text'),get(siteOrigin,root+'solo-start.js','script'),
+   get(siteOrigin,world+'planet.js','script'),get(siteOrigin,world+'solo/runtime.js','script'),
+   get(siteOrigin,root+'account.js','script'),get(siteOrigin,world+'solo/build.json')
+  ]);
+  if(!SHA.test(stamp.trim())||(expectedSha&&stamp.trim()!==expectedSha))throw Error('Standalone mirror commit is stale');
+  if(!html.includes('data-build="'+liveManifest.version+'"')||!html.includes("connect-src 'self'"))throw Error('Standalone HTML build or connection policy does not match');
+  const entry=html.match(/(?:src=['"]|import\(['"])\.\/(planet\.js\?v=[0-9.]+)/)?.[1];
+  if(!entry)throw Error('Missing versioned game entry');
+  const versioned=await get(siteOrigin,world+entry,'script');
+  if(versioned!==game)throw Error('Stale versioned game entry');
+  if(!launcher.includes('Войти в игру')||!launcher.includes('characterName')||/type=["']password/i.test(launcher)||
+    !launchScript.includes('localStorage')||!legacyEntry.includes('solo-start.html'))throw Error('Standalone launcher is missing');
+  if(!game.includes('openStandaloneSave')||/createSphericalPresence|api\.nexions\.ru/.test(game)||
+    !bundle.includes('idb://nexgameworld-solo-v1')||build.engine!=='standalone')throw Error('Standalone runtime is missing or still depends on the network engine');
+  const wasm=new URL(url(siteOrigin,world+'solo/vendor/pglite.wasm'));
+  const response=await fetchImpl(wasm.href,{method:'HEAD',signal:AbortSignal.timeout(timeoutMs)});
+  if(!response.ok||!/application\/wasm/i.test(response.headers?.get?.('content-type')||''))throw Error('Standalone WebAssembly is missing or has the wrong MIME type');
+  return {version:liveManifest.version,publishedSha:stamp.trim(),mode:'standalone',serverRequired:false};
+ }
  const [health,ready,manifest,upstream,clientHtml,launcherHtml,gameCode,houseCode,sessionCode,accountCode,accountHtml]=await Promise.all([
   get(worldOrigin,'/health'),get(worldOrigin,'/ready'),
   get(siteOrigin,'/nexgameworld/planet-test/version.json'),

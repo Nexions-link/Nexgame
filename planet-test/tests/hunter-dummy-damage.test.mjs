@@ -11,7 +11,7 @@ test('practice dummy reports ranged damage and special shot bonuses at level eig
     inventory:[],equipment:{weapon:{id:'wornBow'}},
     actionBar:[{kind:'ability',id:abilityId}]};
    const h=harness({authenticatedProfile:profile});
-   h.rpg.setMultiplayer({connected:true});
+   h.rpg.setWorldEngine({connected:true});
    h.selectDummy();
    const before=Number(h.get('targetHp').textContent.split(' / ')[0]);
    h.get('actionsBar').children[0].click();

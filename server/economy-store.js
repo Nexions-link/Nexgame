@@ -40,7 +40,7 @@ const revision= (state,expected)=>{
  if(state.revision!==expected)fail('stale_revision');
 };
 export function createEconomyStore({pool:externalPool,
- connectionString=process.env.DATABASE_URL,worldRunId=randomUUID(),northScoutNow=Date.now,smokehouseNow=Date.now}={}){
+ connectionString=process.env.DATABASE_URL,worldRunId=randomUUID(),northScoutNow=Date.now,smokehouseNow=Date.now,chestId=ECONOMY_CHEST_ID}={}){
  if(!externalPool&&!connectionString)throw Error('Economy store requires DATABASE_URL');
  const pool=externalPool||createResilientPgPool({
   connectionString,connectionTimeoutMillis:6000,idleTimeoutMillis:30000,
@@ -171,14 +171,14 @@ export function createEconomyStore({pool:externalPool,
   const state=await progress.load(accountId,characterId);
   requireServerProximity(state,context,ECONOMY_CHEST,ECONOMY_CHEST.range);
   const {rows}=await pool.query(
-   'SELECT revision,slots FROM ngw_shared_chests WHERE chest_id=$1',[ECONOMY_CHEST_ID]);
+   'SELECT revision,slots FROM ngw_shared_chests WHERE chest_id=$1',[chestId]);
   if(!rows.length)fail('shared_chest_missing',503);
   return {revision:Number(rows[0].revision),slots:rows[0].slots};
  }
  async function readChestStatus(){
    // Public occupancy only. Inventory item IDs remain on the protected route.
    const {rows}=await pool.query(
-    'SELECT revision,slots FROM ngw_shared_chests WHERE chest_id=$1',[ECONOMY_CHEST_ID]);
+    'SELECT revision,slots FROM ngw_shared_chests WHERE chest_id=$1',[chestId]);
    if(!rows.length)fail('shared_chest_missing',503);
    return {revision:Number(rows[0].revision),
     occupied:rows[0].slots.filter(Boolean).length,total:ECONOMY_CHEST.slots};
@@ -191,13 +191,13 @@ export function createEconomyStore({pool:externalPool,
   return executeReceipt(args,kind,{action,slot},async({client,state})=>{
    const result=await client.query(
     'SELECT revision,slots FROM ngw_shared_chests WHERE chest_id=$1 FOR UPDATE',
-    [ECONOMY_CHEST_ID]);
+    [chestId]);
    if(!result.rowCount)fail('shared_chest_missing',503);
    const original=result.rows[0];
    const moved=moveSharedChest(state,original.slots,{action,slot},context);
    const updated=await client.query(
     "UPDATE ngw_shared_chests SET slots=$2::jsonb,revision=revision+1,updated_at=now() WHERE chest_id=$1 RETURNING revision",
-    [ECONOMY_CHEST_ID,JSON.stringify(moved.slots)]);
+    [chestId,JSON.stringify(moved.slots)]);
    return {next:moved.next,result:{
     chest:{revision:Number(updated.rows[0].revision),slots:moved.slots},
     item:moved.item

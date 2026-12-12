@@ -52,7 +52,7 @@ test('book category tabs retain class identity and expose consumable drag source
 
 test('Alt plus slot number assigns through the same authoritative hotbar action and waits for acknowledgement',()=>{
  const h=harness({authenticatedProfile:hunter(4)}),sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
  h.get('spellbookButton').click();
  const spell=h.get('spellbookAbilities').children.find(node=>node.dataset.abilityId==='multiShot');
  const original=h.rpg.state.hotbar[7];key(spell,'8');

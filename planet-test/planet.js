@@ -40,15 +40,12 @@ import {createForestLightPools,forestCanopyShadeAt,forestLightResponse} from './
 import {installTouchButtons,installSurfaceZoomGuard,createPointerJoystick} from './touch-input.js?v=2';
 import {installDraggableHudButton,SPELLBOOK_POSITION_KEY,MOUNT_POSITION_KEY} from './target-button-drag.js?v=3';
 import {createKeyboardMovement,isEditableTarget} from './keyboard-movement.js?v=1';
-import {createOfflineRpg} from './offline-rpg.js?v=64686';
+import {createOfflineRpg} from './offline-rpg.js?v=64688';
 import {questDockAllowsWorld} from './quest-dock.js?v=64686';
 import {createFishingHud} from './fishing-hud.js?v=64686';
 import {createFishingScene} from './fishing-scene.js?v=64664';
-import {createSphericalPresence} from './sphere-online.js?v=64686';
-import {createConnectionIndicator} from './connection-indicator.js?v=1';
 import {syncForestWolfMount} from './mount-visual.js?v=64646';
 import {createMountControls} from './mount-controls.js?v=64686';
-import {getAccountLaunch,fetchAuthenticatedProfile,AUTH_WORLD_URL} from './account-session.js?v=2';
 import {animateSphericalTauren} from './tauren-animation.js?v=64658';
 import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?v=1';
 import {sampleChargeMotion,chargeTravelHeading,easeChargeHeading} from './charge-motion.js?v=1';
@@ -68,7 +65,7 @@ installSurfaceZoomGuard(document,planetViewport);
 planetViewport.addEventListener('selectstart',event=>event.preventDefault());
 planetViewport.addEventListener('contextmenu',event=>event.preventDefault());
 
-// NexGameWorld uses isolated spherical WebSockets for player presence; RPG combat stays local.
+// Playable RPG runs in the current browser. The portal preview does not open saves.
 const isPortalPreview = new URLSearchParams(location.search).get('portal-preview') === '1';
 // R2 is an in-game A/B preview; default remains the verified fast renderer.
 const r2Materials=!isPortalPreview&&(
@@ -82,22 +79,30 @@ const r2Lighting=!isPortalPreview&&(
  new URLSearchParams(location.search).get('r2lighting')!=='0');
 const artRemaster=!isPortalPreview; // NGW R3: live visual overhaul, not a demo flag.
 const r2Performance=!isPortalPreview&&new URLSearchParams(location.search).get('r2perf')==='1';
-const accountMode=!isPortalPreview;
-const accountLaunch=accountMode?getAccountLaunch(sessionStorage):null;
-if(accountMode&&!accountLaunch){
- location.replace('/nexgameworld/account.html');
- throw Error('Сначала войдите в аккаунт и выберите персонажа');
+const playMode=!isPortalPreview;
+let selection=null,localSave=null,createLocalWorld=null;
+if(playMode){
+ try{selection=JSON.parse(localStorage.getItem('ngw-solo-character-v1')||'null');}catch{}
+ if(!selection?.name){
+  location.replace('../solo-start.html');
+  throw Error('Выбери имя персонажа');
+ }
+ try{
+  document.getElementById('loading').textContent='Загружаем локальное сохранение…';
+  const module=await import('./solo/runtime.js?v=64688');
+  createLocalWorld=module.createLocalWorld;
+  localSave=await module.openStandaloneSave(selection);
+ }catch(error){
+  document.getElementById('loading').classList.add('is-done');
+  document.getElementById('failure').textContent=error.message||'Не удалось открыть сохранение на этом устройстве.';
+  throw error;
+ }
 }
-if(accountMode){
- const bootNotice=document.getElementById('loading');
- if(bootNotice)bootNotice.textContent='Проверяем аккаунт и загружаем персонажа…';
-}
-const accountProfile=accountMode?await fetchAuthenticatedProfile(accountLaunch):null;
-const BASE_RADIUS = START_RADIUS;
-const AVAILABLE_RADII = [BASE_RADIUS];
-const previousWorld=(isPortalPreview||accountMode)?null:readPlanetView(localStorage,AVAILABLE_RADII);
-// Online size belongs to the server; local settings cannot resize the world.
-const R = accountProfile?.worldRadius??BASE_RADIUS;
+const accountProfile=localSave?.profile??null;
+const BASE_RADIUS=START_RADIUS;
+const AVAILABLE_RADII=[BASE_RADIUS];
+const previousWorld=isPortalPreview?null:readPlanetView(localStorage,AVAILABLE_RADII);
+const R=BASE_RADIUS;
 const WALK_SPEED = 4.05;
 const TAU = Math.PI * 2;
 const NAMES = ['Степь Рассвета', 'Шепчущий лес', 'Янтарные пустоши', 'Каменные высоты'];
@@ -449,7 +454,7 @@ try {
   const saveWorld=()=>{
    if(isPortalPreview)return false;
    saveCameraSettings();
-   return accountMode?false:writePlanetView(localStorage,state,R);
+   return writePlanetView(localStorage,state,R);
   };
   // Independent of existing save data and the multiplayer-disabled prototype.
   const graphicsStorageKey='nexgameworld-graphics-quality-v1';
@@ -678,38 +683,29 @@ try {
    if(Number.isFinite(event.heading))state.heading=angleDelta(event.heading,0);
    updateActor();
   }
-  const connectionBanner=$('connectionBanner');
-  const connectionIndicator=createConnectionIndicator({root:connectionBanner,documentRef:document});
   const mountControls=createMountControls({document,
-   onSummon:()=>onlinePresence?.summonMount(),
-   onDismount:()=>onlinePresence?.dismount(),
-   onNotice:message=>rpg.onPartyNotice({message})
+   onSummon:()=>localWorld?.summonMount(),
+   onDismount:()=>localWorld?.dismount(),
+   onNotice:message=>rpg.showNotice({message})
   });
   mountControls.setLevel(accountProfile?.level??1);
   // The mount button begins hidden on iPhone: restore with its visible size.
   if(!document.getElementById('mountButton')?.hidden)mountButtonDrag?.restore();
   rpg.setMountControls(mountControls);
   let fishingUiClock=0;
-  const fishingVisual=accountMode&&!isPortalPreview?createFishingScene({
+  const fishingVisual=playMode&&!isPortalPreview?createFishingScene({
    THREE,scene,hero,toNormal:localToNormalAt,heightAt,createGuide:()=>createCharacterAvatar(THREE,scene,{costume:'quiet-reed',fur:0x655e51,clothColor:0x587162})
   }):null;
   const fishingHud=createFishingHud({document,
-   send:(kind,data)=>onlinePresence?.economy(kind,data)===true,
+   send:(kind,data)=>localWorld?.economy(kind,data)===true,
    readPosition:()=>({...normalToLocal(state.normal,R),radius:R}),
-   canShow:()=>!!accountMode&&!state.orbit&&!rpg.movementLocked,
+   canShow:()=>!!playMode&&!state.orbit&&!rpg.movementLocked,
    canStart:()=>mountState==='foot'&&!presenceMoving&&!chargeMotion&&!rpg.combatActive&&rpg.state.hp>0,
    setVisual:(spot,phase)=>fishingVisual?.set(spot,phase,performance.now()/1000)
   });
-  const onlinePresence=isPortalPreview?null:createSphericalPresence({
-    THREE,scene,
-    createAvatar:options=>createCharacterAvatar(THREE,scene,options),
-    animateAvatar:animateSphericalTauren,
+  const localWorld=isPortalPreview?null:createLocalWorld({
+    save:localSave,
     getPosition:()=>({normal:state.normal.toArray(),heading:state.heading,radius:R,moving:presenceMoving}),
-    getCharacter:()=>accountMode?{}:rpg.networkCharacter(),
-    getBattlefuryPose:()=>rpg.getBattlefuryPose(),
-    auth:accountLaunch,url:accountMode?AUTH_WORLD_URL:undefined,
-    getRadius:()=>R,heightAt,
-    onPlayers:rows=>rpg.onOnlinePlayers(rows),
     onMobs:rows=>rpg.onMobSnapshot(rows),
     onVitals:msg=>rpg.onVitals(msg),
     onCombat:(msg,selfId)=>rpg.onCombatEvent(msg,selfId),
@@ -767,52 +763,33 @@ try {
     },
     onHighWatchEscort:escort=>rpg.onHighWatchEscort(escort),
     onEconomyResult:event=>{if(!fishingHud.onMessage(event))rpg.onEconomyResult(event);},
-    onAuthRejected:reason=>rpg.onPartyNotice({message:reason}),
     onMobAttack:msg=>rpg.onMobAttack(msg),
      onMobStrike:(msg,selfId)=>rpg.onMobStrike(msg,selfId),
     onMobTelegraph:msg=>rpg.onMobTelegraph(msg),
+    onMobHowl:msg=>rpg.onMobHowl(msg),
     onRespawn:msg=>rpg.onNetworkRespawn(msg),
-    onPartyState:msg=>rpg.onPartyState(msg),
-    onPartyInvite:msg=>rpg.onPartyInvite(msg),
-    onPartyNotice:msg=>rpg.onPartyNotice(msg),
-    onTradeInvite:msg=>rpg.onTradeInvite(msg),
-    onTradeState:msg=>rpg.onTradeState(msg),
-    onTradeClosed:msg=>rpg.onTradeClosed(msg),
-    onTradeNotice:msg=>rpg.onTradeNotice(msg),
-    onChat:msg=>rpg.onChat(msg),
-    onChatRejected:msg=>rpg.onPartyNotice({message:msg.reason}),
     onChestState:msg=>rpg.onChestState(msg),
     onChestStatus:msg=>rpg.onChestStatus(msg),
     onChestResult:msg=>rpg.onChestResult(msg),
     onCombatRejected:msg=>rpg.onChargeRejected(msg),
-    onDisconnect:()=>{
-      chargeMotion=null;chargeRecovery=0;chargeLandingCorrection=null;presenceMoving=false;mountState='foot';
-      mountControls.setConnected(false);
-      rpg.refreshMountCollection();
-      rpg.onNetworkDisconnect();
-      fishingHud.setConnected(false);
-      rpg.onPartyState({groupId:null,leaderId:null,members:[]});
+    onError:message=>{
+     fishingHud.setConnected(false);mountControls.setConnected(false);
+     rpg.onWorldStopped();rpg.showNotice({message});
     },
-    onStatus:(value,count)=>{
-      const mountOnline=value==='online';
-      fishingHud.setConnected(mountOnline&&accountMode);
-      if(mountControls.connected!==mountOnline){
-       mountControls.setConnected(mountOnline);
-       rpg.refreshMountCollection();
-      }
-      const element=$('onlineStatus');
-      if(element)element.textContent=value==='online'?'В мире: '+count+' игрок'+(count===1?'':count>=2&&count<=4?'а':'ов'):
-        value==='connecting'?'Подключение к миру…':
-        value==='authorizing'?'Проверка сессии…':
-        value==='syncing'?'Загружаем сохранение…':
-        value==='reconnecting'?'Переподключение…':
-        value==='auth_required'?'Требуется повторный вход':
-        value==='incompatible'?'Версия сервера не совпадает':'Нет связи с сервером';
-      if(accountMode)connectionIndicator.setStatus(value);
+    onStatus:()=>{
+      fishingHud.setConnected(true);
+      mountControls.setConnected(true);
+      rpg.refreshMountCollection();
     }
   });
-  rpg.setMultiplayer(onlinePresence);
-  window.addEventListener('pagehide',()=>{mountControls.dispose();onlinePresence?.close();connectionIndicator.destroy();});
+  rpg.setWorldEngine(localWorld);
+  const preserve=()=>{void localWorld?.checkpoint().catch(()=>{});};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)preserve();});
+  window.addEventListener('pagehide',event=>{
+    if(event.persisted){preserve();return;}
+    mountControls.dispose();
+    void localWorld?.close().catch(()=>{});
+  });
   let prevHeading = 0;
   // Initialize before restoring orbital view or entering landing-page preview.
   let cameraSnap = true,windowOffset=0,chestCameraOffset=null;
@@ -1217,7 +1194,7 @@ try {
     if(input.strength>.11&&!chargeMotion)rpg.cancelAutoApproach();
     const previousHeading=state.heading;
     let travelled=0,chargePose=null;
-    const waitingForServer=accountMode&&!onlinePresence?.connected;
+    const waitingForServer=playMode&&!localWorld?.connected;
     let power=state.orbit||rpg.movementLocked||chargeMotion||waitingForServer?0:input.strength;
     // Preserve manual camera-relative controls, but when idle allow the same
     // short-range auto-approach to a combat target as in the original NexGame.
@@ -1308,7 +1285,7 @@ try {
     presenceMoving=poseWalk>.11;
     applyNetworkRotation(dt);
     updateActor();
-    onlinePresence?.tick(dt,elapsed);
+    localWorld?.tick(dt,elapsed);
     mountControls.tick();
     startZone.animate(elapsed);
     whisperingForest.animate(elapsed);
@@ -1497,6 +1474,7 @@ try {
   loading.classList.add('is-done');
 } catch (error) {
   loading.classList.add('is-done');
-  failure.textContent = 'Не удалось запустить прототип: ' + (error && error.message || String(error));
+  if(localSave)void localSave.close().catch(()=>{});
+  failure.textContent = 'Не удалось запустить игру: ' + (error && error.message || String(error));
   console.error(error);
 }

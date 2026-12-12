@@ -14,7 +14,7 @@ function onlineHunter(){
  const h=harness({x:spec.x,z:spec.z-12,authenticatedProfile:profile});
  const attacks=[],transport={connected:true,requestChestStatus:()=>true,
   sendAttack:(...args)=>{attacks.push(args);return true;}};
- h.rpg.setMultiplayer(transport);
+ h.rpg.setWorldEngine(transport);
  const snapshot=(overrides={})=>({index:spec.index,id:spec.id,x:spec.x,z:spec.z,
   hp:500,life:1,phase:'alive',...overrides});
  h.rpg.onMobSnapshot([snapshot()]);h.rpg.targetNearest();
@@ -58,7 +58,7 @@ test('remote release waits for post-update flush and starts at a cloned nock pos
 test('disconnect drops queued remote releases permanently instead of replaying them after reconnect',()=>{
  const h=onlineHunter();
  assert.equal(h.rpg.onBowRelease(h.event,h.pose),true);
- h.transport.connected=false;h.rpg.onNetworkDisconnect();
+ h.transport.connected=false;h.rpg.onWorldStopped();
  h.rpg.update(.05);
  assert.equal(h.rpg.flushBowReleases(),false);assert.equal(h.flights().length,0);
  h.transport.connected=true;h.rpg.onMobSnapshot([h.snapshot()]);

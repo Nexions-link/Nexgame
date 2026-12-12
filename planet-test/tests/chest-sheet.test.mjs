@@ -28,7 +28,7 @@ test('bag tab survives snapshots, preserves deposit index and forbids quest item
 });
 test('shared chest locks movement, preserves camera settings, and closes lid when another window opens',()=>{
  const h=harness({x:OFFLINE_CHEST.x,z:OFFLINE_CHEST.z});let opened=0,closed=0;
- h.rpg.setMultiplayer({connected:true,openChest(){opened++},closeChest(){closed++}});
+ h.rpg.setWorldEngine({connected:true,openChest(){opened++},closeChest(){closed++}});
  h.rpg.interact();assert.equal(h.get('modal').dataset.kind,'chest');assert.equal(opened,1);
  assert.equal(h.rpg.movementLocked,true);assert.ok(h.rpg.getWindowView()?.focus==null,'ordinary windows do not shift camera');
  h.rpg.onChestState({slots:Array(18).fill(null),revision:1,inventory:Array(12).fill(null)});
@@ -38,7 +38,7 @@ test('shared chest locks movement, preserves camera settings, and closes lid whe
 });
 test('rejected chest open closes the loading sheet and releases movement with a readable message',()=>{
  const h=harness({x:OFFLINE_CHEST.x,z:OFFLINE_CHEST.z});
- h.rpg.setMultiplayer({connected:true,openChest(){return true},closeChest(){}});
+ h.rpg.setWorldEngine({connected:true,openChest(){return true},closeChest(){}});
  h.rpg.interact();assert.equal(h.rpg.movementLocked,true);
  h.rpg.onChestResult({kind:'chestOpen',ok:false,reason:'untrusted_interaction_context'});
  assert.equal(h.get('modal').hidden,true);assert.equal(h.rpg.movementLocked,false);
@@ -47,7 +47,7 @@ test('rejected chest open closes the loading sheet and releases movement with a 
 
 test('chest occupancy sync starts before the user opens storage',()=>{
  const h=harness({x:OFFLINE_CHEST.x,z:OFFLINE_CHEST.z});let polls=0;
- h.rpg.setMultiplayer({connected:true,requestChestStatus(){polls++;return true}});
+ h.rpg.setWorldEngine({connected:true,requestChestStatus(){polls++;return true}});
  h.rpg.update(.1);
  assert.equal(polls,1,'nearby chest must request occupancy before opening');
  assert.equal(h.get('modal').hidden,true);
@@ -62,7 +62,7 @@ test('chest occupancy sync starts before the user opens storage',()=>{
 
 test('a denied chest request never enters the inspection camera before server confirmation',()=>{
  const h=harness({x:OFFLINE_CHEST.x,z:OFFLINE_CHEST.z});
- h.rpg.setMultiplayer({connected:true,openChest(){return true},closeChest(){}});
+ h.rpg.setWorldEngine({connected:true,openChest(){return true},closeChest(){}});
  h.rpg.interact();assert.equal(h.rpg.getWindowView().focus,null);
  h.rpg.onChestResult({ok:false,kind:'chestOpen',reason:'untrusted_interaction_context'});
  assert.equal(h.rpg.getWindowView(),null);
@@ -70,7 +70,7 @@ test('a denied chest request never enters the inspection camera before server co
 
 test('temporary distance mismatch retries opening without closing the sheet',async()=>{
  const h=harness({x:OFFLINE_CHEST.x,z:OFFLINE_CHEST.z});let opens=0,closes=0;
- h.rpg.setMultiplayer({connected:true,openChest(){opens++;return true},closeChest(){closes++}});
+ h.rpg.setWorldEngine({connected:true,openChest(){opens++;return true},closeChest(){closes++}});
  h.rpg.interact();assert.equal(opens,1);
  h.rpg.onChestResult({kind:'chestOpen',ok:false,reason:'interaction_too_far'});
  assert.equal(h.get('modal').hidden,false);
@@ -88,7 +88,7 @@ test('after withdrawal the equipped item resolves its original sparse bag slot',
  const account={nickname:'Герой',level:10,experience:0,gold:50,health:100,
   inventory:before,equipment:{},quests:{},actionBar:[]};
  const h=harness({authenticatedProfile:account}),sent=[];
- h.rpg.setMultiplayer({connected:true,
+ h.rpg.setWorldEngine({connected:true,
   economy:(kind,params)=>{sent.push({kind,...params});return true}});
  const after=Array(12).fill(null);
  after[2]={id:'wornAxe',qty:1};after[10]={id:'batteredBuckler',qty:1};
@@ -115,7 +115,7 @@ test('chest opening repairs missed bag update; a chest broadcast never erases ba
  h.rpg.onChestState({slots:Array(18).fill(null),revision:7});
  assert.deepEqual(h.rpg.state.inventory,[{id:'chainVest',qty:1}]);
  const sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,params)=>{sent.push({kind,...params});return true}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,params)=>{sent.push({kind,...params});return true}});
  h.get('bag').click();
  descendants(h.get('mbody')).find(e=>e.className.includes('inventory-slot occupied')).click();
  descendants(h.get('mbody')).find(e=>e.textContent==='Надеть').click();

@@ -22,7 +22,7 @@ test('K opens professions without trapping typing; recipe UI gates never derive 
 test('UI uses real skill and materials, sends one existing receipt even with hidden HUD, then refreshes in place',()=>{
  const h=harness({x:-6,z:9,authenticatedProfile:{nickname:'Повар Нараче',level:7,health:53,raceId:'hornfolk',classId:'warrior'}});
  const sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
  const bag=[{id:'naracheLakePerch',qty:1},{id:'reedCarp',qty:1},{id:'silverfinDace',qty:1}];
  const fromServer=(inventory,skill,serial=0)=>{
   h.rpg.applyServerProgress({revision:serial+1,level:7,health:53,resource:100,gold:1,experience:0,inventory,
@@ -61,7 +61,7 @@ test('UI uses real skill and materials, sends one existing receipt even with hid
 test('profession stepper updates requirements, sends a batch once and resets on recipe change',()=>{
  const h=harness({x:-6,z:9,authenticatedProfile:{nickname:'Повар Нараче',level:7,health:53,raceId:'hornfolk',classId:'warrior'}});
  const sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
  h.rpg.applyServerProgress({revision:2,level:7,health:53,resource:100,gold:1,experience:0,
   inventory:[{id:'naracheLakePerch',qty:4},{id:'reedCarp',qty:4},{id:'silverfinDace',qty:3}],
   quests:{fishing:{stage:2,skill:8,questFish:2},campCooking:{skill:3},campCookingReceipt:{serial:0}},
@@ -94,7 +94,7 @@ test('profession stepper updates requirements, sends a batch once and resets on 
 test('Narache catch guide reflects server skills and browses both recipes without crafting',()=>{
  const h=harness({x:20,z:20,authenticatedProfile:{nickname:'Рыбак Нараче',level:7,health:53,raceId:'hornfolk',classId:'warrior'}});
  const sent=[];
- h.rpg.setMultiplayer({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
+ h.rpg.setWorldEngine({connected:true,economy:(kind,args)=>{sent.push({kind,...args});return true;}});
  const body=h.get('mbody'),getGuide=()=>body.querySelector('.ngw-catch-guide'),findLinks=()=>descendants(body).filter(el=>el.className==='ngw-catch-recipe');
  const progress=(revision,fishing)=>h.rpg.applyServerProgress({revision,level:7,health:53,resource:100,gold:1,experience:0,inventory:[],
   quests:fishing?{fishing}: {},equipment:{}},'welcome');

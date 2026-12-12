@@ -27,7 +27,7 @@ test('hunter can turn Auto Shot off while moving or after removing the bow',()=>
  for(const changed of ['moving','unarmed']){
   const profile=hunterProfile();
   const h=harness({authenticatedProfile:profile});
-  h.rpg.setMultiplayer({connected:true,sendAttack:()=>true});
+  h.rpg.setWorldEngine({connected:true,sendAttack:()=>true});
   h.selectDummy();
   h.get('actionsBar').children[0].click();
   assert.match(h.get('actionsBar').children[0].className,/is-active/);
@@ -44,7 +44,7 @@ test('hunter can turn Auto Shot off while moving or after removing the bow',()=>
 test('server-confirmed incoming hits grant rage to warriors but never mana to hunters',()=>{
  for(const classId of ['hunter','warrior']){
   const h=harness({authenticatedProfile:{...hunterProfile(),classId,resource:10}});
-  h.rpg.setMultiplayer({connected:true,sendAttack:()=>true});
+  h.rpg.setWorldEngine({connected:true,sendAttack:()=>true});
   h.rpg.onMobAttack({hp:100,damage:5,blocked:false});
   assert.equal(h.rpg.state.resource,classId==='hunter'?10:15,classId);
  }
@@ -72,7 +72,7 @@ test('local bow model and animation kind follow authoritative equipment checkpoi
 test('hunter Auto Shot holds ranged position and stays active instead of approaching with the bow',()=>{
  const h=harness({x:TRAINING_DUMMY.x,z:TRAINING_DUMMY.z-20,authenticatedProfile:hunterProfile()});
  h.position(TRAINING_DUMMY.x,TRAINING_DUMMY.z-20,TRAINING_DUMMY);
- h.rpg.setMultiplayer({connected:true,sendAttack:()=>true});
+ h.rpg.setWorldEngine({connected:true,sendAttack:()=>true});
  h.selectDummy();
  h.get('actionsBar').children[0].click();
  assert.equal(h.rpg.getApproachTarget(),null,'Auto Shot must not drive the player into melee range');

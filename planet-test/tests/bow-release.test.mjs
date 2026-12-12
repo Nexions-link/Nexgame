@@ -14,7 +14,7 @@ function hunter({ability='arcaneShot',mob=false}={}){
   inventory:[],equipment:{weapon:{id:'wornBow'}},actionBar:[{kind:'ability',id:ability}]};
  const h=harness({x:target.x,z:target.z-12,authenticatedProfile:profile});
  const attacks=[],transport={connected:true,sendAttack:(...args)=>{attacks.push(args);return true;}};
- h.rpg.setMultiplayer(transport);
+ h.rpg.setWorldEngine(transport);
  const snapshot=(overrides={})=>({index:0,id:spec.id,x:spec.x,z:spec.z,hp:500,life:1,phase:'alive',...overrides});
  if(mob)h.rpg.onMobSnapshot([snapshot()]);
  h.rpg.targetNearest();
@@ -81,7 +81,7 @@ for(const change of ['weapon loss','death','disconnect','respawn','new target li
   const h=hunter({mob:true});h.begin();h.step(.20);
   if(change==='weapon loss')h.rpg.applyServerProgress({...h.profile,equipment:{}},'checkpoint');
   if(change==='death')h.rpg.onVitals({hp:0});
-  if(change==='disconnect'){h.transport.connected=false;h.rpg.onNetworkDisconnect();}
+  if(change==='disconnect'){h.transport.connected=false;h.rpg.onWorldStopped();}
   if(change==='respawn')h.rpg.onNetworkRespawn({hp:120});
   if(change==='new target life')h.rpg.onMobSnapshot([h.snapshot({life:2})]);
   if(change==='hidden target')h.rpg.onMobSnapshot([h.snapshot({phase:'hidden'})]);
@@ -102,7 +102,7 @@ for(const ability of ['autoShot','aimedShot']){
 
 test('disconnect clears a released cosmetic arrow and cancels queued flushes',()=>{
  const h=hunter({mob:true});h.begin();h.step(.341);assert.equal(h.flights().length,1);
- h.transport.connected=false;h.rpg.onNetworkDisconnect();
+ h.transport.connected=false;h.rpg.onWorldStopped();
  assert.equal(h.flights().length,0);assert.equal(h.rpg.flushBowReleases(),false);
 });
 
