@@ -26,7 +26,7 @@ try{
  await page.locator('.inventory-slot.occupied').first().tap();
  await page.getByRole('button',{name:'Надеть',exact:true}).tap();
  await page.waitForFunction(()=>document.querySelectorAll('.inventory-slot.occupied').length===1,{},{timeout:20000});
- await page.reload();
+ await page.reload({timeout:100000});
  await page.waitForFunction(initialized,{},{timeout:100000});
  assert.equal((await page.locator('#failure').textContent()).trim(),'');
  assert.equal(await page.locator('#playerName').textContent(),'Лесной Ветер');

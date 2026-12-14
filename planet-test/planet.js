@@ -437,7 +437,7 @@ try {
   relocateInstances();
   const hero=createCharacterAvatar(THREE,scene,{player:!isPortalPreview,raceId:accountProfile?.raceId,classId:accountProfile?.classId});
   const actor=hero.root;
-  if(daySky)lightHero(actor);
+  if(daySky){lightHero(actor);daySky.uniforms.feet.value=actor.position;}
   // Only a newly created, untouched character gets the camp showcase angle.
   // Returning characters and later respawns retain the existing camera rules.
   const firstSpawnCamera=isFirstCharacterSpawn(accountProfile)?FIRST_SPAWN_CAMERA:null;

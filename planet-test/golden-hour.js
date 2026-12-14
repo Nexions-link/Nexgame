@@ -32,7 +32,7 @@ export function createDaySky(T,scene){
  texture.minFilter=T.LinearMipmapLinearFilter;
  texture.generateMipmaps=true;
  texture.needsUpdate=true;
- const uniforms={weather:{value:texture},clockTime:{value:0},zenith:{value:new T.Vector3()},
+ const uniforms={feet:{value:new T.Vector3()},weather:{value:texture},clockTime:{value:0},zenith:{value:new T.Vector3()},
   sunlight:{value:new T.Vector3()},horizon:{value:new T.Color()}};
  const material=new T.ShaderMaterial({
   uniforms,side:T.BackSide,depthWrite:false,toneMapped:false,
@@ -88,9 +88,9 @@ function surface(material,key,uniforms,fragment,vertex=''){
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   Object.assign(shader.uniforms,uniforms);
-  const defs='uniform sampler2D weather; uniform float clockTime; varying vec2 fieldUV;\n';
+  const defs='uniform sampler2D weather; uniform float clockTime; uniform vec3 feet; varying vec2 fieldUV; varying vec3 surfacePoint;\n';
   shader.vertexShader=defs+shader.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\nfieldUV=uv;\n'+vertex);
+   '#include <begin_vertex>\nfieldUV=uv; surfacePoint=position;\n'+vertex);
   shader.fragmentShader=defs+shader.fragmentShader.replace('#include <opaque_fragment>',fragment+'\n#include <opaque_fragment>');
  };
  material.needsUpdate=true;
@@ -99,9 +99,17 @@ function surface(material,key,uniforms,fragment,vertex=''){
 export function paintValley(patch,lake,grass,uniforms){
  surface(patch.material,'earth',uniforms,`
   vec2 metres=fieldUV*190.;
+  float contact=distance(surfacePoint,feet);
+  outgoingLight*=.45+.55*smoothstep(.04,.77,contact);
   vec3 grit=texture2D(weather,metres*.092).rgb;
   float shade=texture2D(weather,metres*.018+clockTime*vec2(.002,.0008)).r;
   float trail=smoothstep(.84,1.21,diffuseColor.r/max(.001,diffuseColor.g));
+  vec2 cell=metres*3.7;
+  vec3 chip=texture2D(weather,(floor(cell)+.5)/256.).rgb;
+  vec2 stone=fract(cell)-.5+(chip.gb-.5)*.48;
+  float edge=length(stone*vec2(1.,1.65));
+  float pebble=(1.-smoothstep(.10,.18,edge))*smoothstep(.53,.71,chip.g);
+  outgoingLight*=1.+pebble*(.24-4.1*stone.y)*trail*(1.-smoothstep(8.,26.,length(vViewPosition)));
   vec3 sunPatch=mix(vec3(.57,.72,.83),vec3(1.16,1.08,.96),smoothstep(.32,.65,shade));
   vec3 pigment=mix(vec3(.81,1.03,.86),vec3(1.18,.98,.85),trail);
   float tooth=dot(grit-.5,vec3(.39,.17,.26));
@@ -140,7 +148,7 @@ export function lightHero(root){
    before.call(this,shader,renderer);
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     float velvet=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-    outgoingLight+=velvet*mix(vec3(.045,.09,.13),vec3(.47,.27,.09),smoothstep(-.4,.7,normal.y-.45*normal.x));
+    outgoingLight+=.55*velvet*mix(vec3(.045,.09,.13),vec3(.47,.27,.09),smoothstep(-.4,.7,normal.y-.45*normal.x));
     #include <opaque_fragment>`);
   };
   m.needsUpdate=true;
@@ -168,4 +176,64 @@ export function canopyWind(scene,uniforms){
    transformed.z+=.009*cos(gust*1.42+position.x);
   `);
  });
+}
+
+// One low-poly batch of grass and seed heads for the open ground by the trails.
+export function meadowFringe(T,scene,{getRadius,toNormal,heightAt,accept,uniforms}){
+ let seed=444;
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const points=[],positions=[],colors=[];
+ const face=(a,b,c,base,tip)=>{
+  positions.push(...a,...b,...c);
+  colors.push(...base,...base,...tip);
+ };
+ for(let i=0;i<10;i++){
+  const angle=i*2.4,x=Math.cos(angle),z=Math.sin(angle),r=random()*.32;
+  const h=.19+.28*random(),w=.022+random()*.026;
+  const left=[x*r-w*z,0,z*r+w*x],right=[x*r+w*z,0,z*r-w*x];
+  const end=[x*(r+.18),h,z*(r+.18)];
+  face(left,right,end,[.023,.059,.013],[.43,.57,.102]);
+  if(i<2){
+   const [u,v,t]=end;
+   face([u-.031,v-.04,t],[u+.031,v-.04,t],[u+.07*x,v+.07,t+.07*z],
+    [.65,.44,.092],[1.,.88,.43]);
+  }
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ for(let i=0;i<9000&&points.length<3450;i++){
+  const x=random()*66-33,z=random()*66-33;
+  const patch=Math.sin(.77*x+.2*z)*Math.cos(.54*z)+Math.sin(1.7*z-.63*x)*.4;
+  if(patch<-.47||!accept(x,z))continue;
+  points.push({x,z,scale:.56+random()*.53+patch*.22,yaw:random()*6.28,tint:random()});
+ }
+ const mesh=new T.InstancedMesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),points.length);
+ mesh.name='Narache seed heads';
+ scene.add(mesh);
+ const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),color=new T.Color();
+ function rebuild(){
+  const radius=getRadius();
+  points.forEach(({x,z,scale,yaw,tint},i)=>{
+   const n=toNormal(x,z,radius);
+   dummy.position.copy(n).multiplyScalar(radius+heightAt(n)+.078);
+   dummy.quaternion.setFromUnitVectors(up,n);
+   dummy.rotateY(yaw);
+   dummy.scale.setScalar(scale);
+   dummy.updateMatrix();
+   mesh.setMatrixAt(i,dummy.matrix);
+   mesh.setColorAt(i,color.setRGB(.52+.43*tint,.68+.23*tint,.65));
+  });
+  mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
+  mesh.computeBoundingSphere();
+ }
+ rebuild();
+ surface(mesh.material,'seedheads',uniforms,'',`
+  vec3 tuft=instanceMatrix[3].xyz;
+  transformed.x+=position.y*position.y*.29*sin(clockTime*1.72+dot(tuft,vec3(.51,.14,.24)));
+ `);
+ return {rebuild,setDetail(detail){
+  mesh.visible=detail>.3;
+  mesh.count=Math.floor(points.length*(detail>.9?1:.72));
+ }};
 }
