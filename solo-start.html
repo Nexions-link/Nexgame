@@ -22,10 +22,45 @@ details{margin:12px 0}
 [hidden]{display:none!important}
 #localError{color:#ffb6a2;margin-bottom:0}
 .badge{font-size:.76rem;letter-spacing:.13em;color:#e3c18d;text-transform:uppercase}
+body{isolation:isolate;background:#091d24;overflow-x:hidden}
+.land{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+main{border:1px solid #e6ca854d;background:linear-gradient(145deg,#112a2de8,#071a20f5);
+ box-shadow:0 20px 70px #02131999,inset 0 0 0 5px #0e2426,inset 0 0 0 6px #f4d2961c;
+ text-align:center;border-radius:4px;padding:clamp(24px,6vw,42px)}
+h1{font-size:clamp(29px,9vw,49px);color:#fff1ce;letter-spacing:-.04em;text-shadow:0 2px 6px #0006}
+.badge{font-size:11px;letter-spacing:.23em}
+.badge:before,.badge:after{content:"";display:inline-block;width:25px;height:1px;background:#d8aa64;margin:0 10px 4px}
+p{font-size:15px;line-height:1.55;color:#bed1cb}
+button{color:#35210e;background:linear-gradient(#ffe2a1,#d29b52);border:1px solid #ffdc92;
+ box-shadow:inset 0 0 0 3px #8f592633,0 5px 16px #0004;border-radius:3px;cursor:pointer}
+button:active{filter:brightness(.91)}
+form{text-align:left}
+input,select{background:#071d23;border-color:#938158}
+summary{cursor:pointer;color:#ecd3a4}
 </style>
 <script type="module" src="./solo-start.js?v=64688"></script>
 </head>
-<body><main>
+<body>
+<svg class="land" aria-hidden="true" viewBox="0 0 900 960" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="air" x2="0" y2="1"><stop stop-color="#15344d"/><stop offset=".23" stop-color="#79a2aa"/><stop offset=".39" stop-color="#ffce88"/><stop offset=".65" stop-color="#6c8c88"/><stop offset="1" stop-color="#081c24"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#fff5c3"/><stop offset="1" stop-color="#ffbd72" stop-opacity="0"/></radialGradient>
+ <path id="pine" d="M0 0l-10 33 5-2-12 24 8-3-15 26 11-4-17 26 27-6v10h6V94l26 6-16-26 10 4-15-26 8 3L5 31l5 2Z"/>
+ <g id="wood"><use href="#pine" y="13"/><use href="#pine" x="34" y="-25"/><use href="#pine" x="64" y="7"/><use href="#pine" x="85" y="-5"/><use href="#pine" x="114" y="20"/></g>
+</defs>
+<path fill="url(#air)" d="M0 0H900V960H0Z"/>
+<circle cx="488" cy="225" r="205" fill="url(#halo)"/><circle cx="488" cy="225" r="52" fill="#fff3c2"/>
+<path fill="#927e76" d="M0 320L228 254 310 295 380 234 412 266 434 260 555 363 663 259 749 300 900 246V600H0Z"/>
+<path fill="#ffdda5" d="M310 295L380 234 412 266 383 254 371 269 367 258Z"/>
+<path fill="#456674" d="M0 93L144 221 209 206 319 342 386 366 506 452 648 319 721 267 754 280 900 126V600H0Z"/>
+<path fill="#254851" d="M0 241L241 407 388 467 541 489 784 333 900 258V690H0Z"/>
+<g fill="#16383e"><use href="#wood" transform="translate(66 301) scale(2)"/><use href="#wood" transform="translate(634 339) scale(2)"/></g>
+<path fill="#102e35" d="M0 388Q490 739 900 390V960H0Z"/>
+<g fill="#081f26"><use href="#wood" transform="translate(0 287) scale(3)"/><use href="#wood" transform="translate(601 381) scale(4)"/><use href="#wood" transform="translate(303 704) scale(3)"/></g>
+<path fill="#081f26" d="M0 476Q530 1030 900 520V960H0Z"/>
+<path fill="none" stroke="#304958" stroke-width="3" d="M363 150q9-2 17 7 3-10 16-14m13 26q6-2 12 4 4-8 12-9"/>
+</svg>
+<main>
 <div class="badge">Одиночная игра</div>
 <h1>NexGameWorld</h1>
 <p>Прогресс сохраняется в этом браузере. На другом устройстве игра начнётся заново.</p>

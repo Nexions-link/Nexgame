@@ -1,3 +1,4 @@
+import {paintValley,meadowFringe} from './golden-hour.js?v=64689';
 import {createNaracheForestSign} from './narache-forest-sign.js?v=1';
 import {createNaracheTotem} from './narache-totem-art.js?v=1';
 import {createOrc,equipHunterVisual} from './orc-avatar.js?v=64658';
@@ -463,6 +464,13 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  const shimmerGeometry=water.clone();shimmerGeometry.userData.offsetMode='shimmer';
  const shoreMesh=new THREE.Mesh(shore,shoreMat);shoreMesh.frustumCulled=false;shoreMesh.visible=!artRemaster;scene.add(shoreMesh);
  const lakeMesh=new THREE.Mesh(water,waterMat);lakeMesh.frustumCulled=false;lakeMesh.renderOrder=3;scene.add(lakeMesh);
+ let fringe;
+ function paintDaylight(uniforms){
+  paintValley(patch,lakeMesh,scene.getObjectByName('NaracheMeadowGrass'),uniforms);
+  fringe=meadowFringe(THREE,scene,{getRadius,toNormal:localToNormal,heightAt,uniforms,
+   accept:(x,z)=>lakeRadius(x,z)>1.11&&pathWear(x,z)<.31&&Math.hypot(x+6,z-7)>2.7&&
+    (Math.abs(x+27)>12.8||Math.abs(z+2)>12.5)&&canWalkCamp(x,z,.35)});
+ }
  const shimmer=new THREE.Mesh(shimmerGeometry,new THREE.MeshBasicMaterial({
   map:rippleTexture,color:0xffffff,transparent:true,opacity:.34,depthWrite:false,
   side:THREE.DoubleSide,blending:THREE.AdditiveBlending
@@ -523,6 +531,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   p.needsUpdate=true;geometry.computeVertexNormals();geometry.computeBoundingSphere();
  }
  function rebuild(){
+  fringe?.rebuild();
   const attr=terrainGeo.attributes.position;
   for(let i=0;i<points.length;i+=2){
    const x=points[i],z=points[i+1],n=localToNormal(x,z,getRadius());
@@ -548,6 +557,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  rebuild();
  let shadowsEnabled=false,shimmerStrength=.30,r2VillageMaps=null;
  function setGraphics(preset={}){
+  fringe?.setDetail(preset.detail??.68);
   meadow.applyDensity(preset);
   villageVisuals.applyQuality(preset.detail);
   reeds.count=Math.floor(reedPoints.length*Math.max(0,Math.min(1,preset.reeds??1)));
@@ -591,7 +601,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   roofTransparency.setProgress(envelopeFade);
   wallTransparency.setProgress(envelopeFade);
  }
- return {rebuild,updateInteriorView,setGraphics,meadow,
+ return {rebuild,updateInteriorView,setGraphics,meadow,paintDaylight,
   animate(t){houseRat.animate(t);banditCampVisuals.animate(t);
    flame.scale.y=1+Math.sin(t*9)*.12;
    if(artRemaster)flame.rotation.z=.058*Math.sin(t*5.7);
