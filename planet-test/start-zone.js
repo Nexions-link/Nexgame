@@ -1,3 +1,4 @@
+import {paintValley} from './golden-hour.js?v=64689';
 import {createNaracheForestSign} from './narache-forest-sign.js?v=1';
 import {createNaracheTotem} from './narache-totem-art.js?v=1';
 import {createOrc,equipHunterVisual} from './orc-avatar.js?v=64658';
@@ -463,6 +464,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
  const shimmerGeometry=water.clone();shimmerGeometry.userData.offsetMode='shimmer';
  const shoreMesh=new THREE.Mesh(shore,shoreMat);shoreMesh.frustumCulled=false;shoreMesh.visible=!artRemaster;scene.add(shoreMesh);
  const lakeMesh=new THREE.Mesh(water,waterMat);lakeMesh.frustumCulled=false;lakeMesh.renderOrder=3;scene.add(lakeMesh);
+ const paintDaylight=uniforms=>paintValley(patch,lakeMesh,scene.getObjectByName('NaracheMeadowGrass'),uniforms);
  const shimmer=new THREE.Mesh(shimmerGeometry,new THREE.MeshBasicMaterial({
   map:rippleTexture,color:0xffffff,transparent:true,opacity:.34,depthWrite:false,
   side:THREE.DoubleSide,blending:THREE.AdditiveBlending
@@ -591,7 +593,7 @@ export function createStartZone(three,scene,getRadius,heightAt,{r2Materials=fals
   roofTransparency.setProgress(envelopeFade);
   wallTransparency.setProgress(envelopeFade);
  }
- return {rebuild,updateInteriorView,setGraphics,meadow,
+ return {rebuild,updateInteriorView,setGraphics,meadow,paintDaylight,
   animate(t){houseRat.animate(t);banditCampVisuals.animate(t);
    flame.scale.y=1+Math.sin(t*9)*.12;
    if(artRemaster)flame.rotation.z=.058*Math.sin(t*5.7);

@@ -1,3 +1,4 @@
+import {createDaySky,lightHero,canopyWind} from './golden-hour.js?v=64689';
 import {createCharacterAvatar} from './character-avatar.js?v=64673';
 import * as THREE from 'three';
 import {screenMoveVector,turnTowardsAngle} from '../movement-controls.js?v=0.3.7.0';
@@ -51,7 +52,7 @@ import {advanceStridePhase,movementStrength,turnStrength} from './locomotion.js?
 import {sampleChargeMotion,chargeTravelHeading,easeChargeHeading} from './charge-motion.js?v=1';
 import {sampleSphericalFooting} from './foot-placement.js?v=2';
 import {GRAPHICS_PRESETS,resolveGraphicsPreset,effectivePixelRatio,graphicsDensity} from './graphics-quality.js?v=2';
-import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64687';
+import {START_RADIUS,ROUTES,LAKE,normalToLocal,startHeightAt,startColorAt,lakeRadius,canWadeAtLocal,createStartZone,initStartZoneMath,startTerrainSeamNormalWeight} from './start-zone.js?v=64689';
 initStartZoneMath(THREE);
 
 // Independent pointer streams for joystick, UI buttons and camera gestures.
@@ -214,6 +215,7 @@ try {
   // Never render an unchanged shadow pass solely because the camera drew.
   renderer.shadowMap.autoUpdate=false;
   const shadowBudget=createShadowRefreshBudget();
+  const dawnMist=new THREE.Color(0xffe6bc);
   const localFog=new THREE.Fog(skyDay,105,290);
   const forestFogColor=new THREE.Color('#536e68');
   const forestSkyColor=new THREE.Color('#8ba9a1');
@@ -407,12 +409,15 @@ try {
    }catch{return null;}
   })();
   // Detailed native camp, lake and authentic procedural Tauren are isolated in start-zone.js.
+  const daySky=artRemaster?createDaySky(THREE,scene):null;
   const startZone=createStartZone(THREE,scene,()=>R,heightAt,{r2Materials,r2Vegetation,artRemaster});
+  if(daySky)startZone.paintDaylight(daySky.uniforms);
   // Construct expensive surface tiles only on a rich quality preset. Economy
   // mode and portal first render should not bake a large microtexture at all.
   let surfaceMicrodetail=null,soilScatter=null;
   const canopyShadows=isPortalPreview?null:createForestCanopyShadows(THREE,{scene,radius:R,heightAt});
   const whisperingForest=createWhisperingForest(THREE,{scene,radius:R,heightAt,r2Vegetation,artRemaster});
+  if(daySky)canopyWind(scene,daySky.uniforms);
   // The clearing belongs to the playable world, never the round portal preview.
   if(!isPortalPreview)
     createNorthScoutClearingArt(THREE,{scene,radius:R,heightAt});
@@ -432,6 +437,7 @@ try {
   relocateInstances();
   const hero=createCharacterAvatar(THREE,scene,{player:!isPortalPreview,raceId:accountProfile?.raceId,classId:accountProfile?.classId});
   const actor=hero.root;
+  if(daySky)lightHero(actor);
   // Only a newly created, untouched character gets the camp showcase angle.
   // Returning characters and later respawns retain the existing camera rules.
   const firstSpawnCamera=isFirstCharacterSpawn(accountProfile)?FIRST_SPAWN_CAMERA:null;
@@ -1163,6 +1169,11 @@ try {
     sun.intensity=localLight.sun;
     fill.intensity=localLight.fill;
     renderer.toneMappingExposure=localLight.exposure;
+    if(daySky){
+      sun.color.setHex(0xffdda1); sun.intensity*=1.24;
+      skyFill.color.setHex(0xd0e5ff); skyFill.groundColor.setHex(0x69716c); skyFill.intensity*=.84;
+      fill.color.setHex(0xa6cfff); fill.intensity*=.82;
+    }
     localFog.near=r2Light?r2Light.fogNear:
       fogProfile.fogNear*(1-.18*forestFogBlend-.08*forestShadeBlend);
     localFog.far=r2Light?r2Light.fogFar:
@@ -1170,6 +1181,7 @@ try {
     localFog.color.copy(skyDay).lerp(
       r2Light?r2ForestFogColor:forestFogColor,
       r2Light?r2Light.fogBlend:forestFogBlend*(.58+.1*forestShadeBlend));
+    if(daySky){localFog.near*=.45;localFog.far*=.78;localFog.color.lerp(new THREE.Color(0xffe6bc),.24);}
     if(routeAirBlend>.001){
       localFog.near*=1+.16*routeAirBlend;
       localFog.far*=1+.11*routeAirBlend;
@@ -1414,6 +1426,7 @@ try {
     // Local warm sunlight / cool skylight remain coherent around the sphere,
     // including economy mode, without increasing shadow refresh frequency.
     daylightRig?.update(state.normal,actor.position,redrawShadows||!shadowActive);
+    daySky?.update(camera,state.normal,sun,localFog,elapsed,!state.orbit&&qualityName!=='economy');
     if(redrawShadows)shadowProjection?.update();
     drawNativeMinimap();
     renderer.render(scene,camera);
